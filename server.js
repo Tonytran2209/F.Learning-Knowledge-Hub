@@ -350,4 +350,16 @@ export const server = http.createServer(async (req, res) => {
     if (!res.headersSent) send(res, 400, { error: 'Yêu cầu không hợp lệ' });
   }
 });
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) server.listen(PORT, () => console.log(`Knowledge Hub on :${PORT}`));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  server.listen(PORT, () => console.log(`Knowledge Hub on :${PORT}`));
+  // Railway stops the old container with SIGTERM on every deploy: finish open requests, close SQLite cleanly, exit 0
+  // (dying on the signal made the replaced deployment show as "Crashed" / "Deployment failed").
+  const stop = sig => {
+    console.log(`${sig} received, shutting down`);
+    server.close(() => { db.close(); process.exit(0); });
+    server.closeIdleConnections?.();
+    setTimeout(() => { db.close(); process.exit(0); }, 8000).unref();
+  };
+  process.once('SIGTERM', () => stop('SIGTERM'));
+  process.once('SIGINT', () => stop('SIGINT'));
+}
