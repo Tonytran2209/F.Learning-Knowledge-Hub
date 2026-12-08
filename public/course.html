@@ -5,133 +5,143 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Khóa Giao tiếp · Module 1: Xây dựng nền tảng nội tâm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rethink+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rethink+Sans:wght@500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: warm companion, grown-up; same world as the Knowledge Hub
-   IDEA: a real module (Communication Course · Module 1) rebuilt around 3 action types: Đọc / Thực hành / Đọc thêm
-   RULE: learner only ever sees content + action — no "Learning Goal", no "Why this matters" copy (admin-only, tracked via before/after, out of this prototype)
-   PICTURE: dusk sky header, taped-paper cards, Pip the mascot watching progress
-   COLOUR and TYPE: dusk blue sky, cream paper, coral action, Inter/Rethink Sans
-   LAYOUT: sky header (breadcrumb + title + action-based progress + EXP) → segmented tabs (Học / Thực hành / Đọc thêm) → stacked cards */
+/* Same world as the Knowledge Hub: quiet chrome, cream paper, one coral accent.
+   Action colours (Học / Thực hành / Đọc thêm) only on their tags. Tape only on the current reading card. */
 :root{color-scheme:light dark;
---bg:light-dark(#f3eee5,#171c2b);--paper:light-dark(#fbf8f2,#232a3e);--ink:light-dark(#1f2a44,#eef0f6);--mute:light-dark(#5d6680,#a9b0c4);
---line:light-dark(#e2dacb,#343c55);--soft:light-dark(#f3eee5,#1b2133);--sky1:#22314f;--sky2:#4b5f88;--sky3:#c9a493;--peach:#fde3d8;--coral:#f07a5a;
---ok:light-dark(#3f8a67,#6cc79b);--bad:light-dark(#c4504a,#ff8a80);--read:light-dark(#9b8ec4,#6b5f99);--practice:light-dark(#e98f9f,#b8606f);--more:light-dark(#6f9a88,#4c7262)}
+--bg:light-dark(#f3eee5,#14161c);--paper:light-dark(#fbf8f2,#1c1f27);--ink:light-dark(#1f2a44,#eceef3);--mute:light-dark(#5d6680,#a3a9b8);
+--line:light-dark(#e2dacb,#2c303a);--soft:light-dark(#efe8dc,#242832);--sky1:#22314f;--peach:#fde3d8;--coral:#f07a5a;--coral-ink:light-dark(#b4482c,#f39a80);
+--ok:light-dark(#3f8a67,#6cc79b);--bad:light-dark(#c4504a,#ff8a80);--read:light-dark(#7366a8,#a99ddb);--practice:light-dark(#b4566a,#e898a8);--more:light-dark(#4f7d6a,#8cc2aa);
+--ease:cubic-bezier(.2,0,0,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px}
-:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
-h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0;font-family:'Rethink Sans',Inter,system-ui,sans-serif}
-h1{font-size:clamp(24px,3.4vw,32px);font-weight:800;letter-spacing:-.02em}
-h2{font-size:19px;font-weight:800;margin-bottom:10px}
-h3{font-size:16px;font-weight:700}
-p{margin:0 0 10px}
+:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+b{font-weight:600}
+h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0;font-family:'Rethink Sans',Inter,system-ui,sans-serif;font-weight:600}
+h1{font-size:clamp(24px,3.4vw,32px);letter-spacing:-.01em}
+h2{font-size:20px;margin-bottom:12px}
+h3{font-size:16px}
+p{margin:0 0 12px}
 .small{font-size:13px;color:var(--mute)}
-.btn{background:var(--ink);color:var(--bg);border-radius:999px;padding:9px 20px;font-weight:700;font-size:14px}
+.ico{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 20px;font-weight:500;font-size:14px;transition:opacity .15s var(--ease),background-color .15s var(--ease)}
+.btn:hover{opacity:.9}
 .btn.soft{background:var(--peach);color:#1f2a44}
-.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--soft);opacity:1}
 .btn:disabled{opacity:.4;cursor:default}
-.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
-.tag.read{background:color-mix(in srgb,var(--read) 18%,var(--paper));color:var(--read)}
-.tag.practice{background:color-mix(in srgb,var(--practice) 18%,var(--paper));color:var(--practice)}
-.tag.more{background:color-mix(in srgb,var(--more) 18%,var(--paper));color:var(--more)}
-.tag.done{background:color-mix(in srgb,var(--ok) 20%,var(--paper));color:var(--ok)}
-/* header */
-.top{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%,var(--sky3));color:#fff;padding:14px max(5vw,16px) 18px;position:relative}
-.bar1{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;opacity:.9}
-.titlebar{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;max-width:980px;margin:10px auto 14px}
-.titlebar svg{width:70px;flex:none}
-.stats{display:flex;gap:10px;flex-wrap:wrap;align-items:center;max-width:980px;margin:0 auto 10px;font-size:13px}
-.stats b{font-size:14px}
-.exp{background:var(--peach);color:#1f2a44;border-radius:999px;padding:5px 14px;font-weight:800}
-.prog{height:8px;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden;max-width:980px;margin:0 auto;position:relative}
-.prog i{display:block;height:100%;background:var(--peach);transition:width .3s}
-.prog .mark{position:absolute;top:-3px;width:2px;height:14px;background:#fff;opacity:.75}
-.bannerDone{max-width:980px;margin:12px auto 0;background:color-mix(in srgb,var(--ok) 22%,var(--sky1));border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:10px 16px;font-weight:700;font-size:14px}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:4px 8px;border-radius:6px;white-space:nowrap}
+.tag.read{background:color-mix(in srgb,var(--read) 14%,var(--paper));color:var(--read)}
+.tag.practice{background:color-mix(in srgb,var(--practice) 14%,var(--paper));color:var(--practice)}
+.tag.more{background:color-mix(in srgb,var(--more) 14%,var(--paper));color:var(--more)}
+.tag.done{background:color-mix(in srgb,var(--ok) 14%,var(--paper));color:var(--ok)}
+/* header: one container width shared with the layout below */
+.top{background:var(--sky1);color:#fff;padding:16px 0 20px}
+.top>*{max-width:1200px;margin-inline:auto;padding-inline:16px}
+.bar1{display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px;color:rgba(255,255,255,.88)}
+.bar1 .sep{color:rgba(255,255,255,.6)}
+.titlebar{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:12px;margin-bottom:12px}
+.titlebar .eyebrow{color:rgba(255,255,255,.72);font-weight:500;font-size:13px;margin-bottom:4px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:14px;font-variant-numeric:tabular-nums}
+.stats b{font-weight:500}
+.exp{background:rgba(255,255,255,.12);color:#fff;border-radius:6px;padding:2px 8px;font-weight:500;font-size:13px}
+.top>.prog{position:relative;height:6px;padding:0;width:calc(100% - 32px);max-width:1168px;background:rgba(255,255,255,.18);border-radius:99px}
+.prog i{display:block;height:100%;background:var(--peach);border-radius:99px;transition:width .3s var(--ease)}
+.prog .mark{position:absolute;top:-4px;width:2px;height:14px;background:#fff;opacity:.7}
+#bannerDone:not(:empty){display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:500;font-size:14px}
+#bannerDone:not(:empty)::before{content:"";width:8px;height:8px;border-radius:50%;background:#6cc79b;flex:none}
 /* layout: left nav sidebar + stage */
-.layout{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:272px 1fr;align-items:start}
+.layout{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:272px minmax(0,1fr);align-items:start}
 .sidebar{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;border-right:1px solid var(--line);padding:8px 0 40px}
 .navGroup{border-bottom:1px solid var(--line)}
-.navHead{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 16px;font-weight:800;font-size:14px;text-align:left}
-.navHead .chev{display:inline-block;transition:transform .2s;color:var(--mute);font-size:11px;margin-right:6px}
+.navHead{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;font-weight:600;font-size:14px;text-align:left}
+.navHead>span:first-child{display:flex;align-items:center;gap:8px}
+.navHead .chev{color:var(--mute);transition:transform .2s var(--ease)}
 .navHead.open .chev{transform:rotate(90deg)}
-.navHead .cnt{font-size:12px;font-weight:700;color:var(--mute)}
-.navList{padding:0 8px 10px;display:flex;flex-direction:column;gap:2px}
-.navItem{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.35;min-height:0}
-.navItem:hover{background:var(--soft)}
-.navItem.active{background:var(--ink);color:var(--bg)}
-.navItem .dot{flex:none;font-size:12px;opacity:.8}
-@media(max-width:760px){.layout{grid-template-columns:1fr}.sidebar{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+.navHead .cnt{font-size:12px;font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}
+.navList{padding:0 8px 12px;display:flex;flex-direction:column;gap:2px}
+.navItem{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;padding:8px;border-radius:8px;font-size:13px;line-height:1.4;min-height:36px;color:var(--mute);transition:background-color .15s var(--ease),color .15s var(--ease)}
+.navItem:hover{background:var(--soft);color:var(--ink)}
+.navItem.active{background:var(--soft);color:var(--ink);box-shadow:inset 2px 0 0 var(--coral)}
+.navItem .dot{flex:none;width:16px;height:18px;display:grid;place-items:center}
+.navItem .dot i{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;opacity:.6}
+.navItem .dot .ico{width:14px;height:14px;color:var(--ok)}
+@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}.sidebar{position:static;max-height:232px;padding-bottom:8px;border-right:0;border-bottom:1px solid var(--line)}}
 /* stage */
-main{max-width:100%;margin:0;padding:22px max(4vw,14px) 96px}
-.card{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:clamp(16px,2.6vw,26px);margin-bottom:16px;position:relative;box-shadow:0 1px 0 var(--line),0 10px 22px rgba(31,42,68,.06)}
-.tape{position:absolute;top:-10px;left:28px;width:70px;height:18px;transform:rotate(-2deg);opacity:.85;border-radius:2px}
+main{max-width:100%;margin:0;padding:24px 24px 96px}
+@media(max-width:760px){main{padding:24px 16px 96px}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.6vw,24px);margin-bottom:16px;position:relative}
+.tape{position:absolute;top:-10px;left:24px;width:72px;height:20px;transform:rotate(-2deg);opacity:.85;border-radius:2px}
 .t1{background:#e9b7bd}.t2{background:#b9c7dc}.t3{background:#c3cdb5}
-.kicker{font-size:12px;font-weight:700;color:var(--coral);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
-.quote{font-size:16px;font-weight:600;background:var(--soft);border-left:4px solid var(--ink);border-radius:8px;padding:12px 14px;margin:10px 0}
-ul.ins{margin:8px 0 12px;padding-left:18px}
-ul.ins li{margin-bottom:5px}
-.reframe{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:12px 0}
-.reframe .box{border-radius:10px;padding:10px 12px;font-size:14px}
-.reframe .from{background:color-mix(in srgb,var(--bad) 10%,var(--paper));border:1.5px solid color-mix(in srgb,var(--bad) 35%,var(--line))}
-.reframe .to{background:color-mix(in srgb,var(--ok) 10%,var(--paper));border:1.5px solid color-mix(in srgb,var(--ok) 35%,var(--line))}
-.reframe .arrow{font-size:18px;color:var(--mute)}
-@media(max-width:560px){.reframe{grid-template-columns:1fr}.reframe .arrow{display:none}}
-.concept{background:var(--soft);border-radius:10px;padding:12px 14px;margin:10px 0;font-size:14px}
-.concept b{display:block;margin-bottom:4px}
-.takeaway{font-weight:700;background:linear-gradient(160deg,var(--sky1),var(--sky2));color:#fff;border-radius:10px;padding:12px 14px;margin-top:4px}
-.actRow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
-.src{font-size:12px;color:var(--mute);font-style:italic}
+.kicker{font-size:13px;font-weight:500;color:var(--coral-ink);margin-bottom:8px}
+.quote{font-size:16px;font-weight:500;background:var(--soft);border-left:2px solid var(--ink);border-radius:8px;padding:12px 16px;margin:12px 0}
+ul.ins{margin:8px 0 12px;padding-left:20px}
+ul.ins li{margin-bottom:4px}
+.reframe{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin:12px 0}
+.reframe .box{border-radius:8px;padding:12px;font-size:14px}
+.reframe .from{background:color-mix(in srgb,var(--bad) 8%,var(--paper));border:1px solid color-mix(in srgb,var(--bad) 30%,var(--line))}
+.reframe .to{background:color-mix(in srgb,var(--ok) 8%,var(--paper));border:1px solid color-mix(in srgb,var(--ok) 30%,var(--line))}
+.reframe .arrow{color:var(--mute);display:grid}
+@media(max-width:560px){.reframe{grid-template-columns:minmax(0,1fr)}.reframe .arrow{display:none}}
+.concept{background:var(--soft);border-radius:8px;padding:12px 16px;margin:12px 0;font-size:14px}
+.concept b{display:block;margin-bottom:4px;font-weight:500}
+.takeaway{font-weight:500;background:var(--sky1);color:#fff;border-radius:8px;padding:12px 16px;margin-top:4px}
+.actRow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.src{font-size:12px;color:var(--mute)}
 /* quiz bits */
-.qhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}
+.qhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
 .opts{display:grid;gap:8px;margin:8px 0}
-.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:var(--soft);border-radius:12px;padding:11px 14px;width:100%}
-.opt .box{width:20px;height:20px;border-radius:6px;border:2px solid var(--line);flex:none;margin-top:1px;display:grid;place-items:center;font-size:12px;font-weight:800}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:12px 16px;width:100%;transition:border-color .15s var(--ease)}
+.opt:not(:disabled):hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.opt .box{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);flex:none;margin-top:2px;display:grid;place-items:center;font-size:12px;font-weight:600}
 .opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--paper))}
 .opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--paper))}
-.opt:disabled{opacity:1}
-.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 14px;border:1.5px solid var(--line);background:var(--soft);font-size:14px;margin:3px 6px 3px 0}
+.opt:disabled{opacity:1;cursor:default}
+.chip{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:8px 12px;border:1px solid var(--line);background:var(--soft);font-size:14px;margin:4px 8px 4px 0;transition:border-color .15s var(--ease)}
+.chip:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
 .chip.sel{border-color:var(--ink);background:var(--ink);color:var(--bg)}
-.slots{display:grid;gap:7px;margin:10px 0}
-.slot{border:2px dashed var(--line);border-radius:10px;padding:9px 12px;min-height:40px;display:flex;align-items:center;gap:8px;font-size:14px}
-.slot b{color:var(--mute);font-size:13px}
-.matchGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:10px 0}
-@media(max-width:560px){.matchGrid{grid-template-columns:1fr}}
-.matchCol h3{font-size:13px;color:var(--mute);margin-bottom:6px;font-weight:700}
-.termBtn,.defBtn{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--soft);border-radius:10px;padding:9px 12px;margin-bottom:7px;font-size:14px}
+.slots{display:grid;gap:8px;margin:12px 0}
+.slot{border:1px dashed var(--line);border-radius:8px;padding:8px 12px;min-height:40px;display:flex;align-items:center;gap:8px;font-size:14px}
+.slot b{color:var(--mute);font-size:13px;font-weight:500}
+.matchGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:12px 0}
+@media(max-width:560px){.matchGrid{grid-template-columns:minmax(0,1fr)}}
+.matchCol h3{font-size:13px;color:var(--mute);margin-bottom:8px;font-weight:500;font-family:Inter,system-ui,sans-serif}
+.termBtn,.defBtn{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:14px}
 .termBtn.sel{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 .termBtn.paired,.defBtn.paired{opacity:.55}
 .defBtn.ok{border-color:var(--ok)}.defBtn.no{border-color:var(--bad)}
-.pairTag{font-size:11px;font-weight:800;background:var(--coral);color:#fff;border-radius:6px;padding:1px 6px;margin-right:6px}
+.termBtn:disabled,.defBtn:disabled{cursor:default}
+.pairTag{font-size:12px;font-weight:600;background:var(--coral);color:#1f2a44;border-radius:4px;padding:0 6px;margin-right:8px}
 .fillWrap{line-height:2.4;font-size:15px}
-.blank{display:inline-flex;min-width:120px;justify-content:center;border-bottom:2px solid var(--ink);padding:3px 8px;margin:0 3px;font-weight:700;border-radius:6px}
-.blank.empty{background:var(--soft);color:var(--mute);font-weight:500}
+.blank{display:inline-flex;min-width:120px;justify-content:center;border-bottom:2px solid var(--ink);padding:4px 8px;margin:0 4px;font-weight:500;border-radius:6px 6px 0 0;cursor:pointer}
+.blank.empty{background:var(--soft);color:var(--mute);font-weight:400}
 .blank.sel{background:var(--ink);color:var(--bg)}
-.blank.ok{background:color-mix(in srgb,var(--ok) 18%,var(--paper));border-color:var(--ok)}
-.blank.no{background:color-mix(in srgb,var(--bad) 14%,var(--paper));border-color:var(--bad)}
-.bank{margin-top:10px}
-.fb{border-radius:10px;padding:10px 14px;margin-top:12px;background:var(--soft);border-left:4px solid var(--ink);font-size:14px}
+.blank.ok{background:color-mix(in srgb,var(--ok) 16%,var(--paper));border-color:var(--ok)}
+.blank.no{background:color-mix(in srgb,var(--bad) 12%,var(--paper));border-color:var(--bad)}
+.bank{margin-top:12px}
+.fb{border-radius:8px;padding:12px 16px;margin-top:12px;background:var(--soft);border-left:2px solid var(--ink);font-size:14px}
 .fb.ok{border-color:var(--ok)}.fb.no{border-color:var(--bad)}
-textarea{width:100%;min-height:76px;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--soft);font-size:15px;margin:8px 0}
+textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--soft);font-size:15px;margin:8px 0}
 .moreCard{display:flex;gap:12px;align-items:flex-start}
-.moreCard .ic{width:34px;height:34px;border-radius:10px;background:var(--more);color:#fff;display:grid;place-items:center;flex:none;font-weight:800}
-.modelSvg{width:100%;height:auto;display:block;margin:6px 0 10px;background:var(--soft);border-radius:12px;padding:8px 0}
-.dock{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:6}
-.dock div{max-width:1000px;margin:0 auto;padding:10px max(4vw,14px);display:flex;align-items:center;gap:10px}
-.dock .count{margin-right:auto;font-size:13px;color:var(--mute);font-weight:700}
+.moreCard .ic{width:32px;height:32px;border-radius:8px;background:color-mix(in srgb,var(--more) 16%,var(--paper));color:var(--more);display:grid;place-items:center;flex:none}
+.modelSvg{width:100%;height:auto;display:block;margin:8px 0 12px;background:#fbf8f2;border-radius:8px;padding:8px 0}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:6}
+.dock div{max-width:1200px;margin:0 auto;padding:12px 24px 12px 296px;display:flex;align-items:center;gap:8px}
+@media(max-width:760px){.dock div{padding:12px 16px}}
+.dock .count{margin-right:auto;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .dock.hide{display:none}
 .pip{flex:none}
-@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-.eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header class="top">
- <div class="bar1"><span id="pipMini"></span>Knowledge Hub <span style="opacity:.75">/ Khóa Giao tiếp</span></div>
- <div class="titlebar"><div><div style="opacity:.8;font-weight:600;font-size:13px">Khóa Giao tiếp · Module 1</div><h1>Xây dựng nền tảng nội tâm</h1></div></div>
+ <div class="bar1"><span id="pipMini"></span>Knowledge Hub <span class="sep">/ Khóa Giao tiếp</span></div>
+ <div class="titlebar"><div><div class="eyebrow">Khóa Giao tiếp · Module 1</div><h1>Xây dựng nền tảng nội tâm</h1></div></div>
  <div class="stats"><b id="statsText"></b><span class="exp" id="expBadge"></span></div>
  <div class="prog"><i id="prog"></i><span class="mark" id="mark"></span></div>
  <div id="bannerDone"></div>
@@ -146,13 +156,16 @@ textarea{width:100%;min-height:76px;border:1.5px solid var(--line);border-radius
 {
 /* ---------- Pip mascot (same as Knowledge Hub) ---------- */
 function pip(mood,w){
- const eyes={happy:'<circle class="eye" cx="78" cy="84" r="5.5" fill="#1f2a44"/><circle class="eye" cx="122" cy="84" r="5.5" fill="#1f2a44"/>',
+ const eyes={happy:'<circle cx="78" cy="84" r="5.5" fill="#1f2a44"/><circle cx="122" cy="84" r="5.5" fill="#1f2a44"/>',
   cheer:'<g fill="none" stroke="#1f2a44" stroke-width="4" stroke-linecap="round"><path d="M70 86 q8 -10 16 0"/><path d="M114 86 q8 -10 16 0"/></g>'};
  const mouth={happy:'M92 100 q8 7 16 0',cheer:'M88 98 q12 16 24 0 z'};
- return `<svg viewBox="0 0 200 165" ${w?`width="${w}"`:""} role="img" aria-label="Pip"><defs><radialGradient id="pb${mood}" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#ffc9b6"/><stop offset=".6" stop-color="#f6957f"/><stop offset="1" stop-color="#e2726a"/></radialGradient></defs>
+ return `<svg viewBox="0 0 200 165" ${w?`width="${w}"`:""} role="img" aria-label="Pip">
  <path d="M100 26 C102 14 104 8 110 4" stroke="#5d8f63" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M110 4 C122 0 128 8 124 16 C114 18 108 12 110 4Z" fill="#8fbf8a"/>
- <path d="M8 165 C8 80 52 26 100 26 C148 26 192 80 192 165Z" fill="url(#pb${mood})"/>${eyes[mood]}<path d="${mouth[mood]}" stroke="#1f2a44" stroke-width="3.5" fill="${mood==='cheer'?'#1f2a44':'none'}" stroke-linecap="round"/></svg>`;
+ <path d="M8 165 C8 80 52 26 100 26 C148 26 192 80 192 165Z" fill="#f6957f"/>${eyes[mood]}<path d="${mouth[mood]}" stroke="#1f2a44" stroke-width="3.5" fill="${mood==='cheer'?'#1f2a44':'none'}" stroke-linecap="round"/></svg>`;
 }
+
+const ICO={check:'<path d="M20 6 9 17l-5-5"/>',chev:'<path d="m9 18 6-6-6-6"/>',right:'<path d="M5 12h14M12 5l7 7-7 7"/>',plus:'<path d="M5 12h14M12 5v14"/>'};
+const ico=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 
 /* ---------- real content: Communication Course · Module 1 · Building Your Inner Foundation
    (Learning Goal / Why These Lessons Matter are admin-only — intentionally not shown to the learner) ---------- */
@@ -271,31 +284,31 @@ function renderReadCurrent(){
    <div class="kicker">Tình huống thực tế · ${i+1}/${READS.length}</div><h2>${r.title}</h2>
    <div class="quote">${r.scenario}</div>
    <ul class="ins">${r.insights.map(x=>`<li>${x}</li>`).join('')}</ul>
-   <div class="reframe"><div class="box from">${r.reframe.from}</div><div class="arrow">→</div><div class="box to">${r.reframe.to}</div></div>
+   <div class="reframe"><div class="box from">${r.reframe.from}</div><div class="arrow">${ico('right')}</div><div class="box to">${r.reframe.to}</div></div>
    <div class="concept"><b>${r.concept.name}</b>${r.concept.svg}<span class="small">${r.concept.caption}</span></div>
    <div class="takeaway">${r.takeaway}</div>
-   <div class="actRow"><span class="src">${r.src}</span>${done?'<span class="tag done">✓ Đã đọc · +'+EXP_READ+' XP</span>':`<button class="btn soft" data-a="read" data-v="${r.id}">Đánh dấu đã đọc</button>`}</div>
+   <div class="actRow"><span class="src">${r.src}</span>${done?'<span class="tag done">'+ico('check')+'Đã đọc · +'+EXP_READ+' XP</span>':`<button class="btn soft" data-a="read" data-v="${r.id}">Đánh dấu đã đọc</button>`}</div>
   </article>`;
 }
 
 /* ---------- practice tab ---------- */
-function fb(ok){return `<div class="fb ${ok?'ok':'no'}">${ok?'Chính xác — khớp với nội dung bài học.':'Chưa đúng hết, nhưng không sao — bên dưới là đáp án đúng để đối chiếu.'}</div>`}
+function fb(ok){return `<div class="fb ${ok?'ok':'no'}">${ok?'Chính xác, khớp với nội dung bài học':'Chưa đúng hết. Đáp án đúng ở ngay đây để bạn đối chiếu'}</div>`}
 
 function renderRank(){
  const q=RANK,done=S.rank.done,chosen=S.rank.order,pool=Object.keys(q.items).filter(k=>!chosen.includes(k));
  const ok=done&&chosen.join()===q.order.join();
- return `<article class="card"><span class="tape t1"></span><div class="kicker">1 · Sắp xếp thứ tự</div><div class="qhead"><h2>${q.q}</h2></div>
+ return `<article class="card"><div class="kicker">1 · Sắp xếp thứ tự</div><div class="qhead"><h2>${q.q}</h2></div>
   <div class="slots">${[0,1,2].map(i=>`<div class="slot"><b>${i+1}.</b> ${chosen[i]?q.items[chosen[i]]:'<span class="small">(trống)</span>'}</div>`).join('')}</div>
   ${!done?`<div>${pool.map(k=>`<button class="chip" data-a="rankPick" data-v="${k}">${q.items[k]}</button>`).join('')}</div>`:''}
-  ${!done&&chosen.length===3?'<button class="btn" data-a="rankCheck" style="margin-top:10px">Kiểm tra</button>':''}
-  ${!done&&chosen.length?'<button class="btn ghost" data-a="rankReset" style="margin-top:10px;margin-left:8px">Làm lại</button>':''}
-  ${done?fb(ok)+`<p class="small" style="margin-top:6px">Đáp án đúng: ${q.order.map(k=>q.items[k]).join(' → ')}</p>`:''}
+  ${!done&&chosen.length===3?'<button class="btn" data-a="rankCheck" style="margin-top:12px">Kiểm tra</button>':''}
+  ${!done&&chosen.length?'<button class="btn ghost" data-a="rankReset" style="margin-top:12px;margin-left:8px">Làm lại</button>':''}
+  ${done?fb(ok)+`<p class="small" style="margin-top:8px">Đáp án đúng: ${q.order.map(k=>q.items[k]).join(' → ')}</p>`:''}
  </article>`;
 }
 function renderMatch(spec,stateKey,pickKey){
  const st=S[stateKey],pick=S[pickKey],done=st.done;
  const pairedDefOf=termId=>st.pairs[termId];
- return `<article class="card"><span class="tape t2"></span><div class="kicker">${stateKey==='match1'?'2':'3'} · Nối cặp</div><h2>${spec.q}</h2>
+ return `<article class="card"><div class="kicker">${stateKey==='match1'?'2':'3'} · Nối cặp</div><h2>${spec.q}</h2>
   <div class="matchGrid">
    <div class="matchCol"><h3>Chọn mục bên trái…</h3>${spec.terms.map(([id,label])=>{const paired=pairedDefOf(id);const sel=pick===id;
     return `<button class="termBtn ${sel?'sel':''} ${paired&&!done?'paired':''}" data-a="${pickKey}" data-v="${id}" ${done?'disabled':''}>${paired?`<span class="pairTag">${paired}</span>`:''}${label}</button>`}).join('')}</div>
@@ -310,7 +323,7 @@ function renderMatch(spec,stateKey,pickKey){
 }
 function renderMC(m,idx){
  const picked=S[m.id];
- return `<article class="card"><span class="tape t3"></span><div class="kicker">${idx} · Trắc nghiệm</div><h2>${m.q}</h2>
+ return `<article class="card"><div class="kicker">${idx} · Trắc nghiệm</div><h2>${m.q}</h2>
   <div class="opts">${m.opts.map(([id,label])=>{const sel=picked===id;const cls=picked?(id===m.ans?'ok':(sel?'no':'')):'';
    return `<button class="opt ${cls}" data-a="mc" data-m="${m.id}" data-v="${id}" ${picked?'disabled':''}><span class="box">${id.toUpperCase()}</span><span>${label}</span></button>`}).join('')}</div>
   ${picked?fb(picked===m.ans):''}
@@ -322,19 +335,19 @@ function renderFill(f,idx){
  let i=-1;
  const sentence=f.tpl.replace(/\{\d\}/g,()=>{i++;const k=i;const filled=st.blanks[k];const cls=done?(filled===f.ans[k]?'ok':'no'):(filled?'':'empty');const isSel=S.selBlank&&S.selBlank.id===f.id&&S.selBlank.k===k;
   return `<span class="blank ${filled?'':'empty'} ${cls} ${isSel?'sel':''}" data-a="blankPick" data-f="${f.id}" data-k="${k}">${filled||'?'}</span>`});
- return `<article class="card"><span class="tape t1"></span><div class="kicker">${idx} · Điền vào chỗ trống</div>
+ return `<article class="card"><div class="kicker">${idx} · Điền vào chỗ trống</div>
   <p class="fillWrap">${sentence}</p>
   ${!done?`<div class="bank">${bank.map(w=>`<button class="chip" data-a="bankPick" data-v="${w}" data-f="${f.id}">${w}</button>`).join('')}</div>`:''}
-  ${!done&&Object.keys(st.blanks).length===f.ans.length?`<button class="btn" data-a="fillCheck" data-f="${f.id}" style="margin-top:10px">Kiểm tra</button>`:''}
-  ${!done&&Object.keys(st.blanks).length?`<button class="btn ghost" data-a="fillReset" data-f="${f.id}" style="margin-top:10px;margin-left:8px">Làm lại</button>`:''}
+  ${!done&&Object.keys(st.blanks).length===f.ans.length?`<button class="btn" data-a="fillCheck" data-f="${f.id}" style="margin-top:12px">Kiểm tra</button>`:''}
+  ${!done&&Object.keys(st.blanks).length?`<button class="btn ghost" data-a="fillReset" data-f="${f.id}" style="margin-top:12px;margin-left:8px">Làm lại</button>`:''}
   ${done?fb(f.ans.every((a,k)=>st.blanks[k]===a)):''}
  </article>`;
 }
 function renderRef(r,idx){
  const st=S[r.id];
- return `<article class="card"><span class="tape t2"></span><div class="kicker">Thực hành · Bài phản tư ${idx}</div><h2>${r.title}</h2><p>${r.prompt}</p>
+ return `<article class="card"><div class="kicker">Thực hành · Bài phản tư ${idx}</div><h2>${r.title}</h2><p>${r.prompt}</p>
   <textarea id="ta-${r.id}" placeholder="Viết suy nghĩ của bạn…" ${st.done?'disabled':''}>${st.text||''}</textarea>
-  ${st.done?'<span class="tag done">✓ Đã hoàn thành · +'+EXP_PRACTICE+' XP</span>':`<button class="btn soft" data-a="refDone" data-v="${r.id}">Lưu &amp; đánh dấu xong</button>`}
+  ${st.done?'<span class="tag done">'+ico('check')+'Đã hoàn thành · +'+EXP_PRACTICE+' XP</span>':`<button class="btn soft" data-a="refDone" data-v="${r.id}">Lưu &amp; đánh dấu xong</button>`}
  </article>`;
 }
 const PRACTICE_ITEMS=[
@@ -358,7 +371,7 @@ function renderPracticeCurrent(){
 function renderMore(){
  return `<p class="small" style="margin:0 0 12px">Gợi ý đọc thêm — không bắt buộc, không tính XP, không ảnh hưởng tiến độ hoàn thành module.</p>`
  +MORE.map((m,i)=>{const seen=!!S.more[i];
-  return `<article class="card"><div class="moreCard"><div class="ic">+</div><div style="flex:1"><h3>${m.t}</h3><p class="small" style="margin:2px 0 6px">${m.s}</p><p style="margin:0">${m.d}</p></div>
+  return `<article class="card"><div class="moreCard"><div class="ic">${ico('plus')}</div><div style="flex:1"><h3>${m.t}</h3><p class="small" style="margin:4px 0 8px">${m.s}</p><p style="margin:0">${m.d}</p></div>
   ${seen?'<span class="tag more">Đã xem</span>':`<button class="btn ghost" data-a="more" data-v="${i}">Đánh dấu đã xem</button>`}</div></article>`}).join('');
 }
 
@@ -375,8 +388,8 @@ function practiceItemDone(i){
 function navGroup(sec,label,items){
  const open=!!S.sidebarOpen[sec];
  return `<div class="navGroup">
-  <button class="navHead ${open?'open':''}" data-a="toggleSec" data-sec="${sec}"><span><span class="chev">▸</span>${label}</span><span class="cnt">${items.filter(it=>it.done).length}/${items.length}</span></button>
-  ${open?`<div class="navList">${items.map((it,i)=>`<button class="navItem ${S.tab===sec&&it.active?'active':''}" data-a="goto" data-sec="${sec}" data-idx="${i}"><span class="dot">${it.done?'✓':'○'}</span><span>${it.label}</span></button>`).join('')}</div>`:''}
+  <button class="navHead ${open?'open':''}" data-a="toggleSec" data-sec="${sec}"><span><span class="chev">${ico('chev')}</span>${label}</span><span class="cnt">${items.filter(it=>it.done).length}/${items.length}</span></button>
+  ${open?`<div class="navList">${items.map((it,i)=>`<button class="navItem ${S.tab===sec&&it.active?'active':''}" data-a="goto" data-sec="${sec}" data-idx="${i}"><span class="dot">${it.done?ico('check'):'<i></i>'}</span><span>${it.label}</span></button>`).join('')}</div>`:''}
  </div>`;
 }
 function renderSidebar(){
@@ -395,7 +408,7 @@ function renderShell(){
  const pct=Math.min(100,Math.round(n/MANDATORY_TOTAL*100));
  $('prog').style.width=pct+'%';
  $('mark').style.left=Math.round(TARGET/MANDATORY_TOTAL*100)+'%';
- $('bannerDone').innerHTML=n>=TARGET?`🎉 Module hoàn thành (≥70% hành động, ${n}/${MANDATORY_TOTAL}) · tổng +${exp} XP (gồm +30 XP hoàn thành)`:'';
+ $('bannerDone').innerHTML=n>=TARGET?`Đã hoàn thành module (${n}/${MANDATORY_TOTAL} hành động, cần ≥70%) · tổng +${exp} XP, gồm +30 XP hoàn thành`:'';
 }
 function renderStage(){
  $('stage').innerHTML=S.tab==='read'?renderReadCurrent():S.tab==='practice'?renderPracticeCurrent():renderMore();
