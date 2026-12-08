@@ -26,13 +26,13 @@ npm test           # self-check: điểm, module 70%, streak, báo cáo
 | `ADMIN_ACCOUNTS` | Tài khoản quản trị tạo sẵn, mỗi dòng `email\|Tên hiển thị\|mật khẩu` (ngăn bằng `;` hoặc xuống dòng, mật khẩu ≥ 8 ký tự) | trống |
 | `PILOT_CODE` | Mã tham gia, chỉ hỏi khi học viên đăng ký lần đầu. Để trống = ai có link cũng đăng ký được | trống |
 | `LEAD_EMAILS` | Email học viên được xem báo cáo của team mình (Team Lead) | trống |
-| `TEAMS` | Danh sách team để L&D gán cho học viên | `Account,BD,Production,L&D,Khác` |
+| `TEAMS` | Danh sách team học viên chọn khi đăng ký (L&D đổi được sau) | `Account,BD,Production,L&D,Khác` |
 | `SHOW_MEMBERS` | `0` để ẩn bảng thành viên trong báo cáo (quyết định #1 của brief) | hiện |
 
 ## Tài khoản: 2 luồng
 
 - **Quản trị (L&D):** tạo sẵn qua `ADMIN_ACCOUNTS`, đăng nhập bằng email + mật khẩu ở "Đăng nhập quản trị". Danh sách được áp lại mỗi lần server khởi động: đổi mật khẩu trong biến là có hiệu lực, xóa một dòng là tài khoản đó mất quyền quản trị. Quản trị xem báo cáo mọi team, gán team cho học viên và duyệt tài liệu chia sẻ; không xuất hiện trong báo cáo hay bảng xếp hạng.
-- **Học viên:** tự đăng ký trên giao diện Hub chỉ với **email + nickname** (thêm mã pilot nếu có đặt `PILOT_CODE`). Lần sau vào lại bằng đúng email và nickname đó (không phân biệt hoa thường). Học viên mới ở trạng thái "Chưa phân team" cho tới khi L&D gán team trong tab Báo cáo → "L&D · Học viên".
+- **Học viên:** tự đăng ký trên giao diện Hub với **email + nickname + team** (thêm mã pilot nếu có đặt `PILOT_CODE`). Lần sau vào lại chỉ cần đúng email và nickname đó (không phân biệt hoa thường). L&D đổi team cho học viên trong tab Báo cáo → "L&D · Học viên" nếu chọn nhầm.
 - Không có mật khẩu cho học viên: ai biết email và nickname của người khác thì vào được tài khoản đó. Chấp nhận được cho pilot nội bộ; nếu mở rộng nên chuyển sang link đăng nhập gửi qua email.
 
 ## Hệ điểm đề xuất (một đơn vị: XP, chung cho Hub và Khóa học)

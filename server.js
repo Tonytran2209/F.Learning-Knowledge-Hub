@@ -62,9 +62,9 @@ export function seedAdmins(spec = '') {
   return keep.length;
 }
 
-// Learners: email + nickname only. A new email creates the account; a known email signs in when the nickname matches.
+// Learners: email + nickname (+ team on first sign-up). A new email creates the account; a known email signs in when the nickname matches.
 // shortcut: no password — the nickname is the only check, fine for an internal pilot; add email magic links if it goes wider.
-export function learnerAuth({ email, nickname, code } = {}) {
+export function learnerAuth({ email, nickname, code, team } = {}) {
   email = str(email, 120).toLowerCase(); nickname = str(nickname, 40);
   if (!EMAIL_RE.test(email)) return { status: 400, error: 'Email chưa hợp lệ' };
   if (nickname.length < 2) return { status: 400, error: 'Nickname cần ít nhất 2 ký tự' };
@@ -76,7 +76,9 @@ export function learnerAuth({ email, nickname, code } = {}) {
     return { id: u.id };
   }
   if (PILOT_CODE && code !== PILOT_CODE) return { status: 403, error: 'Mã tham gia pilot không đúng' };
-  const r = run(`INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,'',?,'','',?)`, email, nickname, learnerRole(email), Date.now());
+  team = str(team, 40);
+  if (!TEAMS.includes(team)) return { status: 400, error: 'Hãy chọn team của bạn để đăng ký' };
+  const r = run(`INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,?,?,'','',?)`, email, nickname, team, learnerRole(email), Date.now());
   return { id: Number(r.lastInsertRowid), created: true };
 }
 function newSession(res, req, userId) {

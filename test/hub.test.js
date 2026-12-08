@@ -50,13 +50,16 @@ test('XP once per item, module auto-completes at 70%, report aggregates', () => 
   assert.equal(buildReport({ role: 'admin' }, { period: 'month', team: 'all' }).members, 3);
 });
 
-test('learner signs up with email + nickname, signs back in only with the same nickname', () => {
-  const a = learnerAuth({ email: 'Hoc@F.vn', nickname: 'Mèo Con' });
+test('learner signs up with email + nickname + team, signs back in only with the same nickname', () => {
+  assert.equal(learnerAuth({ email: 'hoc@f.vn', nickname: 'Mèo Con' }).status, 400); // team required on sign-up
+  assert.equal(learnerAuth({ email: 'hoc@f.vn', nickname: 'Mèo Con', team: 'Không có' }).status, 400);
+  const a = learnerAuth({ email: 'Hoc@F.vn', nickname: 'Mèo Con', team: 'BD' });
   assert.ok(a.created);
   assert.equal(learnerAuth({ email: 'hoc@f.vn', nickname: 'mèo con ' }).id, a.id);
   assert.equal(learnerAuth({ email: 'hoc@f.vn', nickname: 'Cún' }).status, 401);
   assert.equal(learnerAuth({ email: 'sai', nickname: 'Cún' }).status, 400);
-  assert.equal(db.prepare('SELECT team FROM users WHERE id=?').get(a.id).team, '');
+  assert.equal(db.prepare('SELECT team FROM users WHERE id=?').get(a.id).team, 'BD');
+  db.prepare(`UPDATE users SET team='' WHERE id=?`).run(a.id); // simulate an account created before teams were asked
 });
 
 test('admins are pre-seeded, cannot use the learner flow, and are dropped when removed from the list', () => {
