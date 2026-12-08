@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F.Learning Knowledge Hub · Pilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Rethink+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet shell; the three pages do the talking
+   IDEA: an app tab bar under one roof — Hub, Khóa học, Báo cáo (lead/L&D only); a taped-paper sign-in under the dusk sky
+   COLOUR and TYPE: dusk-blue bar, peach active pill, Inter/Rethink Sans */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#22314f;font-family:Inter,system-ui,sans-serif}
+body.app{overflow:hidden}
+.stage{position:absolute;inset:0 0 64px 0}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#f3eee5;display:none}
+.stage iframe.on{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;height:64px;background:#22314f;display:flex;justify-content:center;gap:6px;padding:8px max(3vw,8px) calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.18)}
+nav button{flex:1;max-width:240px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;background:transparent;color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer;min-height:44px;opacity:.75}
+nav button svg{width:20px;height:20px;flex:none}
+nav button.on{background:#fde3d8;color:#1f2a44;opacity:1}
+nav button:focus-visible,.auth button:focus-visible,.auth input:focus-visible,.auth select:focus-visible{outline:3px solid #f07a5a;outline-offset:2px}
+nav .out{flex:0 0 auto;padding:0 12px;font-size:13px}
+@media(max-width:420px){nav button{font-size:13px;gap:5px}}
+[hidden]{display:none!important}
+/* auth */
+.authwrap{min-height:100%;display:grid;place-items:center;padding:24px 16px;background:linear-gradient(180deg,#22314f,#4b5f88 60%,#c9a493)}
+.auth{position:relative;width:100%;max-width:420px;background:#fbf8f2;color:#1f2a44;border-radius:8px;padding:28px;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.auth .tape{position:absolute;top:-11px;left:50%;width:84px;height:22px;transform:translateX(-50%) rotate(-2deg);background:#e9b7bd;opacity:.85;border-radius:2px}
+.auth h1{font:800 28px 'Rethink Sans',Inter,sans-serif;margin:4px 0 6px;letter-spacing:-.02em}
+.auth p{margin:0 0 16px;color:#5d6680;font-size:14px}
+.auth label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}
+.auth input,.auth select{width:100%;min-height:44px;border:1.5px solid #e2dacb;border-radius:12px;padding:10px 14px;font:500 16px Inter,sans-serif;background:#fff;color:#1f2a44}
+.auth .go{width:100%;margin-top:18px;min-height:46px;border:0;border-radius:999px;background:#1f2a44;color:#fff;font:700 16px Inter,sans-serif;cursor:pointer}
+.auth .switch{background:none;border:0;color:#1f2a44;font:700 14px Inter,sans-serif;text-decoration:underline;cursor:pointer;margin-top:14px;min-height:44px}
+.auth .err{color:#c4504a;font-size:14px;font-weight:600;margin-top:10px;min-height:1em}
+.auth svg{display:block;width:90px;margin:0 auto}
+</style>
+</head>
+<body>
+<div class="authwrap" id="auth" hidden>
+ <form class="auth" id="authForm" novalidate>
+  <span class="tape"></span>
+  <svg viewBox="0 0 200 165" aria-hidden="true"><path d="M100 26 C102 14 104 8 110 4" stroke="#5d8f63" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M110 4 C122 0 128 8 124 16 C114 18 108 12 110 4Z" fill="#8fbf8a"/><path d="M8 165 C8 80 52 26 100 26 C148 26 192 80 192 165Z" fill="#f6957f"/><circle cx="78" cy="84" r="5.5" fill="#1f2a44"/><circle cx="122" cy="84" r="5.5" fill="#1f2a44"/><path d="M92 100 q8 7 16 0" stroke="#1f2a44" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
+  <h1 id="authTitle">Đăng nhập</h1>
+  <p id="authSub">Knowledge Hub của F.Learning · bản pilot</p>
+  <div id="regFields" hidden>
+   <label for="fName">Họ tên</label><input id="fName" autocomplete="name">
+   <label for="fTeam">Team</label><select id="fTeam"></select>
+   <div id="codeWrap"><label for="fCode">Mã tham gia pilot</label><input id="fCode" autocomplete="off"></div>
+  </div>
+  <label for="fEmail">Email công ty</label><input id="fEmail" type="email" autocomplete="email">
+  <label for="fPw">Mật khẩu</label><input id="fPw" type="password" autocomplete="current-password">
+  <div class="err" id="authErr" role="alert"></div>
+  <button class="go" id="authGo">Đăng nhập</button>
+  <button type="button" class="switch" id="authSwitch">Chưa có tài khoản? Đăng ký</button>
+ </form>
+</div>
+
+<div id="app" hidden>
+<div class="stage">
+ <iframe id="f-hub" title="Knowledge Hub" data-src="hub.html"></iframe>
+ <iframe id="f-course" title="Khóa Giao tiếp · Module 1: Xây dựng nền tảng nội tâm" data-src="course.html"></iframe>
+ <iframe id="f-report" title="Báo cáo học tập" data-src="report.html"></iframe>
+</div>
+<nav aria-label="Điều hướng">
+ <button data-t="hub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Knowledge Hub</button>
+ <button data-t="course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="M18 8h2v12"/><path d="M8 9h6M8 13h6"/></svg>Khóa học</button>
+ <button data-t="report" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Báo cáo</button>
+ <button class="out" id="logout" title="Đăng xuất">Đăng xuất</button>
+</nav>
+</div>
+<script src="api.js"></script>
+<script>
+{
+let tabs=['hub','course'];
+const $=id=>document.getElementById(id);
+function show(t){
+ if(!tabs.includes(t))t='hub';
+ tabs.forEach(k=>{const f=$('f-'+k);const on=k===t;if(on&&!f.src)f.src=f.dataset.src;f.classList.toggle('on',on)});
+ document.querySelectorAll('nav button[data-t]').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-current',on?'page':'false')});
+}
+// pages ask the shell to switch tab (e.g. Hub → "Mở khóa học"), and to refresh after progress elsewhere
+addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};
+ if(d.tab){location.hash=d.tab;show(d.tab)}
+ if(d.refresh)tabs.forEach(k=>{const f=$('f-'+k);if(f.src&&f.contentWindow!==e.source)f.contentWindow.postMessage({refresh:1},location.origin)})});
+function startApp(me){
+ $('auth').hidden=true;$('app').hidden=false;document.body.classList.add('app');
+ if(me.user.role!=='learner'){tabs.push('report');document.querySelector('[data-t=report]').hidden=false}
+ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){location.hash=b.dataset.t;show(b.dataset.t)}});
+ addEventListener('hashchange',()=>show(location.hash.slice(1)));
+ show(location.hash.slice(1));
+}
+$('logout').onclick=async()=>{await API.post('/api/logout').catch(()=>{});location.hash='';location.reload()};
+
+let reg=false;
+function setMode(r){reg=r;$('regFields').hidden=!r;$('authTitle').textContent=r?'Tạo tài khoản':'Đăng nhập';$('authGo').textContent=r?'Đăng ký và bắt đầu học':'Đăng nhập';
+ $('authSwitch').textContent=r?'Đã có tài khoản? Đăng nhập':'Chưa có tài khoản? Đăng ký';$('fPw').autocomplete=r?'new-password':'current-password';$('authErr').textContent=''}
+$('authSwitch').onclick=()=>setMode(!reg);
+$('authForm').onsubmit=async e=>{e.preventDefault();$('authErr').textContent='';$('authGo').disabled=true;
+ try{
+  const body={email:$('fEmail').value,password:$('fPw').value};
+  if(reg)Object.assign(body,{name:$('fName').value,team:$('fTeam').value,code:$('fCode').value});
+  await API.post(reg?'/api/register':'/api/login',body);
+  startApp(await API.get('/api/me'));
+ }catch(err){$('authErr').textContent=err.message}finally{$('authGo').disabled=false}};
+
+(async()=>{
+ const cfg=await fetch('/api/config').then(r=>r.json());
+ $('fTeam').innerHTML=cfg.teams.map(t=>`<option>${t.replace(/&/g,'&amp;')}</option>`).join('');
+ $('codeWrap').hidden=!cfg.needCode;
+ const r=await fetch('/api/me',{credentials:'same-origin'});
+ if(r.ok)startApp(await r.json());else{$('auth').hidden=false;setMode(false)}
+})();
+}
+</script>
+</body>
+</html>

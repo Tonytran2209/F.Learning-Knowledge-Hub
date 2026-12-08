@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F.Learning Knowledge Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rethink+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm companion, witty but grown-up; a studio's own learning place, not an LMS
+   IDEA: a dusk sky over a desk of taped paper notes — knowledge you pin up and come back to
+   PICTURE: Pip, a soft peach mascot with a sprout, rising from the horizon of the hero; moods change by context
+   COLOUR and TYPE: dusk blue sky, cream paper, three pillar fields (pink AI, lavender Core, sage Deep); Inter/Rethink Sans
+   LAYOUT: hero chat first, AI band most prominent, my learning + race side by side, pillar colour fields */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3eee5,#171c2b);--paper:light-dark(#fbf8f2,#232a3e);--ink:light-dark(#1f2a44,#eef0f6);--mute:light-dark(#5d6680,#a9b0c4);
+--line:light-dark(#e2dacb,#343c55);--sky1:#22314f;--sky2:#4b5f88;--sky3:#c9a493;--peach:#fde3d8;--coral:#f07a5a;
+--ai:light-dark(#e98f9f,#b8606f);--core:light-dark(#9b8ec4,#6b5f99);--deep:light-dark(#6f9a88,#4c7262);--ok:#4f9a76}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0;font-family:'Rethink Sans',Inter,system-ui,sans-serif}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.small{font-size:13px;color:var(--mute)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 20px;font-weight:700}
+.btn.soft{background:var(--peach);color:#1f2a44}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.chip{border-radius:999px;padding:8px 16px;border:1.5px solid var(--line);background:var(--paper);font-size:15px;text-align:left}
+/* nav */
+.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:8px max(5vw,16px);background:var(--sky1);color:#fff}
+.nav .logo{font-weight:800;font-size:20px;margin-right:auto;display:flex;align-items:center;gap:8px}
+.nav a{color:#fff;text-decoration:none;padding:10px 12px;border-radius:999px;font-weight:600;font-size:15px}
+.nav a.on{background:rgba(255,255,255,.16)}
+@media(max-width:560px){.nav .lt{display:none}.nav a{padding:10px 8px;font-size:14px}}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--peach);color:#1f2a44;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
+/* hero */
+.hero{position:relative;background:linear-gradient(180deg,var(--sky1),var(--sky2) 55%,var(--sky3));color:#fff;overflow:hidden;padding:clamp(40px,7vw,88px) 16px 0;text-align:center}
+.cloud{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,205,.9),rgba(255,214,190,0) );filter:blur(2px)}
+.ask{display:flex;align-items:center;gap:8px;max-width:620px;margin:22px auto 14px;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 6px 6px 18px;backdrop-filter:blur(6px)}
+.ask input{flex:1;background:none;border:0;outline:0;color:#fff;font-size:16px;min-height:44px}
+.ask input::placeholder{color:rgba(255,255,255,.75)}
+.go{width:44px;height:44px;border-radius:50%;background:var(--peach);color:#1f2a44;font-weight:800;display:grid;place-items:center}
+.starters{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:760px;margin:0 auto}
+.starters button{border-radius:999px;padding:8px 16px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);font-size:15px}
+.pipstage{position:relative;height:clamp(230px,26vw,300px);margin-top:20px;overflow:hidden}
+.pipstage svg{position:absolute;left:50%;top:clamp(24px,2vw,12px);transform:translateX(-50%);width:clamp(300px,40vw,460px);pointer-events:none}
+.bubble{position:absolute;left:calc(50% + clamp(120px,15vw,200px));bottom:58%;background:var(--paper);color:var(--ink);padding:10px 14px;border-radius:16px 16px 16px 4px;font-size:15px;max-width:230px;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+@media(max-width:700px){.bubble{left:50%;transform:translateX(-50%);bottom:auto;top:0;border-radius:16px;z-index:1}}
+/* paper cards */
+.paper{position:relative;background:var(--paper);border-radius:6px;padding:22px;box-shadow:0 1px 0 var(--line),0 10px 24px rgba(31,42,68,.08)}
+.tape{position:absolute;top:-11px;left:50%;width:84px;height:22px;transform:translateX(-50%) rotate(-2deg);opacity:.85;border-radius:2px}
+.t1{background:#e9b7bd}.t2{background:#b9c7dc}.t3{background:#c3cdb5}.t4{background:#e5d3b8}
+.cat{font-size:13px;font-weight:700;color:var(--mute)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+.aigrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:26px;margin-top:26px}
+.aiside{display:grid;gap:22px}
+.aicard{text-align:left;width:100%;display:block}
+.aicard:hover .paper{transform:translateY(-2px)}
+.paper{transition:transform .2s}
+.feat{background:linear-gradient(160deg,var(--ai),#f3b6a5);color:#1f2a44;min-height:100%}
+.feat .cat{color:#3b2d3a}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:26px}
+@media(max-width:860px){.aigrid,.two{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.tabs button{border-radius:999px;padding:6px 14px;font-weight:600;font-size:15px;color:var(--mute)}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .dot{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff}
+.item b{display:block;font-weight:600}
+.ring{--p:0;width:86px;height:86px;border-radius:50%;background:conic-gradient(var(--coral) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
+.ring span{width:66px;height:66px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:15px;text-align:center;line-height:1.1}
+.stat{font-size:28px;font-weight:800;line-height:1}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.field{padding:clamp(28px,4vw,48px) max(3vw,16px);color:#fff;text-align:left}
+.field h3{font-size:24px;margin-bottom:6px}.field p{margin:0 0 12px;opacity:.92}
+.field ul{list-style:none;padding:0;margin:0 0 16px;font-size:15px;opacity:.9}.field li{padding:2px 0}
+@media(max-width:760px){.fields{grid-template-columns:minmax(0,1fr)}}
+/* chat */
+.chatwrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:26px;align-items:start}
+.chatside{position:sticky;top:80px;text-align:center}
+@media(max-width:820px){.chatwrap{grid-template-columns:minmax(0,1fr)}.chatside{position:static}.chatside svg{width:160px}}
+.msgs{display:flex;flex-direction:column;gap:14px;min-height:300px}
+.msg{max-width:82%;padding:12px 16px;border-radius:18px}
+.me{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px}
+.pip{align-self:flex-start;background:var(--paper);border:1px solid var(--line);border-bottom-left-radius:4px}
+.rec{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}
+.rec.main{border-color:var(--coral)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;font-size:14px}
+.steps span{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.composer{position:sticky;bottom:12px;display:flex;gap:8px;margin-top:18px;background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:6px 6px 6px 18px}
+.composer input{flex:1;border:0;background:none;outline:0;font-size:16px;min-height:44px}
+.composer .go{background:var(--ink);color:var(--bg)}
+.typing span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--mute);animation:b 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{transform:translateY(-4px);opacity:.5}}
+/* learn */
+.stepper{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:16px 0}
+.stepper button{flex:none;text-align:left;border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 12px;font-size:14px;max-width:220px}
+.stepper button.on{border-color:var(--coral)}
+.stepper button.dn{background:light-dark(#e5f1ea,#203a30)}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:26px}
+@media(max-width:820px){.lesson{grid-template-columns:minmax(0,1fr)}}
+.qa{display:grid;gap:14px;margin-top:16px}
+.qa div{border-left:4px solid var(--ai);padding:4px 0 4px 14px}
+.qa b{display:block;font-size:14px;color:var(--mute)}
+textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:16px}
+.note{font-size:13px;color:var(--mute);background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin-top:12px}
+/* library */
+.search{width:100%;max-width:520px;border:1.5px solid var(--line);border-radius:999px;padding:12px 18px;background:var(--paper);font-size:16px}
+details{border-top:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
+/* race */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+@media(max-width:860px){.grid3{grid-template-columns:minmax(0,1fr)}}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center;font-size:12px}
+.week i{display:grid;place-items:center;height:34px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-style:normal;font-weight:700;margin-top:4px}
+.week i.d{background:var(--coral);color:#fff;border-color:var(--coral)}
+.week i.p{background:light-dark(#e3e8f3,#2c3550)}
+.week i.t{border:2px solid var(--coral)}
+.lb{display:grid;gap:4px}
+.lb div{display:grid;grid-template-columns:34px 38px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border-radius:12px}
+.lb .you{background:var(--peach);color:#1f2a44}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:14px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--coral);border-radius:99px}
+.ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.ms div{border:1.5px solid var(--line);border-radius:14px;padding:12px;text-align:center;font-size:14px;opacity:.5}
+.ms div.on{opacity:1;border-color:var(--coral);background:var(--paper)}
+/* overlays */
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;z-index:40;animation:up .3s}
+@keyframes up{from{transform:translate(-50%,20px);opacity:0}}
+.modal{position:fixed;inset:0;background:rgba(20,26,44,.55);display:grid;place-items:center;z-index:50;padding:16px}
+.modal .paper{max-width:420px;text-align:center;padding:28px}
+.foot{padding:22px max(5vw,16px);font-size:13px;color:var(--mute);text-align:center}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+@keyframes bob{50%{transform:translate(-50%,-6px)}}
+.pipstage svg{animation:bob 4s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"><p style="padding:40px;text-align:center">Đang tải Knowledge Hub…</p></div>
+<script src="api.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+{
+const {useState,useEffect,useRef}=React;
+const html=htm.bind(React.createElement);
+
+/* ============ 1. DỮ LIỆU KIẾN THỨC (theo F.Learning Knowledge Map) ============
+   id, t(tiêu đề), p(trụ cột), g(nhóm), c(khóa), tags (cụm từ, ngăn bằng |), s(tóm tắt), m(phút ước tính) */
+const U=(id,t,p,g,c,tags,s=null,m=6)=>({id,t,p,g,c,tags:tags.split('|'),s,m});
+const G={com:'Kỹ năng mềm · Giao tiếp',safe:'Kỹ năng mềm · An toàn & kỷ luật làm việc',prod:'Kỹ năng mềm · Hiểu sản phẩm',hard:'Kỹ năng cứng · Khóa học tương tác',lead:'Dành cho quản lý · Khóa quản lý',ss:'Mọi cấp · Cải thiện kỹ năng mềm',cs:'Mọi cấp · Chăm sóc khách hàng',bc:'Mọi cấp · Business case',aibd:'Mọi cấp · Phát triển kinh doanh với AI',sales:'Mọi cấp · Đào tạo bán hàng',mgmt:'Mọi cấp · Khóa quản lý'};
+const COURSE_UNIT='comm-inner'; // module pilot — mở trong tab Khóa học
+const UNITS=[
+U('comm-inner','Xây dựng nền tảng nội tâm','core',G.com,'Khóa Giao tiếp','tự tin|thiếu tự tin|hồi hộp|lo lắng|áp lực|bình tĩnh|căng thẳng|stress|thuyết trình|phê bình|tự ti|nhà phê bình nội tâm|phục hồi|confidence|nervous|pressure','Xây dựng sự tự tin và giữ bình tĩnh trong tình huống áp lực. Đây là Module 1 của Khóa Giao tiếp — đang mở cho pilot.',17),
+U('comm-empathy','Kết nối bằng sự thấu cảm','core',G.com,'Khóa Giao tiếp','thấu cảm|đồng cảm|cảm xúc|kết nối|thấu hiểu khách|empathy','Giao tiếp dựa trên sự thấu cảm để kết nối cảm xúc với khách hàng.'),
+U('comm-persuade','Làm chủ cuộc trò chuyện để thuyết phục và kết nối','core',G.com,'Khóa Giao tiếp','thuyết phục|đàm phán|thương lượng|xử lý phản đối|đặt câu hỏi thuyết phục|persuade|negotiate','Đặt câu hỏi thuyết phục, xử lý phản đối và chiến lược đàm phán.'),
+U('comm-teams','Giao tiếp rõ ràng giữa các team','core',G.com,'Khóa Giao tiếp','giao tiếp|team|đồng nghiệp|rõ ràng|bàn giao|nội bộ|hiểu lầm'),
+U('comm-patient','Giao tiếp với bệnh nhân','core',G.com,'Khóa Giao tiếp','bệnh nhân|y tế|bác sĩ|điều dưỡng|bệnh viện|healthcare'),
+U('safe-human','Yếu tố con người trong an toàn và phòng tránh sai sót','core',G.safe,'An toàn & kỷ luật làm việc','sai sót|lỗi|an toàn lao động|phòng tránh lỗi|kiểm tra chất lượng|nhầm lẫn'),
+U('cy-1','Tổng quan về an ninh mạng','core',G.safe,'An ninh mạng','an ninh mạng|bảo mật|an toàn trên mạng|hack|hacker|security','Tổng quan về an ninh mạng và những cách cơ bản để an toàn.'),
+U('cy-2','Nhận diện tấn công tâm lý','core',G.safe,'An ninh mạng','lừa đảo|phishing|thao túng|tấn công|scam','Nhận diện thao túng tâm lý và tự tin tự bảo vệ mình.'),
+U('cy-3','Chặn mã độc tống tiền (website, file & mã QR)','core',G.safe,'An ninh mạng','mã độc|ransomware|qr|tải file|virus|website lạ','Phát hiện sớm rủi ro tống tiền và làm theo các bước an toàn.'),
+U('cy-4','Ngăn đánh cắp thông tin đăng nhập','core',G.safe,'An ninh mạng','đăng nhập|mật khẩu|tài khoản|trang giả|password|login','Nhận ra màn hình đăng nhập giả và chọn bước tiếp theo đúng.'),
+U('cy-5','Thiết bị ngoài & Wi-Fi công cộng','core',G.safe,'An ninh mạng','usb|wifi|wi fi|quán cà phê|đi công tác|thiết bị ngoài'),
+U('cy-6','Click rủi ro & cách xử lý nhanh','core',G.safe,'An ninh mạng','đường link|link lạ|click nhầm|tệp đính kèm|rủi ro'),
+U('prod-offer','Tài liệu dịch vụ của F.Learning Studio','core',G.prod,'Hiểu sản phẩm','dịch vụ|sản phẩm của công ty|giới thiệu công ty|giải thích dịch vụ|f.learning bán gì|offering'),
+U('vd-learn','Thiết kế hình ảnh cho học tập','core',G.hard,'Khóa học tương tác','thiết kế|hình ảnh|bố cục|slide|elearning|tương tác|visual'),
+U('lead-ps','Giải quyết vấn đề','deep',G.lead,'Khóa quản lý (Lead)','giải quyết vấn đề|bế tắc|nguyên nhân gốc|ra quyết định|vấn đề khó|problem solving'),
+U('lead-okr','OKR — Trở thành “quản lý nhỏ” trong team','deep',G.lead,'Khóa quản lý (Lead)','okr|mục tiêu team|quản lý|dẫn dắt team'),
+U('ss-rapport','Tạo thiện cảm & khởi động','deep',G.ss,'Cải thiện kỹ năng mềm','thiện cảm|làm quen|small talk|cuộc gọi đầu|rapport|phá băng'),
+U('ss-q','Đặt câu hỏi tốt hơn & đào sâu nhu cầu','deep',G.ss,'Cải thiện kỹ năng mềm','đặt câu hỏi|nhu cầu|đào sâu|khám phá nhu cầu|brief'),
+U('ss-obj','Xử lý phản đối','deep',G.ss,'Cải thiện kỹ năng mềm','phản đối|chê đắt|giá cao|đắt|ngân sách|bị từ chối|objection'),
+U('ss-plan','Kế hoạch bán hàng cá nhân','deep',G.ss,'Cải thiện kỹ năng mềm','kế hoạch bán hàng|chỉ tiêu|target|bán hàng'),
+U('cs-el','eLearning chăm sóc khách hàng','deep',G.cs,'Chăm sóc khách hàng','chăm sóc khách hàng|hỗ trợ khách|khiếu nại|customer service'),
+U('bc-npd','Phát triển sản phẩm mới (2023)','deep',G.bc,'Business Case','sản phẩm mới|ý tưởng mới|phát triển sản phẩm'),
+U('bc-plan','Kế hoạch sản phẩm','deep',G.bc,'Business Case','kế hoạch sản phẩm|roadmap|lộ trình sản phẩm'),
+U('ai-bd','Dự án cải thiện prompt email BD','deep',G.aibd,'Phát triển kinh doanh với AI','email|prompt|viết email|bd|outreach'),
+U('sf-1','Bán hàng bằng sự thấu cảm và insight','deep',G.sales,'Bán hàng: Nền tảng','bán hàng|insight|sales'),
+U('sf-2','Định hình giải pháp & truyền đạt giá trị','deep',G.sales,'Bán hàng: Nền tảng','bán hàng|giá trị|pitch|đề xuất|proposal|định hình giải pháp'),
+U('sf-3','Chốt deal chiến lược & cuộc trò chuyện tăng trưởng','deep',G.sales,'Bán hàng: Nền tảng','bán hàng|chốt deal|chốt|closing|tăng trưởng'),
+U('x-silent','Vì sao khách hàng im lặng','deep',G.sales,'Bán chéo (Cross Selling)','im lặng|không trả lời|ghost|mất liên lạc|khách im'),
+U('x-need','Khách cần gì từ Account','deep',G.sales,'Bán chéo (Cross Selling)','account|kỳ vọng của khách|khách cần gì'),
+U('x-p1','Xây nền móng từ dự án đầu tiên','deep',G.sales,'Bán chéo (Cross Selling)','dự án đầu tiên|nền móng|niềm tin'),
+U('x-remote','Gắn kết khách hàng từ xa','deep',G.sales,'Bán chéo (Cross Selling)','từ xa|khách nước ngoài|online|remote'),
+U('x-sig','Nhận diện tín hiệu từ khách hàng','deep',G.sales,'Bán chéo (Cross Selling)','tín hiệu|dấu hiệu|cơ hội'),
+U('x-time','Chọn đúng thời điểm','deep',G.sales,'Bán chéo (Cross Selling)','thời điểm|khi nào nên|timing'),
+U('x-dem','Nắm bắt hoặc tạo ra nhu cầu','deep',G.sales,'Bán chéo (Cross Selling)','tạo nhu cầu|upsell|bán thêm|dự án tiếp theo'),
+U('x-mob','Huy động đúng người','deep',G.sales,'Bán chéo (Cross Selling)','stakeholder|các bên liên quan|huy động|đúng người'),
+U('sv-1','Nền tảng bán giải pháp trong thị trường học tập B2B','deep',G.sales,'Bán giải pháp cho Visual Learning','bán giải pháp|b2b|thị trường'),
+U('sv-2','Khám phá & phân tích nhu cầu','deep',G.sales,'Bán giải pháp cho Visual Learning','phân tích nhu cầu|discovery'),
+U('sv-3','Xây chiến lược bán hàng hướng giải pháp','deep',G.sales,'Bán giải pháp cho Visual Learning','chiến lược bán hàng|chiến lược'),
+U('sv-4','Trình bày & bán giá trị (không phải tính năng)','deep',G.sales,'Bán giải pháp cho Visual Learning','tính năng|trình bày|bán giá trị'),
+U('sv-5','Chốt & đảm bảo cam kết','deep',G.sales,'Bán giải pháp cho Visual Learning','cam kết|chốt'),
+U('sv-6','Chu kỳ bán phức tạp & deal nhiều bên','deep',G.sales,'Bán giải pháp cho Visual Learning','deal phức tạp|nhiều bên|chu kỳ bán'),
+U('sv-7','Bán hàng từ xa & giữ quan hệ lâu dài','deep',G.sales,'Bán giải pháp cho Visual Learning','quan hệ lâu dài|giữ khách|bán từ xa'),
+U('sv-8','Đánh giá & tốt nghiệp','deep',G.sales,'Bán giải pháp cho Visual Learning','đánh giá cuối khóa|tốt nghiệp'),
+U('okr-own','Lập kế hoạch OKR của riêng bạn','deep',G.mgmt,'Khóa quản lý (mọi cấp)','okr|kế hoạch cá nhân|mục tiêu cá nhân'),
+];
+
+/* ============ 2. NỘI DUNG AI (Trụ cột 1) — mẫu cho tới khi L&D đăng bài thật ============ */
+const A=(id,cat,t,neu,why,tasks,how,src,tags)=>({id,p:'ai',cat,t,neu,why,tasks,how,src,tags:tags.split('|'),m:3,c:'Làm việc với AI',g:cat});
+const AI=[
+A('ai-long','Tin tức AI','Trợ lý AI giờ đọc được cả brief dài trong một lần',
+ 'Các trợ lý AI phổ biến nhận được tài liệu dài — RFQ, kịch bản, báo cáo nghiên cứu — trong một cuộc trò chuyện.',
+ 'Brief và RFQ của mình thường dài, yêu cầu quan trọng lại nằm ở trang 14. Thời gian đọc chính là chỗ đề xuất hay bị chậm.',
+ 'Đọc RFQ/RFP · review kịch bản · nghiên cứu khách hàng',
+ 'Tải brief lên, yêu cầu AI liệt kê yêu cầu, hạn chót và sản phẩm bàn giao thành bảng, rồi đối chiếu từng dòng với bản gốc trước khi dùng.',
+ 'sample','brief dài|rfq|rfp|đọc tài liệu|tài liệu dài|pdf|nghiên cứu'),
+A('ai-recap','AI trong công việc hằng ngày','Biến ghi chú cuộc gọi lộn xộn thành bản recap gọn gàng',
+ 'Trợ lý AI rất giỏi sắp xếp ghi chú thô thành quyết định, người phụ trách và bước tiếp theo.',
+ 'Khách nước ngoài dựa vào bản recap của mình; một recap rõ ràng sau mỗi cuộc gọi giúp dự án chạy đều dù lệch múi giờ.',
+ 'Recap cuộc gọi với khách · bàn giao nội bộ · biên bản họp',
+ 'Dán ghi chú vào, yêu cầu chia thành "quyết định / câu hỏi còn mở / bước tiếp theo kèm người phụ trách". Tự kiểm tra tên, số liệu và ngày trước khi gửi.',
+ 'sample','ghi chú|recap|cuộc gọi|biên bản họp|tóm tắt|email cho khách'),
+A('ai-critic','Công cụ & quy trình AI','Nhờ AI góp ý trước khi viết',
+ 'Một quy trình hai bước: trước hết hỏi AI xem đầu vào của bạn còn thiếu hoặc chưa rõ chỗ nào, sau đó mới yêu cầu viết.',
+ 'Phần lớn kết quả AI yếu là do brief sơ sài. Tìm ra lỗ hổng trước giúp đỡ phải viết lại.',
+ 'Bản nháp kịch bản · đề xuất · outline khóa học',
+ 'Bắt đầu bằng: "Trước khi viết, hãy liệt kê những gì bạn cần biết để làm tốt việc này." Trả lời xong rồi mới xin bản nháp.',
+ 'sample','prompt|góp ý|bản nháp|viết|quy trình|tốt hơn'),
+A('ax-story','Thử nghiệm AI của F.Learning','Skill Storyboard: kịch bản → Visual Brief',
+ 'Một Claude skill nội bộ biến kịch bản thành Visual Brief chuẩn F.Learning cho illustrator, theo khung 4 lớp (Decompose → Analyse → Design → Evaluate).',
+ 'Visual brief là chỗ ý đồ của kịch bản hay bị thất lạc giữa các team.',
+ 'Dựng storyboard · visual brief cho illustrator',
+ 'Dán kịch bản (hoặc một đoạn) và bổ sung thông tin người xem khi được hỏi.',
+ 'skill','storyboard|kịch bản|visual brief|illustrator|frame'),
+A('ax-sbcheck','Thử nghiệm AI của F.Learning','SB Script Checker: bắt các câu bị thiếu',
+ 'Một skill nội bộ so từng chữ giữa kịch bản gốc và chữ trên storyboard, đánh dấu những câu bị thiếu, bị cắt hoặc chép sai.',
+ 'Một câu VO bị rơi mà đến khâu animation mới phát hiện thì tốn hơn nhiều so với phát hiện ở khâu SB.',
+ 'QC storyboard · bàn giao kịch bản',
+ 'Đưa hai file — kịch bản và storyboard — rồi hỏi còn thiếu gì.',
+ 'skill','storyboard|kịch bản|kiểm tra|qc|thiếu câu|review'),
+A('ax-email','Thử nghiệm AI của F.Learning','BD Email Clarity Checker',
+ 'Một skill nội bộ kiểm tra email prospecting xem có giả định nào mà nghiên cứu không chứng minh được, và có thông tin đã tìm mà chưa dùng.',
+ 'Email lạnh thất bại khi đoán mò về người đọc.',
+ 'Email prospecting · follow-up',
+ 'Dán email cùng ghi chú LinkedIn về khách tiềm năng rồi yêu cầu kiểm tra độ rõ ràng.',
+ 'skill','email|bd|prospecting|outreach|viết email|kiểm tra email'),
+A('ai-guide','Nguyên tắc làm việc với AI','Nguyên tắc làm việc với AI của F.Learning',
+ 'Chưa ban hành.','Nguyên tắc về dữ liệu khách hàng, bảo mật và kiểm tra kết quả AI sẽ được đăng ở đây khi được duyệt.',
+ '—','Trong lúc chờ, hãy hỏi lead trước khi đưa tài liệu của khách vào bất kỳ công cụ AI nào.',
+ 'gap','nguyên tắc|quy định|dữ liệu|bảo mật'),
+];
+const ALL=[...AI,...UNITS];
+const byId=Object.fromEntries(ALL.map(x=>[x.id,x]));
+const PILLARS={ai:{n:'Làm việc với AI',col:'var(--ai)',d:'Làm việc hôm nay nhanh hơn, tốt hơn — cập nhật mỗi tuần.'},core:{n:'Kiến thức nền tảng',col:'var(--core)',d:'Nền móng chung mà mọi F.er cùng đứng trên.'},deep:{n:'Học chuyên sâu',col:'var(--deep)',d:'Đi xa hơn trong vai trò của bạn: bán hàng, account, quản lý.'}};
+const DOT={ai:'AI',core:'N',deep:'S'};
+
+/* ============ 3. GỢI Ý CỦA PIP (mô phỏng; bản production = intent → retrieval → integration) ============
+   So khớp không dấu: "khach im lang" và "khách im lặng" cho cùng kết quả. */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
+const TAGN=Object.fromEntries(ALL.map(u=>[u.id,u.tags.map(norm).filter(Boolean)]));
+function score(q){const n=' '+norm(q)+' ';return ALL.map(u=>{let s=0;TAGN[u.id].forEach(t=>{if(n.includes(' '+t+' '))s+=t.includes(' ')?3:2});return{u,s}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s)}
+const opt=(kind,title,ids,why,extra={})=>({kind,title,ids,why,...extra});
+const mins=ids=>ids.reduce((a,i)=>a+byId[i].m,0);
+function quickPick(done){if(!done[COURSE_UNIT])return COURSE_UNIT;const ai=AI.find(a=>a.src!=='gap'&&!done[a.id]);if(ai)return ai.id;return(UNITS.find(u=>!done[u.id])||UNITS[0]).id}
+const kindOf=u=>u.p==='ai'?'ai':'single';
+const STARTERS=['Giúp tôi làm việc thông minh hơn với AI.','Tôi đang gặp khó khăn trong công việc.','Tôi muốn phát triển một kỹ năng mới.','Tôi không biết hôm nay nên học gì.'];
+const XSELL=['x-silent','x-sig','x-time','x-dem'],XSELL_L=['Hiểu sự im lặng của khách','Nhận ra tín hiệu liên quan','Chọn đúng thời điểm','Xác định cơ hội tiếp theo'];
+
+function recommend(text,done){
+ const q=norm(text);
+ if(q===norm(STARTERS[0]))return{mood:'happy',say:'Tuyệt. Bạn muốn AI gánh bớt phần nào trong công việc trước?',chips:['Viết email cho khách','Review kịch bản & storyboard','Đọc brief dài','Xem cập nhật AI tuần này']};
+ if(q===norm(STARTERS[1]))return{mood:'think',say:'Kể mình nghe chuyện gì đang xảy ra trong một hai câu — hoặc chọn tình huống gần nhất:',chips:['Khách im lặng sau dự án','Khách vừa xong dự án với mình — tiếp theo là gì?','Tôi đang bế tắc với một vấn đề khó','Tôi hay bị khách chê đắt']};
+ if(q===norm(STARTERS[2]))return{mood:'happy',say:'Ý hay đó. Bạn muốn phát triển ở hướng nào?',chips:['Tôi vừa lên Team Lead','Bán hàng giỏi hơn','Giao tiếp tự tin hơn','An toàn trên mạng']};
+ if(/khong biet (hom nay )?(nen )?hoc gi|nen hoc gi|goi y bat ky|\d+ ?phut/.test(q)){const id=quickPick(done);return{mood:'happy',say:`Đây là một bài ${byId[id].m} phút hợp với lúc này${done[id]?'':' — và bạn chưa xem bài này'}:`,recs:[opt(kindOf(byId[id]),byId[id].t,[id],id===COURSE_UNIT?'Module đang mở cho pilot — mỗi hành động đều được ghi nhận.':'Đủ ngắn để xong ngay, tính vào mục tiêu hôm nay.')]}}
+ if(/(du an|co hoi) (tiep theo|thu hai|moi)|ban cheo|upsell|ban them|xong du an|ket thuc du an|du an (da )?xong|cross sell/.test(q)&&!/im lang/.test(q))
+  return{mood:'think',say:'Vậy là dự án đầu suôn sẻ và bạn muốn có dự án thứ hai — mà không bị ép khách. Bạn không cần học cả bốn khóa. Mình đã chọn bốn phần quan trọng nhất và xếp theo thứ tự:',
+   recs:[opt('integrated','Từ dự án vừa xong đến cơ hội tiếp theo',XSELL,'Ghép riêng cho tình huống của bạn từ 4 bài trong khóa Bán chéo.',{labels:XSELL_L,practice:'Nêu tên một khách vừa kết thúc dự án. Tuần này bạn sẽ để ý tín hiệu nào, và khi nào bạn sẽ liên hệ lại?'}),
+    opt('single','Chỉ điểm bắt đầu: Vì sao khách hàng im lặng',['x-silent'],'Nếu hôm nay bạn chỉ có vài phút.')]};
+ if(/im lang|khong tra loi|ghost|mat lien lac|khong phan hoi/.test(q))
+  return{mood:'think',say:'Khách im lặng sau dự án là nỗi lo rất phổ biến của account. Có đúng một bài nói về chuyện này:',recs:[opt('single','Vì sao khách hàng im lặng',['x-silent'],'Đúng câu hỏi của bạn — từ khóa Bán chéo.'),opt('integrated','Đi xa hơn: im lặng → tín hiệu → thời điểm → dự án tiếp theo',XSELL,'Nếu bạn muốn biến nó thành cơ hội tiếp theo.',{labels:XSELL_L})]};
+ if(/team lead|truong nhom|len lead|lam lead|quan ly moi|moi lam quan ly|quan ly team|dan dat team/.test(q))
+  return{mood:'cheer',say:'Chúc mừng vai trò mới! Đây là mục tiêu lớn hơn, nên mình gợi ý một lộ trình bạn theo trong vài tuần:',
+   recs:[opt('pathway','Lộ trình khởi đầu cho Team Lead',['comm-teams','lead-ps','lead-okr','okr-own'],'4 bước, mỗi tuần khoảng một bước. Tiến độ được lưu lại.',{labels:['Tuần 1 · Giao tiếp rõ ràng với team','Tuần 2 · Giải quyết vấn đề có cấu trúc','Tuần 3 · Vận hành team bằng OKR','Tuần 4 · Viết kế hoạch OKR của bạn'],practice:'Viết một Objective cho team trong quý này và hai Key Result bạn đo được.'}),
+    opt('single','Bắt đầu nhỏ: Giải quyết vấn đề',['lead-ps'],'Một bài thôi, nếu lộ trình lúc này hơi nhiều.')]};
+ if(/email/.test(q)&&/\bai\b|prompt|viet|tot hon|nhanh|khach/.test(q))
+  return{mood:'happy',say:'Câu hay — viết email cho khách là chỗ AI tiết kiệm thời gian mỗi ngày. Đây là những gì mình có:',recs:[opt('ai','BD Email Clarity Checker',['ax-email'],'Skill nội bộ dùng được ngay cho bản nháp tiếp theo.'),opt('single','Dự án cải thiện prompt email BD',['ai-bd'],'Cách team BD cải thiện prompt viết email.'),opt('ai','Biến ghi chú cuộc gọi thành bản recap gọn gàng',['ai-recap'],'Cho email recap sau mỗi cuộc gọi.')]};
+ if(/storyboard|\bsb\b|kich ban|script/.test(q))
+  return{mood:'happy',say:'Có hai thử nghiệm AI nội bộ giúp đúng việc này:',recs:[opt('ai','SB Script Checker',['ax-sbcheck'],'Bắt câu bị thiếu hoặc bị cắt trước khi làm animation.'),opt('ai','Skill Storyboard: kịch bản → Visual Brief',['ax-story'],'Soạn visual brief từ kịch bản.')]};
+ if(/(tin|cap nhat) (tuc )?ai|ai tuan nay|tuan nay|co gi moi/.test(q))
+  return{mood:'happy',say:'Tuần này trong Làm việc với AI:',recs:AI.filter(a=>a.src!=='gap').slice(0,3).map(a=>opt('ai',a.t,[a.id],a.why))};
+ if(/nguyen tac|quy dinh|duoc phep|bao mat|guideline/.test(q)&&/\bai\b/.test(q))
+  return{mood:'think',say:'Nguyên tắc làm việc với AI của F.Learning chưa được ban hành, nên mình sẽ không đoán. Mình đã ghi lại câu hỏi của bạn — trong lúc chờ, hãy hỏi lead trước khi đưa tài liệu của khách vào công cụ AI.',gap:text};
+ const r=score(text);
+ if(!r.length||r[0].s<2)return{mood:'think',say:'Mình chưa tìm thấy nội dung nào trong Knowledge Hub của F.Learning nói về chuyện này — và mình sẽ không bịa ra. Mình đã ghi lại thành một nhu cầu học để L&D thấy mọi người đang cần gì.',gap:text,chips:[STARTERS[3],'Xem cập nhật AI tuần này']};
+ const top=r.filter(x=>x.s>=r[0].s-1).slice(0,4).map(x=>x.u);
+ const growth=/gioi hon|cai thien|tro thanh|phat trien|nang cao|hoc them|su nghiep|ky nang/.test(q);
+ if(growth&&top.length>=3){const ids=top.map(u=>u.id);return{mood:'happy',say:'Đây là mục tiêu rộng hơn, nên mình dựng một lộ trình ngắn từ những gì đang có:',recs:[opt('pathway',`Lộ trình: ${text.replace(/[.?!]$/,'')}`,ids,'Đi từ nền tảng đến áp dụng.',{labels:ids.map((i,n)=>`Bước ${n+1} · ${byId[i].t}`)}),opt(kindOf(byId[ids[0]]),`Bắt đầu với: ${byId[ids[0]].t}`,[ids[0]],'Chỉ phần đầu tiên.')]}}
+ const best=top[0];const alt=top.slice(1,3);
+ return{mood:'happy',say:'Bài này trả lời đúng nhất:',recs:[opt(kindOf(best),best.t,[best.id],best.s||`Từ ${best.c}.`),...alt.map(u=>opt(kindOf(u),u.t,[u.id],`Cũng liên quan — từ ${u.c}.`))]};
+}
+
+/* ============ 4. ĐIỂM & SỰ KIỆN — server là nguồn sự thật (xem README: Hệ điểm) ============ */
+const XP={ai:5,unit:10,read:5,practice:10,path:20,apply:20,module:30,share:15};
+const pad=n=>String(n).padStart(2,'0');
+const isoVN=(d=new Date())=>new Date(d.getTime()+7*3600e3).toISOString().slice(0,10);
+const addDays=(s,n)=>{const x=new Date(s+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const dow=s=>new Date(s+'T00:00:00Z').getUTCDay();
+const pathKey=ids=>'path:'+ids.join('.');
+const BADGES=[['first','Ngày học đầu tiên','Ngày đầu tiên bạn học'],['ai3','Nhà thám hiểm AI','Đọc xong 3 bài về AI'],['module','Xong module đầu tiên','Hoàn thành một module khóa học'],['connector','Người kết nối kiến thức','Hoàn thành một bài học tích hợp'],['streak7','Chuỗi 7 ngày','7 ngày học liên tiếp'],['contrib','Người đóng góp','Chia sẻ tài liệu được L&D duyệt'],['habit30','Thói quen 30 ngày','30 ngày học liên tiếp']];
+const COLORS=['#c9738a','#6f9a88','#9b8ec4','#d08a4f','#5b7bb3','#8a8f5e','#b56f9a','#4f8f9a'];
+const EMPTY_UI={saved:[],chat:[],active:null,cont:null};
+
+/* ============ 5. GIAO DIỆN ============ */
+function Pip({mood='happy',size}){
+ const eyes={happy:html`<g><circle className="eye" cx="78" cy="84" r="5.5" fill="#1f2a44"/><circle className="eye" cx="122" cy="84" r="5.5" fill="#1f2a44"/></g>`,
+  think:html`<g><circle className="eye" cx="80" cy="80" r="5.5" fill="#1f2a44"/><circle className="eye" cx="124" cy="80" r="5.5" fill="#1f2a44"/><circle cx="150" cy="44" r="4" fill="#fff" opacity=".8"/><circle cx="162" cy="32" r="6" fill="#fff" opacity=".8"/></g>`,
+  cheer:html`<g fill="none" stroke="#1f2a44" strokeWidth="4" strokeLinecap="round"><path d="M70 86 q8 -10 16 0"/><path d="M114 86 q8 -10 16 0"/></g>`};
+ const mouth={happy:'M92 100 q8 7 16 0',think:'M95 103 h10',cheer:'M88 98 q12 16 24 0 z'};
+ return html`<svg viewBox="0 0 200 165" width=${size} role="img" aria-label=${'Pip, người bạn đồng hành học tập'}>
+  <defs><radialGradient id="pb" cx=".4" cy=".3" r=".8"><stop offset="0" stopColor="#ffc9b6"/><stop offset=".6" stopColor="#f6957f"/><stop offset="1" stopColor="#e2726a"/></radialGradient></defs>
+  <path d="M100 26 C102 14 104 8 110 4" stroke="#5d8f63" strokeWidth="4" fill="none" strokeLinecap="round"/>
+  <path d="M110 4 C122 0 128 8 124 16 C114 18 108 12 110 4Z" fill="#8fbf8a"/><path d="M101 18 C90 10 82 14 84 22 C92 26 100 24 101 18Z" fill="#7fb07a"/>
+  <path d="M8 165 C8 80 52 26 100 26 C148 26 192 80 192 165Z" fill="url(#pb)"/>
+  <path d="M46 70 C60 44 80 34 100 33" stroke="#fff" strokeOpacity=".45" strokeWidth="6" fill="none" strokeLinecap="round"/>
+  <ellipse cx="62" cy="102" rx="11" ry="6" fill="#ff8fa0" opacity=".55"/><ellipse cx="138" cy="102" rx="11" ry="6" fill="#ff8fa0" opacity=".55"/>
+  ${eyes[mood]||eyes.happy}<path d=${mouth[mood]||mouth.happy} stroke="#1f2a44" strokeWidth="3.5" fill=${mood==='cheer'?'#1f2a44':'none'} strokeLinecap="round"/>
+  ${mood==='cheer'&&html`<g fill="#ffe08a"><path d="M30 40 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z"/><path d="M168 54 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/></g>`}
+ </svg>`;
+}
+const dotFor=u=>html`<span className="dot" style=${{background:PILLARS[u.p].col}}>${DOT[u.p]}</span>`;
+const KIND={single:'Kiến thức đơn lẻ',integrated:'Học tích hợp',pathway:'Lộ trình học',ai:'Cập nhật AI'};
+const ROUTES=['home','chat','learn','library','race'];
+const openCourse=()=>parent.postMessage({tab:'course'},location.origin);
+
+function App(){
+ const [me,setMe]=useState(null);const [ui,setUi]=useState(EMPTY_UI);const [err,setErr]=useState('');
+ const [route,setRoute]=useState(()=>ROUTES.includes(location.hash.slice(1))?location.hash.slice(1):'home');
+ const [toast,setToast]=useState(null);const [cel,setCel]=useState([]);const [typing,setTyping]=useState(false);
+ const loaded=useRef(false);const meRef=useRef(null);meRef.current=me;
+ const flash=t=>{setToast(t);clearTimeout(window.__t);window.__t=setTimeout(()=>setToast(null),2400)};
+ // compare old/new learner snapshot → XP toast, goal + badge celebrations
+ const applyMe=(n,label)=>{const o=meRef.current;setMe(n);if(!o)return;const ev=[];
+  if(n.xp>o.xp)flash(`+${n.xp-o.xp} XP · ${label||'Tốt lắm'}`);
+  if(o.todayMin<n.user.goal&&n.todayMin>=n.user.goal)ev.push({title:'Đạt mục tiêu hôm nay!',line:`${n.user.goal} phút học thật sự hôm nay. Chuỗi học của bạn là ${n.streak} ngày.`});
+  n.badges.filter(b=>!o.badges.includes(b)).forEach(b=>{const x=BADGES.find(y=>y[0]===b);if(x)ev.push({title:x[1],line:x[2]})});
+  if(!o.moduleDone&&n.moduleDone)ev.push({title:'Hoàn thành Module 1!',line:`Xong ≥70% hành động của khóa. +${XP.module} XP.`});
+  if(ev.length)setCel(q=>[...q,...ev])};
+ const refresh=()=>API.get('/api/me').then(n=>applyMe(n)).catch(e=>setErr(e.message));
+ useEffect(()=>{Promise.all([API.get('/api/me'),API.get('/api/state/hub')]).then(([m,s])=>{setMe(m);setUi({...EMPTY_UI,...(s||{})});loaded.current=true}).catch(e=>setErr(e.message));
+  API.heartbeat('hub',todayMin=>{const o=meRef.current;if(o&&todayMin!==o.todayMin)applyMe({...o,todayMin})});
+  const onMsg=e=>{if(e.origin===location.origin&&e.data&&e.data.refresh)refresh()};addEventListener('message',onMsg);return()=>removeEventListener('message',onMsg)},[]);
+ useEffect(()=>{if(!loaded.current)return;const t=setTimeout(()=>API.put('/api/state/hub',{...ui,chat:ui.chat.slice(-40)}).catch(()=>{}),600);return()=>clearTimeout(t)},[ui]);
+ useEffect(()=>{const f=()=>{const h=location.hash.slice(1);setRoute(ROUTES.includes(h)?h:'home');window.scrollTo(0,0)};addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[]);
+ if(err)return html`<p style=${{padding:40,textAlign:'center'}}>Không tải được dữ liệu: ${err}. <button className="btn" onClick=${()=>location.reload()}>Thử lại</button></p>`;
+ if(!me)return html`<p style=${{padding:40,textAlign:'center'}}>Đang tải Knowledge Hub…</p>`;
+ const go=r=>{if(location.hash.slice(1)===r){setRoute(r);scrollTo(0,0)}else location.hash=r};
+ const track=(body,label)=>API.post('/api/events',body).then(r=>{if(r.me){applyMe(r.me,label);parent.postMessage({refresh:1},location.origin)}return r}).catch(e=>flash(e.message));
+ const toggleSave=id=>setUi(x=>({...x,saved:x.saved.includes(id)?x.saved.filter(i=>i!==id):[id,...x.saved]}));
+ const open=(o,origin='chat')=>{setUi(x=>({...x,active:{...o,step:0,origin},cont:o.ids[0]}));go('learn')};
+ const send=text=>{if(!text.trim())return;setUi(x=>({...x,chat:[...x.chat,{from:'me',text}]}));go('chat');setTyping(true);
+  setTimeout(()=>{setTyping(false);const r=recommend(text,me.done);
+   setUi(x=>({...x,chat:[...x.chat,{from:'pip',text:r.say,recs:r.recs,chips:r.chips,mood:r.mood}]}));
+   API.post('/api/events',{type:r.gap?'ask_gap':'ask',meta:{text:text.slice(0,300)}}).then(x=>x.me&&applyMe(x.me)).catch(()=>{})},650)};
+ const rankList=me.peers.map((p,i)=>({n:p.you?'Bạn':p.name,xp:p.you?me.weekXp:p.xp,c:p.you?'#f07a5a':COLORS[i%COLORS.length],you:p.you})).sort((a,b)=>b.xp-a.xp);
+ const rank=rankList.findIndex(r=>r.you)+1;
+ const P={me,ui,setUi,go,send,open,track,toggleSave,rankList,rank,typing,route,setMe:applyMe,flash};
+ const mood=cel.length?'cheer':typing?'think':(ui.chat.length&&ui.chat[ui.chat.length-1].mood)||'happy';
+ return html`
+  <nav className="nav">
+   <span className="logo"><${Pip} size="34" mood="happy"/> <span className="lt">Knowledge Hub</span></span>
+   ${[['home','Trang chủ'],['library','Thư viện'],['race','Đường đua học tập']].map(([r,l])=>html`<a key=${r} href=${'#'+r} className=${route===r?'on':''}>${l}</a>`)}
+   <button className="pill" onClick=${()=>go('race')} aria-label=${'Chuỗi '+me.streak+' ngày'}>☀ ${me.streak}</button>
+  </nav>
+  ${route==='home'&&html`<${Home} ...${P}/>`}
+  ${route==='chat'&&html`<${Chat} ...${P} mood=${mood}/>`}
+  ${route==='learn'&&html`<${Learn} ...${P}/>`}
+  ${route==='library'&&html`<${Library} ...${P}/>`}
+  ${route==='race'&&html`<${Race} ...${P}/>`}
+  <p className="foot">Bản pilot · nội dung có nhãn "Mẫu" là nội dung minh họa. Module đang mở: Khóa Giao tiếp · Module 1. Tiến độ được lưu theo tài khoản của bạn.</p>
+  ${toast&&html`<div className="toast" role="status">${toast}</div>`}
+  ${cel[0]&&html`<div className="modal" onClick=${()=>setCel(q=>q.slice(1))}><div className="paper" onClick=${e=>e.stopPropagation()}><span className="tape t1"></span><${Pip} size="160" mood="cheer"/><h2 style=${{margin:'8px 0'}}>${cel[0].title}</h2><p>${cel[0].line}</p><button className="btn" onClick=${()=>setCel(q=>q.slice(1))}>Học tiếp</button></div></div>`}`;
+}
+
+function Home({me,ui,go,send,open,rank,rankList,toggleSave}){
+ const [q,setQ]=useState('');const [tab,setTab]=useState('cont');
+ const goalDone=me.todayMin>=me.user.goal;
+ const greet=goalDone?'Hôm nay bạn đã đạt mục tiêu. Còn điều gì bạn tò mò không?':ui.cont&&byId[ui.cont]&&!me.done[ui.cont]?`Học tiếp “${byId[ui.cont].t}” nhé? Bạn sắp xong rồi.`:`Chào ${me.user.name.split(' ').pop()}, mình là Pip. Kể mình nghe bạn đang làm gì — mình sẽ tìm phần nhỏ nhất mà hữu ích nhất để học.`;
+ const lists={cont:ui.cont&&byId[ui.cont]&&!me.done[ui.cont]?[ui.cont]:[],today:[quickPick(me.done),...AI.filter(a=>a.src!=='gap'&&!me.done[a.id]).map(a=>a.id)].filter((v,i,a)=>a.indexOf(v)===i).slice(0,3),saved:ui.saved.filter(i=>byId[i]),recent:me.recent.filter(i=>byId[i])};
+ const pct=Math.min(100,Math.round(me.todayMin/me.user.goal*100));
+ const feat=AI[0],side=AI.slice(1,4);
+ const openAI=a=>open({kind:'ai',title:a.t,ids:[a.id]},'home');
+ const next=rankList[rank-2];
+ return html`
+ <header className="hero">
+  <div className="cloud" style=${{width:420,height:200,left:-120,bottom:40}}></div><div className="cloud" style=${{width:380,height:180,right:-110,bottom:90}}></div>
+  <h1>Hôm nay bạn muốn<br/>giỏi hơn ở điều gì?</h1>
+  <form className="ask" onSubmit=${e=>{e.preventDefault();send(q);setQ('')}}>
+   <input id="ask" value=${q} onInput=${e=>setQ(e.target.value)} placeholder="Mô tả một câu hỏi, một khó khăn hay một kỹ năng…" aria-label="Hỏi Pip"/>
+   <button className="go" aria-label="Gửi">→</button>
+  </form>
+  <div className="starters">${STARTERS.map(t=>html`<button key=${t} onClick=${()=>send(t)}>${t}</button>`)}</div>
+  <div className="pipstage"><div className="bubble">${greet}</div><${Pip} mood=${goalDone?'cheer':'happy'}/></div>
+ </header>
+
+ <section className="band"><div className="wrap">
+  <div className="paper" style=${{display:'flex',gap:18,alignItems:'center',flexWrap:'wrap',marginBottom:30}}><span className="tape t3"></span>
+   <div style=${{flex:'1 1 280px'}}><span className="cat">Khóa đang mở cho pilot</span><h2 style=${{margin:'6px 0'}}>Khóa Giao tiếp · Module 1: Xây dựng nền tảng nội tâm</h2>
+    <p className="small" style=${{margin:0}}>${me.moduleDone?'Bạn đã hoàn thành module này ✓':`${me.courseDone.length}/${me.course.total} hành động · hoàn thành khi đạt ${me.course.target}`}</p></div>
+   <button className="btn" onClick=${openCourse}>${me.courseDone.length?'Học tiếp':'Bắt đầu học'}</button></div>
+  <div className="row" style=${{justifyContent:'space-between'}}><div><h2>Làm việc với AI</h2><p className="small" style=${{margin:'6px 0 0'}}>Có gì mới, vì sao quan trọng với mình, và dùng thế nào trong tuần này.</p></div>
+  <button className="btn ghost" onClick=${()=>go('library')}>Tất cả cập nhật AI</button></div>
+  <div className="aigrid">
+   <button className="aicard" onClick=${()=>openAI(feat)}><div className="paper feat"><span className="tape t4"></span>
+    <div className="row"><span className="cat">${feat.cat}</span><span className="badge">Mẫu</span>${me.done[feat.id]&&html`<span className="badge">Đã xong</span>`}</div>
+    <h2 style=${{margin:'10px 0'}}>${feat.t}</h2><p><b>Có gì mới:</b> ${feat.neu}</p><p><b>Vì sao quan trọng với mình:</b> ${feat.why}</p>
+    <span className="btn" style=${{display:'inline-block',marginTop:6}}>Đọc trong ${feat.m} phút · +${XP.ai} XP</span></div></button>
+   <div className="aiside">${side.map((a,i)=>html`<button key=${a.id} className="aicard" onClick=${()=>openAI(a)}><div className="paper"><span className=${'tape t'+(i+1)}></span>
+    <div className="row"><span className="cat">${a.cat}</span><span className="badge">${a.src==='skill'?'Skill nội bộ':'Mẫu'}</span>${me.done[a.id]&&html`<span className="badge">Đã xong</span>`}</div>
+    <h3 style=${{margin:'6px 0'}}>${a.t}</h3><p className="small" style=${{margin:0}}>Giúp cho: ${a.tasks}</p></div></button>`)}</div>
+  </div>
+ </div></section>
+
+ <section className="band" style=${{paddingTop:0}}><div className="wrap two">
+  <div className="paper"><span className="tape t2"></span><h2>Việc học của tôi</h2>
+   <div className="tabs" role="tablist">${[['cont','Học tiếp'],['today','Gợi ý hôm nay'],['saved','Đã lưu'],['recent','Gần đây']].map(([k,l])=>html`<button key=${k} role="tab" aria-selected=${tab===k} className=${tab===k?'on':''} onClick=${()=>setTab(k)}>${l}</button>`)}</div>
+   ${lists[tab].length?lists[tab].map(id=>{const u=byId[id];return html`<div key=${id} className="item">${dotFor(u)}<button style=${{flex:1,textAlign:'left'}} onClick=${()=>open({kind:kindOf(u),title:u.t,ids:[id]},'home')}><b>${u.t}</b><span className="small">${u.c} · ${u.m} phút${me.done[id]?' · đã xong':''}</span></button><button aria-label="Lưu" onClick=${()=>toggleSave(id)} title="Lưu">${ui.saved.includes(id)?'★':'☆'}</button></div>`}):html`<p className="small">Chưa có gì ở đây. Hỏi Pip ở trên, hoặc mở thư viện.</p>`}
+  </div>
+  <div className="paper"><span className="tape t3"></span><h3>Hôm nay</h3>
+   <div className="row" style=${{marginTop:12}}><div className="ring" style=${{'--p':pct}}><span>${me.todayMin}/${me.user.goal}<br/><small>phút</small></span></div>
+    <div><div className="stat">☀ ${me.streak} ngày</div><div className="small">chuỗi học · cuối tuần được bảo vệ</div><div style=${{marginTop:8}}><b>${me.xp}</b> XP · <b>#${rank}</b> tuần này</div></div></div>
+   <p className="small">${next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}.`:'Bạn đang dẫn đầu đường đua tuần này.'}</p>
+   <button className="btn soft" onClick=${()=>go('race')}>Mở Đường đua học tập</button>
+  </div>
+ </div></section>
+
+ <section className="fields">${Object.entries(PILLARS).map(([k,p])=>{const items=ALL.filter(u=>u.p===k);const courses=[...new Set(items.map(u=>u.c))];return html`<div key=${k} className="field" style=${{background:p.col}}><h3>${p.n}</h3><p>${p.d}</p><ul>${(k==='ai'?[...new Set(AI.map(a=>a.cat))]:courses).slice(0,4).map(c=>html`<li key=${c}>${c}</li>`)}</ul><button className="btn soft" onClick=${()=>{try{sessionStorage.setItem('fhub-tab',k)}catch(e){}go('library')}}>Khám phá ${items.length} mục</button></div>`})}</section>`;
+}
+
+function RecCard({o,main,open}){
+ return html`<div className=${'rec'+(main?' main':'')}><div className="row"><span className="badge">${KIND[o.kind]}</span><span className="small">${mins(o.ids)} phút${o.ids.length>1?` · ${o.ids.length} phần`:''}</span></div>
+  <h3 style=${{margin:'6px 0'}}>${o.title}</h3><div className="small">${o.why}</div>
+  ${o.labels&&html`<div className="steps">${o.labels.map((l,i)=>html`<span key=${i}>${l}</span>`)}</div>`}
+  <button className=${main?'btn':'btn ghost'} style=${{marginTop:8}} onClick=${()=>open(o,'chat')}>Bắt đầu học</button></div>`;
+}
+function Chat({ui,setUi,send,open,typing,mood}){
+ const [q,setQ]=useState('');const end=useRef(null);
+ useEffect(()=>{end.current&&end.current.scrollIntoView({behavior:'smooth',block:'end'})},[ui.chat.length,typing]);
+ return html`<section className="band"><div className="wrap chatwrap">
+  <div className="chatside"><${Pip} size="220" mood=${mood}/><h3>Pip</h3><p className="small">Người bạn đồng hành học tập. Mình chỉ gợi ý những gì có trong hub của F.Learning — nếu chưa có, mình sẽ nói thẳng.</p>
+   ${ui.chat.length>0&&html`<button className="btn ghost" onClick=${()=>setUi(x=>({...x,chat:[]}))}>Cuộc trò chuyện mới</button>`}</div>
+  <div>
+   <div className="msgs" aria-live="polite">
+    ${!ui.chat.length&&html`<div className="msg pip">Chào bạn! Hôm nay bạn muốn giỏi hơn ở điều gì? Một câu hỏi, một khó khăn, một kỹ năng — gì cũng được.</div>`}
+    ${ui.chat.map((m,i)=>html`<div key=${i} className=${'msg '+(m.from==='me'?'me':'pip')}>${m.text}
+      ${m.recs&&m.recs.map((o,j)=>html`<${RecCard} key=${j} o=${o} main=${j===0} open=${open}/>`)}
+      ${m.chips&&html`<div className="row" style=${{marginTop:10,gap:8}}>${m.chips.map(c=>html`<button key=${c} className="chip" onClick=${()=>send(c)}>${c}</button>`)}</div>`}</div>`)}
+    ${typing&&html`<div className="msg pip typing" aria-label="Pip đang suy nghĩ"><span></span><span></span><span></span></div>`}
+    <div ref=${end}></div>
+   </div>
+   <form className="composer" onSubmit=${e=>{e.preventDefault();send(q);setQ('')}}><input value=${q} onInput=${e=>setQ(e.target.value)} placeholder="Nói với Pip bạn cần gì…" aria-label="Nhắn cho Pip"/><button className="go" aria-label="Gửi">→</button></form>
+  </div></div></section>`;
+}
+
+function Learn({me,ui,setUi,track,go,open,toggleSave}){
+ const a=ui.active;const [note,setNote]=useState('');
+ if(!a||!a.ids.every(i=>byId[i]))return html`<section className="band"><div className="wrap"><p>Chưa mở bài nào. <button className="btn" onClick=${()=>go('home')}>Về trang chủ</button></p></div></section>`;
+ const id=a.ids[a.step];const u=byId[id];const multi=a.ids.length>1;const isCourse=id===COURSE_UNIT;
+ const setStep=n=>setUi(x=>({...x,active:{...x.active,step:n}}));
+ const complete=async()=>{if(me.done[id])return;
+  const r=await track({type:u.p==='ai'?'ai_read':'unit_complete',item:id},u.p==='ai'?'Đã đọc cập nhật AI':'Đã hoàn thành kiến thức');
+  if(!r||!r.me)return;
+  if(multi&&a.ids.every(i=>r.me.done[i]))track({type:'path_complete',item:pathKey(a.ids),meta:{ids:a.ids,kind:a.kind,title:a.title}},a.kind==='pathway'?'Xong lộ trình':'Xong bài học tích hợp');
+  else if(multi&&a.step<a.ids.length-1)setTimeout(()=>setStep(a.step+1),400)};
+ const related=ALL.filter(x=>x.id!==id&&x.c===u.c&&!a.ids.includes(x.id)).slice(0,3);
+ const back=a.origin==='chat'&&ui.chat.length;
+ const lastStep=a.step===a.ids.length-1;
+ const finishedMulti=multi&&a.ids.every(i=>me.done[i]);
+ const applyId='pr:'+pathKey(a.ids);
+ return html`<section className="band"><div className="wrap">
+  <div className="row" style=${{justifyContent:'space-between'}}>
+   <button className="btn ghost" onClick=${()=>go(back?'chat':'home')}>← ${back?'Quay lại cuộc trò chuyện':'Trang chủ'}</button>
+   <span className="badge">${KIND[a.kind]}</span></div>
+  <h1 style=${{marginTop:18,fontSize:'clamp(28px,4vw,40px)'}}>${a.title}</h1>
+  ${multi&&html`<div><div className="bar" style=${{marginTop:14,maxWidth:420}}><i style=${{width:Math.round(a.ids.filter(i=>me.done[i]).length/a.ids.length*100)+'%'}}></i></div>
+   <div className="stepper">${a.ids.map((i,n)=>html`<button key=${i} className=${(n===a.step?'on ':'')+(me.done[i]?'dn':'')} onClick=${()=>setStep(n)}><b>${n+1}. ${a.labels?a.labels[n].replace(/^(Tuần|Bước) \d+ · /,''):byId[i].t}</b><br/><span className="small">${me.done[i]?'Đã xong':byId[i].m+' phút'}</span></button>`)}</div></div>`}
+  <div className="lesson" style=${{marginTop:multi?0:18}}>
+   <div className="paper"><span className=${'tape '+(u.p==='ai'?'t1':u.p==='core'?'t2':'t3')}></span>
+    <div className="row"><span className="cat">${u.p==='ai'?u.cat:`Từ: ${u.c}`}</span>${u.src==='sample'&&html`<span className="badge">Mẫu</span>`}${u.src==='skill'&&html`<span className="badge">Skill nội bộ</span>`}</div>
+    <h2 style=${{margin:'10px 0'}}>${u.t}</h2>
+    ${u.p==='ai'?html`<div className="qa"><div><b>1 · Có gì mới?</b>${u.neu}</div><div><b>2 · Vì sao quan trọng với mình?</b>${u.why}</div><div><b>3 · Việc nào được lợi?</b>${u.tasks}</div><div><b>4 · Áp dụng thế nào?</b>${u.how}</div></div>
+      ${u.src==='skill'&&html`<p className="note">Mô tả lấy từ phần tóm tắt của chính skill — chủ skill cần xác nhận trước khi đăng chính thức.</p>`}
+      ${u.src==='sample'&&html`<p className="note">Bài mẫu cho pilot. L&D sẽ thay bằng các bài chọn lọc thật của tuần.</p>`}`
+    :html`${multi&&a.labels&&html`<p style=${{fontWeight:700,color:'var(--coral)'}}>${a.labels[a.step]}</p>`}
+      <p>${u.s||'Tóm tắt sẽ được chủ khóa học bổ sung.'}</p>
+      ${isCourse?html`<div className="note"><b>Module này đang mở cho pilot.</b> Học ở tab Khóa học — mỗi lần đọc, làm bài và phản tư đều được ghi nhận. Module tính là hoàn thành khi bạn làm ≥70% hành động.</div>
+        <button className="btn" style=${{marginTop:12}} onClick=${openCourse}>${me.done[id]?'Xem lại khóa học ↗':'Mở khóa học ↗'}</button>`
+      :html`<div className="note"><b>Không gian bài học mẫu.</b> Khi nội dung khóa được tải lên, ô này sẽ mở đúng bài học bên trong khóa tương tác (theo Knowledge ID).</div>
+        <button className="btn ghost" style=${{marginTop:12}} disabled title="Sẽ liên kết khi nội dung khóa được tải lên">Mở bài học đầy đủ ↗</button>`}`}
+    <div className="row" style=${{marginTop:20}}>
+     ${me.done[id]?html`<span className="badge" style=${{padding:'8px 14px'}}>✓ Đã hoàn thành</span>`:isCourse?html`<span className="small">Hoàn thành khi xong ${me.course.target}/${me.course.total} hành động trong khóa (bạn đang ở ${me.courseDone.length}).</span>`:html`<button className="btn" onClick=${complete}>Đánh dấu hoàn thành · +${u.p==='ai'?XP.ai:XP.unit} XP</button>`}
+     <button className="btn ghost" onClick=${()=>toggleSave(id)}>${ui.saved.includes(id)?'★ Đã lưu':'☆ Lưu để học sau'}</button>
+     ${multi&&!lastStep&&html`<button className="btn ghost" onClick=${()=>setStep(a.step+1)}>Phần tiếp →</button>`}
+    </div>
+    ${a.practice&&lastStep&&html`<div style=${{marginTop:22}}><h3>Áp dụng</h3><p className="small">${a.practice}</p>
+     ${me.done[applyId]?html`<p className="badge">✓ Đã làm phần thực hành</p>`:html`<textarea value=${note} onInput=${e=>setNote(e.target.value)} aria-label="Câu trả lời của bạn"></textarea>
+     <button className="btn soft" style=${{marginTop:8}} disabled=${note.trim().length<15} onClick=${()=>track({type:'apply',item:applyId,meta:{text:note.slice(0,1500)}},'Đã lưu kế hoạch')}>Lưu kế hoạch · +${XP.apply} XP</button>`}</div>`}
+    ${finishedMulti&&html`<p className="note" style=${{borderColor:'var(--ok)'}}>Xong tất cả các phần — +${XP.path} XP cho ${a.kind==='pathway'?'cả lộ trình':'bài học tích hợp'}.</p>`}
+   </div>
+   <aside>
+    <h3>Học tiếp phần liên quan</h3>
+    ${related.length?related.map(r=>html`<div key=${r.id} className="item">${dotFor(r)}<button style=${{flex:1,textAlign:'left'}} onClick=${()=>open({kind:kindOf(r),title:r.t,ids:[r.id]},a.origin)}><b>${r.t}</b><span className="small">${r.m} phút</span></button></div>`):html`<p className="small">Chưa có nội dung liên quan.</p>`}
+    ${back&&html`<button className="btn soft" style=${{marginTop:16,width:'100%'}} onClick=${()=>go('chat')}>Hỏi Pip điều khác</button>`}
+   </aside>
+  </div></div></section>`;
+}
+
+function Library({me,open}){
+ const init=(()=>{try{const t=sessionStorage.getItem('fhub-tab');sessionStorage.removeItem('fhub-tab');return t||'ai'}catch(e){return 'ai'}})();
+ const [tab,setTab]=useState(init);const [q,setQ]=useState('');
+ const nq=norm(q);
+ const items=ALL.filter(u=>(q?true:u.p===tab)&&(!nq||norm(u.t+' '+u.c+' '+u.tags.join(' ')).includes(nq)));
+ const groups={};items.forEach(u=>{const k=u.g;(groups[k]=groups[k]||{});(groups[k][u.c]=groups[k][u.c]||[]).push(u)});
+ return html`<section className="band"><div className="wrap">
+  <h1>Thư viện kiến thức</h1><p className="small">Thích tự duyệt? Toàn bộ F.Learning Knowledge Map ở một chỗ.</p>
+  <input className="search" value=${q} onInput=${e=>setQ(e.target.value)} placeholder="Tìm trong toàn bộ kiến thức…" aria-label="Tìm kiến thức"/>
+  ${!q&&html`<div className="tabs">${Object.entries(PILLARS).map(([k,p])=>html`<button key=${k} className=${tab===k?'on':''} onClick=${()=>setTab(k)}>${p.n}</button>`)}</div>`}
+  ${!items.length&&html`<p>Không có kết quả. Thử hỏi Pip — nhu cầu của bạn sẽ được ghi lại cho L&D.</p>`}
+  ${Object.entries(groups).map(([g,cs])=>html`<div key=${g} style=${{marginTop:22}}><h3 style=${{color:'var(--mute)',fontSize:15}}>${g}</h3>
+   ${Object.entries(cs).map(([c,us])=>html`<details key=${c} open=${us.length<=3||!!q}><summary>${c} <span className="small">${us.filter(u=>me.done[u.id]).length}/${us.length} đã xong</span></summary>
+    ${us.map(u=>html`<div key=${u.id} className="item">${dotFor(u)}<button style=${{flex:1,textAlign:'left'}} onClick=${()=>open({kind:kindOf(u),title:u.t,ids:[u.id]},'library')}><b>${u.t}</b><span className="small">${u.s||u.why||''} · ${u.m} phút${me.done[u.id]?' · ✓':''}</span></button></div>`)}</details>`)}</div>`)}
+ </div></section>`;
+}
+
+function Race({me,setMe,flash,rankList,rank}){
+ const [share,setShare]=useState('');
+ const today=isoVN();const mon=addDays(today,-((dow(today)+6)%7));const set=new Set(me.days);
+ const wk=[...Array(7)].map((_,i)=>{const k=addDays(mon,i);const we=dow(k)===0||dow(k)===6;return{l:['T2','T3','T4','T5','T6','T7','CN'][i],c:set.has(k)?'d':k===today?'t':we?'p':'',x:set.has(k)?'✓':we&&k!==today?'⛨':+k.slice(8)}});
+ const top=Math.max(1,rankList[0]?rankList[0].xp:1);const next=rankList[rank-2];
+ const setGoal=g=>API.post('/api/goal',{goal:g}).then(setMe).catch(e=>flash(e.message));
+ const submit=e=>{e.preventDefault();if(share.trim().length<8)return flash('Mô tả ngắn quá');API.post('/api/shares',{text:share}).then(m=>{setMe(m);setShare('');flash('Đã gửi cho L&D duyệt')}).catch(er=>flash(er.message))};
+ const ST={pending:'Đang chờ L&D duyệt',validated:'Đã được duyệt ✓',rejected:'Chưa được duyệt'};
+ return html`<section className="band"><div className="wrap">
+  <h1>Đường đua học tập</h1><p className="small">Một cuộc đua thân thiện hằng tuần cho việc học đều đặn. Làm mới mỗi thứ Hai. Không phải đánh giá hiệu suất — XP chỉ đến từ việc học xong nội dung thật, không bao giờ từ thời gian online.</p>
+  <div className="grid3" style=${{marginTop:22}}>
+   <div className="paper"><span className="tape t1"></span><div className="stat">☀ ${me.streak} ngày</div><div className="small">chuỗi hiện tại · dài nhất ${me.longest}</div>
+    <div className="week">${wk.map((d,i)=>html`<div key=${i}>${d.l}<i className=${d.c}>${d.x}</i></div>`)}</div>
+    <p className="small">⛨ Cuối tuần được bảo vệ — nghỉ một ngày không làm đứt chuỗi.</p></div>
+   <div className="paper"><span className="tape t2"></span><h3>Mục tiêu mỗi ngày</h3>
+    <div className="row" style=${{marginTop:10}}><div className="ring" style=${{'--p':Math.min(100,me.todayMin/me.user.goal*100)}}><span>${me.todayMin}/${me.user.goal}<br/><small>phút</small></span></div>
+    <div className="row" style=${{gap:6}}>${[5,10,15].map(g=>html`<button key=${g} className="chip" aria-pressed=${me.user.goal===g} style=${me.user.goal===g?{borderColor:'var(--coral)'}:{}} onClick=${()=>setGoal(g)}>${g} phút</button>`)}</div></div>
+    <p className="small">Phút học tính theo thời gian bạn thật sự tương tác với Hub và khóa học.</p></div>
+   <div className="paper"><span className="tape t3"></span><h3>XP học tập</h3><div className="stat" style=${{marginTop:10}}>${me.xp}</div><div className="small">tổng · ${me.weekXp} tuần này</div>
+    <p className="small">Đọc bài AI / tình huống +5 · kiến thức +10 · thực hành / phản tư +10 · áp dụng +20 · lộ trình / tích hợp +20 · xong module +30 · tài liệu được duyệt +15</p></div>
+  </div>
+  <div className="two" style=${{marginTop:26}}>
+   <div className="paper"><span className="tape t4"></span><h2>Tuần này · team ${me.user.team}</h2><p className="small">${next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}.`:'Bạn đang dẫn đầu — đều đặn lắm.'}</p>
+    <div className="lb">${rankList.map((r,i)=>html`<div key=${i} className=${r.you?'you':''}><b>#${i+1}</b><span className="av" style=${{background:r.c}}>${r.n[0]}</span><span>${r.n}<div className="bar"><i style=${{width:Math.round(r.xp/top*100)+'%'}}></i></div></span><b>${r.xp} XP</b></div>`)}</div></div>
+   <div className="paper"><span className="tape t1"></span><h2>Cột mốc</h2>
+    <div className="ms" style=${{marginTop:12}}>${BADGES.map(b=>html`<div key=${b[0]} className=${me.badges.includes(b[0])?'on':''}><b>${b[1]}</b><br/><span className="small">${b[2]}</span></div>`)}</div></div>
+  </div>
+  <div className="two" style=${{marginTop:26}}>
+   <div className="paper"><span className="tape t2"></span><h3>Mới hoàn thành</h3>
+    ${me.recent.filter(i=>byId[i]).map(i=>html`<div key=${i} className="item">${dotFor(byId[i])}<span><b>${byId[i].t}</b><span className="small">${byId[i].c}</span></span></div>`)}
+    ${me.moduleDone&&html`<div className="item">${dotFor(byId[COURSE_UNIT])}<span><b>Khóa Giao tiếp · Module 1</b><span className="small">Đã hoàn thành</span></span></div>`}
+    ${!me.recent.length&&!me.moduleDone&&html`<p className="small">Chưa hoàn thành nội dung nào.</p>`}</div>
+   <div className="paper"><span className="tape t3"></span><h3>Chia sẻ một phát hiện hữu ích</h3><p className="small">Một mẹo AI hay tài liệu đã giúp bạn. L&D duyệt trước khi đăng (+15 XP).</p>
+    <form onSubmit=${submit}><textarea value=${share} onInput=${e=>setShare(e.target.value)} placeholder="Đó là gì, và nó giúp bạn làm việc nào?" aria-label="Chia sẻ phát hiện"></textarea><button className="btn soft" style=${{marginTop:8}}>Gửi để duyệt</button></form>
+    ${me.shares.map(x=>html`<div key=${x.id} className="item"><span style=${{flex:1}}>${x.text}<br/><span className="small">${ST[x.status]}</span></span></div>`)}
+    <h3 style=${{marginTop:18}}>Nhu cầu bạn đã hỏi</h3><p className="small">Khi hub chưa có nội dung, Pip ghi lại ở đây và chuyển cho L&D.</p>
+    ${me.gaps.length?me.gaps.map((g,i)=>html`<div key=${i} className="item"><span>${g.t}<br/><span className="small">${g.d} · đã ghi nhận</span></span></div>`):html`<p className="small">Chưa có.</p>`}</div>
+  </div>
+ </div></section>`;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+}
+</script>
+</body>
+</html>

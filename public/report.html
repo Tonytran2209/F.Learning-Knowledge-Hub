@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo học tập · Team Lead</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rethink+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, useful, 2-minute read for a busy team lead; never a performance review
+   IDEA: the Monday email from the Knowledge Hub — one taped paper report under the dusk sky
+   PICTURE: Pip delivering the report; the week's minutes as a 7-day bar strip; struggle checks as accuracy bars
+   COLOUR and TYPE: dusk blue header, cream paper, coral action, pillar pink/lavender/sage accents; Inter/Rethink Sans
+   LAYOUT: headline → participation → course → struggles → AI → requests → action → member table */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3eee5,#171c2b);--paper:light-dark(#fbf8f2,#232a3e);--ink:light-dark(#1f2a44,#eef0f6);--mute:light-dark(#5d6680,#a9b0c4);
+--line:light-dark(#e2dacb,#343c55);--soft:light-dark(#f3eee5,#1b2133);--sky1:#22314f;--sky2:#4b5f88;--sky3:#c9a493;--peach:#fde3d8;--coral:#f07a5a;
+--ai:light-dark(#e98f9f,#b8606f);--core:light-dark(#9b8ec4,#6b5f99);--deep:light-dark(#6f9a88,#4c7262)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance;font-family:'Rethink Sans',Inter,system-ui,sans-serif}
+h1{font-size:clamp(26px,4vw,38px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:20px;font-weight:800;margin-bottom:12px}
+p{margin:0 0 10px}
+.small{font-size:13px;color:var(--mute)}
+.top{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%,var(--sky3));color:#fff;padding:20px max(5vw,16px) 0;overflow:hidden}
+.top .in{max-width:860px;margin:0 auto;display:flex;align-items:flex-end;gap:20px;justify-content:space-between}
+.top .meta{opacity:.85;font-size:14px;font-weight:600;margin-bottom:6px}
+.top svg{width:130px;flex:none;margin-bottom:-6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 18px}
+.chips span{font-size:13px;font-weight:700;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3)}
+main{max-width:860px;margin:0 auto;padding:30px max(4vw,14px) 40px;display:grid;gap:26px}
+.paper{position:relative;background:var(--paper);border-radius:8px;padding:clamp(18px,3vw,28px);box-shadow:0 1px 0 var(--line),0 10px 24px rgba(31,42,68,.08)}
+.tape{position:absolute;top:-11px;left:50%;width:84px;height:22px;transform:translateX(-50%) rotate(-2deg);opacity:.85;border-radius:2px}
+.t1{background:#e9b7bd}.t2{background:#b9c7dc}.t3{background:#c3cdb5}.t4{background:#e5d3b8}
+.headline{font-size:clamp(20px,2.6vw,25px);font-weight:700;line-height:1.3;margin:0}
+.num{display:inline-block;font-size:12px;font-weight:800;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);text-align:center;line-height:22px;margin-right:8px;vertical-align:2px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.stat{background:var(--soft);border:1.5px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font-size:30px;font-weight:800;line-height:1;white-space:nowrap}
+@media(max-width:560px){.stats{grid-template-columns:minmax(0,1fr)}}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:150px;padding-top:18px}
+.day{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--mute);gap:4px}
+.day i{display:block;width:100%;max-width:46px;background:var(--coral);border-radius:8px 8px 3px 3px}
+.day i.off{background:repeating-linear-gradient(45deg,var(--line) 0 4px,transparent 4px 8px);height:22px;border:1px dashed var(--line)}
+.day em{font-style:normal;font-weight:700;color:var(--ink);font-size:12px}
+.rows{display:grid;gap:14px}
+.row .lab{display:flex;justify-content:space-between;gap:12px;font-weight:600;margin-bottom:6px}
+.row .lab span:last-child{white-space:nowrap;color:var(--mute);font-weight:700}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
+.q{font-size:14px;color:var(--mute);margin-top:4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
+@media(max-width:720px){.two{grid-template-columns:minmax(0,1fr)}}
+ul.clean{list-style:none;padding:0;margin:0}ul.clean li{padding:10px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+ul.clean li:first-child{border-top:0}ul.clean li b{white-space:nowrap}
+.action{background:linear-gradient(160deg,var(--coral),#f3a07f);color:#1f2a44}
+.action h2{color:#1f2a44}.action p{font-size:18px;font-weight:600;line-height:1.4}
+.action .why{font-size:14px;font-weight:500;opacity:.85}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--mute);font-weight:700}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.tag.done{background:light-dark(#e5f1ea,#203a30);border-color:transparent}
+.note{font-size:13px;color:var(--mute);background:var(--soft);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin-top:12px}
+.btn{display:inline-block;background:var(--ink);color:var(--bg);border-radius:999px;padding:12px 22px;font-weight:700;text-decoration:none}
+.foot{text-align:center;padding:0 16px 40px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 18px}
+.seg{display:inline-flex;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:#fff;font:700 14px Inter,sans-serif;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.seg button.on{background:var(--peach);color:#1f2a44}
+.ctrl input,.ctrl select{min-height:40px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;font:600 14px Inter,sans-serif;padding:6px 12px;color-scheme:dark}
+.ctrl select option{color:#1f2a44}
+.ctrl button:focus-visible,.ctrl input:focus-visible,.ctrl select:focus-visible,.mini:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.mini{border:1.5px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:6px 12px;font:700 13px Inter,sans-serif;cursor:pointer;min-height:36px}
+.empty{color:var(--mute);font-size:14px;margin:0}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+ <div><div class="meta">Knowledge Hub · Báo cáo học tập</div><h1 id="title">Đang tải…</h1>
+  <div class="chips"><span id="range"></span><span id="teamChip"></span></div>
+  <div class="ctrl">
+   <div class="seg" role="group" aria-label="Kỳ báo cáo"><button data-p="day">Ngày</button><button data-p="week">Tuần</button><button data-p="month">Tháng</button></div>
+   <input type="date" id="date" aria-label="Chọn ngày trong kỳ">
+   <select id="team" aria-label="Chọn team" hidden></select>
+  </div></div>
+ <svg viewBox="0 0 200 165" role="img" aria-label="Pip mang báo cáo tới"><defs><radialGradient id="pb" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#ffc9b6"/><stop offset=".6" stop-color="#f6957f"/><stop offset="1" stop-color="#e2726a"/></radialGradient></defs><path d="M100 26 C102 14 104 8 110 4" stroke="#5d8f63" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M110 4 C122 0 128 8 124 16 C114 18 108 12 110 4Z" fill="#8fbf8a"/><path d="M101 18 C90 10 82 14 84 22 C92 26 100 24 101 18Z" fill="#7fb07a"/><path d="M8 165 C8 80 52 26 100 26 C148 26 192 80 192 165Z" fill="url(#pb)"/><path d="M46 70 C60 44 80 34 100 33" stroke="#fff" stroke-opacity=".45" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="62" cy="102" rx="11" ry="6" fill="#ff8fa0" opacity=".55"/><ellipse cx="138" cy="102" rx="11" ry="6" fill="#ff8fa0" opacity=".55"/><circle cx="78" cy="84" r="5.5" fill="#1f2a44"/><circle cx="122" cy="84" r="5.5" fill="#1f2a44"/><path d="M92 100 q8 7 16 0" stroke="#1f2a44" stroke-width="3.5" fill="none" stroke-linecap="round"/><g transform="rotate(-8 150 130)"><rect x="128" y="112" width="52" height="40" rx="4" fill="#fbf8f2"/><rect x="128" y="112" width="52" height="9" fill="#f07a5a"/><rect x="136" y="128" width="34" height="4" rx="2" fill="#c9bfae"/><rect x="136" y="138" width="24" height="4" rx="2" fill="#c9bfae"/></g></svg>
+</div></header>
+
+<main id="main"><p class="empty">Đang tổng hợp dữ liệu…</p></main>
+<div class="foot"><p class="small">Số liệu tổng hợp từ dữ liệu học thật của từng người trong Hub và Khóa học. Phút học = thời gian thật sự tương tác. Đây không phải công cụ đánh giá hiệu suất.</p></div>
+
+<script src="api.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AI_TITLES={'ai-long':'Trợ lý AI giờ đọc được cả brief dài trong một lần','ai-recap':'Biến ghi chú cuộc gọi lộn xộn thành bản recap gọn gàng','ai-critic':'Nhờ AI góp ý trước khi viết','ax-story':'Skill Storyboard: kịch bản → Visual Brief','ax-sbcheck':'SB Script Checker: bắt các câu bị thiếu','ax-email':'BD Email Clarity Checker'};
+const DOW=['CN','T2','T3','T4','T5','T6','T7'];
+const fmt=d=>d?`${DOW[new Date(d+'T00:00:00Z').getUTCDay()]} ${d.slice(8)}/${d.slice(5,7)}`:'—';
+const PLABEL={day:'ngày',week:'tuần',month:'tháng'};
+const todayVN=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
+let st={period:'week',date:todayVN(),team:''},me=null;
+
+function paper(tape,inner,cls=''){return `<section class="paper ${cls}"><span class="tape t${tape}"></span>${inner}</section>`}
+function render(r){
+ const pl=PLABEL[r.period];
+ $('title').textContent=`Team ${r.team==='all'?'tất cả':r.team} · ${r.period==='day'?fmt(r.from):r.period==='week'?`tuần ${fmt(r.from)} – ${fmt(r.to)}`:`tháng ${r.from.slice(5,7)}/${r.from.slice(0,4)}`}`;
+ $('range').textContent=`Từ ${r.from} đến ${r.to}`;$('teamChip').textContent=`${r.members} thành viên`;
+ const cp=r.courseProgress,worst=r.checks[0];
+ const headline=r.members?`${r.active}/${r.members} người trong team đã học ${pl} này, ${cp.completed} người đã xong Module 1.`+(worst?` Phần team thấy khó nhất: ${worst.label.replace(/^.*?: /,'').toLowerCase()} (${worst.ok}/${worst.tried} đúng ngay lần đầu).`:''):'Team này chưa có thành viên nào đăng ký.';
+ const max=Math.max(1,...r.series.map(s=>s[1]));
+ const many=r.series.length>7;
+ const bars=`<div class="week" style="grid-template-columns:repeat(${r.series.length},minmax(0,1fr));gap:${many?3:8}px">${r.series.map(([d,m])=>{const we=[0,6].includes(new Date(d+'T00:00:00Z').getUTCDay());
+  return `<div class="day" title="${fmt(d)}: ${m} phút">${m?`${many?'':`<em>${m}</em>`}<i style="height:${Math.round(m/max*100)}px"></i>`:`${many?'':'<em>–</em>'}<i class="off" style="${we?'':'opacity:.5'}"></i>`}<span>${many?(+d.slice(8)%5===1?+d.slice(8):''):DOW[new Date(d+'T00:00:00Z').getUTCDay()]}</span></div>`}).join('')}</div>`;
+ const checks=r.checks.length?r.checks.map(c=>`<div class="row"><div class="lab"><span>${esc(c.label)}</span><span>${c.ok}/${c.tried} đúng</span></div><div class="bar"><i style="width:${c.ok/c.tried*100}%;background:${c.ok/c.tried<0.5?'var(--coral)':'var(--core)'}"></i></div><div class="q">Module 1 · ${esc(c.hint)}</div></div>`).join(''):'<p class="empty">Chưa ai làm bài thực hành trong kỳ này.</p>';
+ const gaps=r.gaps.length?`<ul class="clean">${r.gaps.map(([t,n])=>`<li><span>${esc(t)}</span><b>${n} lượt hỏi</b></li>`).join('')}</ul>`:'<p class="empty">Chưa có câu hỏi nào Pip không trả lời được.</p>';
+ const mem=r.memberRows?paper(3,`<h2><span class="num">8</span>Thành viên</h2>${r.memberRows.length?`<table class="stack"><thead><tr><th>Thành viên</th><th>Module 1</th><th class="n">Phút học (${pl})</th><th class="n">Học gần nhất</th></tr></thead><tbody>${r.memberRows.map(m=>`<tr><td data-l="Thành viên">${esc(m.name)}</td><td data-l="Module 1"><span class="tag ${m.status==='Xong'?'done':''}">${esc(m.status)}</span></td><td class="n" data-l="Phút học">${m.min}</td><td class="n" data-l="Học gần nhất">${fmt(m.last)}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Chưa có thành viên.</p>'}<div class="note">Không xếp hạng, không hiện XP. Đây không phải công cụ đánh giá hiệu suất.</div>`):'';
+ $('main').innerHTML=
+  paper(4,`<p class="small"><span class="num">1</span>Tóm tắt ${pl}</p><p class="headline">${esc(headline)}</p>`)+
+  paper(2,`<h2><span class="num">2</span>Mức độ tham gia</h2><div class="stats">
+   <div class="stat"><b>${r.active}/${r.members}</b><span class="small">người có học</span></div>
+   <div class="stat"><b>${r.totalMin} phút</b><span class="small">tổng thời gian học</span></div>
+   <div class="stat"><b>${r.goalUsers} người</b><span class="small">đạt mục tiêu ngày ≥ ${r.goalDaysNeeded} ngày</span></div></div>
+   <p class="small" style="margin:0">Số phút học của cả team mỗi ngày</p>${bars}
+   <p class="small" style="margin-top:8px">Thứ Bảy, Chủ nhật được bảo vệ streak: nghỉ cuối tuần không làm mất chuỗi học.</p>`)+
+  paper(3,`<h2><span class="num">3</span>Tiến độ khóa học</h2><div class="rows"><div class="row"><div class="lab"><span>${esc(r.course)}</span><span>${cp.completed}/${cp.total} xong</span></div><div class="bar"><i style="width:${cp.total?Math.round(cp.completed/cp.total*100):0}%;background:var(--deep)"></i></div>
+   <div class="q">${cp.started} người bắt đầu · ${cp.completed} người hoàn thành${cp.avgMin!=null?` · trung bình ${cp.avgMin} phút để xong`:''} · tính đến hết ${fmt(r.to)}</div></div></div>`)+
+  paper(1,`<h2><span class="num">4</span>Team đang vướng ở đâu</h2><p class="small">Các bài thực hành có tỉ lệ đúng ngay lần đầu thấp nhất trong kỳ</p><div class="rows">${checks}</div>`)+
+  `<div class="two">`+
+   paper(2,`<h2><span class="num">5</span>Làm việc với AI</h2><ul class="clean"><li><span>Bài AI đã đọc (cả team)</span><b>${r.ai.reads} lượt</b></li>
+    <li><span>Đọc nhiều nhất: ${r.ai.top?`<em>${esc(AI_TITLES[r.ai.top.item]||r.ai.top.item)}</em>`:'—'}</span><b>${r.ai.top?`${r.ai.top.users}/${r.members} người`:''}</b></li>
+    <li><span>Mẹo / tài liệu thành viên chia sẻ</span><b>${r.ai.shares}</b></li></ul>`)+
+   paper(4,`<h2><span class="num">6</span>Team muốn học gì</h2><p class="small">Câu hỏi Pip chưa có nội dung để trả lời, đã chuyển L&amp;D</p>${gaps}`)+
+  `</div>`+
+  (r.suggestion?paper(1,`<h2><span class="num">7</span>Gợi ý cho kỳ tới</h2><p>${esc(r.suggestion.text)}</p><p class="why">Vì sao: ${esc(r.suggestion.why)}</p>`,'action'):paper(1,`<h2><span class="num">7</span>Gợi ý cho kỳ tới</h2><p>Team đang học đều — chưa có điểm vướng nào cần xử lý riêng.</p>`,'action'))+
+  mem+`<div id="admin"></div>`;
+ if(me.user.role==='admin')loadAdmin();
+}
+async function loadAdmin(){
+ const rows=await API.get('/api/admin/shares').catch(()=>[]);
+ const ST={pending:'Chờ duyệt',validated:'Đã duyệt',rejected:'Từ chối'};
+ $('admin').innerHTML=paper(2,`<h2>L&amp;D · Duyệt tài liệu chia sẻ</h2><p class="small">Duyệt sẽ cộng +15 XP cho người chia sẻ.</p>${rows.length?`<ul class="clean">${rows.map(s=>`<li><span>${esc(s.text)}<br><span class="small">${esc(s.name)} · ${esc(s.team)} · ${ST[s.status]}</span></span>${s.status==='pending'?`<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="mini" data-v="${s.id}" data-act="validate">Duyệt</button><button class="mini" data-v="${s.id}" data-act="reject">Từ chối</button></span>`:''}</li>`).join('')}</ul>`:'<p class="empty">Chưa có tài liệu nào được chia sẻ.</p>'}`);
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;b.disabled=true;
+ try{await API.post(`/api/admin/shares/${b.dataset.v}/${b.dataset.act}`);loadAdmin()}catch(err){alert(err.message);b.disabled=false}});
+
+async function load(){
+ document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.p===st.period));
+ try{render(await API.get(`/api/report?period=${st.period}&date=${st.date}${st.team?`&team=${encodeURIComponent(st.team)}`:''}`))}
+ catch(e){$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}
+}
+document.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(b){st.period=b.dataset.p;load()}};
+$('date').value=st.date;$('date').max=st.date;
+$('date').onchange=()=>{if($('date').value){st.date=$('date').value;load()}};
+$('team').onchange=()=>{st.team=$('team').value;load()};
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.refresh)load()});
+API.get('/api/me').then(m=>{me=m;
+ if(m.user.role==='admin'){return API.get('/api/config').then(c=>{$('team').innerHTML=`<option value="all">Tất cả team</option>`+c.teams.map(t=>`<option>${esc(t)}</option>`).join('');$('team').hidden=false;st.team='all'})}
+}).then(load);
+}
+</script>
+</body>
+</html>

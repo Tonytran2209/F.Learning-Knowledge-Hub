@@ -1,0 +1,12 @@
+{
+  "name": "flearning-knowledge-hub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "F.Learning Knowledge Hub — pilot (Hub + Khóa Giao tiếp Module 1 + Báo cáo)",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "test": "node --no-warnings --test test/hub.test.js"
+  }
+}
