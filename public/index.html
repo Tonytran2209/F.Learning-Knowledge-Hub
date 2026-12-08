@@ -43,18 +43,17 @@ nav .out{flex:0 0 auto;padding:0 12px;font-size:13px}
  <form class="auth" id="authForm" novalidate>
   <span class="tape"></span>
   <svg viewBox="0 0 200 165" aria-hidden="true"><path d="M100 26 C102 14 104 8 110 4" stroke="#5d8f63" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M110 4 C122 0 128 8 124 16 C114 18 108 12 110 4Z" fill="#8fbf8a"/><path d="M8 165 C8 80 52 26 100 26 C148 26 192 80 192 165Z" fill="#f6957f"/><circle cx="78" cy="84" r="5.5" fill="#1f2a44"/><circle cx="122" cy="84" r="5.5" fill="#1f2a44"/><path d="M92 100 q8 7 16 0" stroke="#1f2a44" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
-  <h1 id="authTitle">Đăng nhập</h1>
-  <p id="authSub">Knowledge Hub của F.Learning · bản pilot</p>
-  <div id="regFields" hidden>
-   <label for="fName">Họ tên</label><input id="fName" autocomplete="name">
-   <label for="fTeam">Team</label><select id="fTeam"></select>
-   <div id="codeWrap"><label for="fCode">Mã tham gia pilot</label><input id="fCode" autocomplete="off"></div>
+  <h1 id="authTitle">Vào học</h1>
+  <p id="authSub">Lần đầu: nhập email và chọn một nickname. Lần sau: nhập lại đúng email và nickname đó.</p>
+  <label for="fEmail">Email</label><input id="fEmail" type="email" autocomplete="email" required>
+  <div id="learnFields">
+   <label for="fNick">Nickname</label><input id="fNick" autocomplete="nickname" maxlength="40" required>
+   <div id="codeWrap" hidden><label for="fCode">Mã tham gia pilot</label><input id="fCode" autocomplete="off"><p class="small" style="margin:4px 0 0;font-size:12px">Chỉ cần khi đăng ký lần đầu.</p></div>
   </div>
-  <label for="fEmail">Email công ty</label><input id="fEmail" type="email" autocomplete="email">
-  <label for="fPw">Mật khẩu</label><input id="fPw" type="password" autocomplete="current-password">
+  <div id="adminFields" hidden><label for="fPw">Mật khẩu quản trị</label><input id="fPw" type="password" autocomplete="current-password"></div>
   <div class="err" id="authErr" role="alert"></div>
-  <button class="go" id="authGo">Đăng nhập</button>
-  <button type="button" class="switch" id="authSwitch">Chưa có tài khoản? Đăng ký</button>
+  <button class="go" id="authGo">Vào học</button>
+  <button type="button" class="switch" id="authSwitch">Đăng nhập quản trị (L&amp;D)</button>
  </form>
 </div>
 
@@ -94,21 +93,21 @@ function startApp(me){
 }
 $('logout').onclick=async()=>{await API.post('/api/logout').catch(()=>{});location.hash='';location.reload()};
 
-let reg=false;
-function setMode(r){reg=r;$('regFields').hidden=!r;$('authTitle').textContent=r?'Tạo tài khoản':'Đăng nhập';$('authGo').textContent=r?'Đăng ký và bắt đầu học':'Đăng nhập';
- $('authSwitch').textContent=r?'Đã có tài khoản? Đăng nhập':'Chưa có tài khoản? Đăng ký';$('fPw').autocomplete=r?'new-password':'current-password';$('authErr').textContent=''}
-$('authSwitch').onclick=()=>setMode(!reg);
+let admin=false;
+function setMode(a){admin=a;$('learnFields').hidden=a;$('adminFields').hidden=!a;
+ $('authTitle').textContent=a?'Đăng nhập quản trị':'Vào học';
+ $('authSub').textContent=a?'Dành cho tài khoản L&D đã được tạo sẵn.':'Lần đầu: nhập email và chọn một nickname. Lần sau: nhập lại đúng email và nickname đó.';
+ $('authGo').textContent=a?'Đăng nhập':'Vào học';$('authSwitch').textContent=a?'← Tôi là học viên':'Đăng nhập quản trị (L&D)';$('authErr').textContent=''}
+$('authSwitch').onclick=()=>setMode(!admin);
 $('authForm').onsubmit=async e=>{e.preventDefault();$('authErr').textContent='';$('authGo').disabled=true;
  try{
-  const body={email:$('fEmail').value,password:$('fPw').value};
-  if(reg)Object.assign(body,{name:$('fName').value,team:$('fTeam').value,code:$('fCode').value});
-  await API.post(reg?'/api/register':'/api/login',body);
+  if(admin)await API.post('/api/login',{email:$('fEmail').value,password:$('fPw').value});
+  else await API.post('/api/learner',{email:$('fEmail').value,nickname:$('fNick').value,code:$('fCode').value});
   startApp(await API.get('/api/me'));
  }catch(err){$('authErr').textContent=err.message}finally{$('authGo').disabled=false}};
 
 (async()=>{
  const cfg=await fetch('/api/config').then(r=>r.json());
- $('fTeam').innerHTML=cfg.teams.map(t=>`<option>${t.replace(/&/g,'&amp;')}</option>`).join('');
  $('codeWrap').hidden=!cfg.needCode;
  const r=await fetch('/api/me',{credentials:'same-origin'});
  if(r.ok)startApp(await r.json());else{$('auth').hidden=false;setMode(false)}

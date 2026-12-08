@@ -558,7 +558,7 @@ function Race({me,setMe,flash,rankList,rank}){
     <p className="small">Đọc bài AI / tình huống +5 · kiến thức +10 · thực hành / phản tư +10 · áp dụng +20 · lộ trình / tích hợp +20 · xong module +30 · tài liệu được duyệt +15</p></div>
   </div>
   <div className="two" style=${{marginTop:26}}>
-   <div className="paper"><span className="tape t4"></span><h2>Tuần này · team ${me.user.team}</h2><p className="small">${next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}.`:'Bạn đang dẫn đầu — đều đặn lắm.'}</p>
+   <div className="paper"><span className="tape t4"></span><h2>Tuần này · ${me.user.team?'team '+me.user.team:'chưa phân team'}</h2><p className="small">${next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}.`:'Bạn đang dẫn đầu — đều đặn lắm.'}</p>
     <div className="lb">${rankList.map((r,i)=>html`<div key=${i} className=${r.you?'you':''}><b>#${i+1}</b><span className="av" style=${{background:r.c}}>${r.n[0]}</span><span>${r.n}<div className="bar"><i style=${{width:Math.round(r.xp/top*100)+'%'}}></i></div></span><b>${r.xp} XP</b></div>`)}</div></div>
    <div className="paper"><span className="tape t1"></span><h2>Cột mốc</h2>
     <div className="ms" style=${{marginTop:12}}>${BADGES.map(b=>html`<div key=${b[0]} className=${me.badges.includes(b[0])?'on':''}><b>${b[1]}</b><br/><span className="small">${b[2]}</span></div>`)}</div></div>

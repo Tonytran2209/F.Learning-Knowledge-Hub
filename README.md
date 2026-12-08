@@ -23,13 +23,17 @@ npm test           # self-check: điểm, module 70%, streak, báo cáo
 |---|---|---|
 | `PORT` | Cổng HTTP | `3000` |
 | `DATA_DIR` | Thư mục chứa `hub.db` (trên Railway: volume `/data`) | `./data` |
-| `PILOT_CODE` | Mã tham gia bắt buộc khi đăng ký. Để trống = ai có link cũng đăng ký được | trống |
-| `ADMIN_EMAILS` | Email L&D (ngăn bằng dấu phẩy): xem báo cáo mọi team, duyệt tài liệu chia sẻ | trống |
-| `LEAD_EMAILS` | Email Team Lead: xem báo cáo của team mình | trống |
-| `TEAMS` | Danh sách team khi đăng ký | `Account,BD,Production,L&D,Khác` |
+| `ADMIN_ACCOUNTS` | Tài khoản quản trị tạo sẵn, mỗi dòng `email\|Tên hiển thị\|mật khẩu` (ngăn bằng `;` hoặc xuống dòng, mật khẩu ≥ 8 ký tự) | trống |
+| `PILOT_CODE` | Mã tham gia, chỉ hỏi khi học viên đăng ký lần đầu. Để trống = ai có link cũng đăng ký được | trống |
+| `LEAD_EMAILS` | Email học viên được xem báo cáo của team mình (Team Lead) | trống |
+| `TEAMS` | Danh sách team để L&D gán cho học viên | `Account,BD,Production,L&D,Khác` |
 | `SHOW_MEMBERS` | `0` để ẩn bảng thành viên trong báo cáo (quyết định #1 của brief) | hiện |
 
-Vai trò được áp lại theo `ADMIN_EMAILS` / `LEAD_EMAILS` mỗi lần đăng nhập.
+## Tài khoản: 2 luồng
+
+- **Quản trị (L&D):** tạo sẵn qua `ADMIN_ACCOUNTS`, đăng nhập bằng email + mật khẩu ở "Đăng nhập quản trị". Danh sách được áp lại mỗi lần server khởi động: đổi mật khẩu trong biến là có hiệu lực, xóa một dòng là tài khoản đó mất quyền quản trị. Quản trị xem báo cáo mọi team, gán team cho học viên và duyệt tài liệu chia sẻ; không xuất hiện trong báo cáo hay bảng xếp hạng.
+- **Học viên:** tự đăng ký trên giao diện Hub chỉ với **email + nickname** (thêm mã pilot nếu có đặt `PILOT_CODE`). Lần sau vào lại bằng đúng email và nickname đó (không phân biệt hoa thường). Học viên mới ở trạng thái "Chưa phân team" cho tới khi L&D gán team trong tab Báo cáo → "L&D · Học viên".
+- Không có mật khẩu cho học viên: ai biết email và nickname của người khác thì vào được tài khoản đó. Chấp nhận được cho pilot nội bộ; nếu mở rộng nên chuyển sang link đăng nhập gửi qua email.
 
 ## Hệ điểm đề xuất (một đơn vị: XP, chung cho Hub và Khóa học)
 
@@ -67,4 +71,4 @@ Service Node từ repo này, có **volume gắn vào `/data`** và `DATA_DIR=/da
 - Email báo cáo tự động sáng thứ Hai (cần SMTP): hiện Team Lead mở tab Báo cáo.
 - Màn hình L&D đăng bài AI hằng tuần: các bài AI vẫn là nội dung mẫu trong `hub.html`.
 - Pip dùng so khớp từ khóa/ý định (không phải LLM); nội dung các khóa khác ngoài Module 1 chưa được tải lên.
-- Đặt lại mật khẩu: tạm thời L&D xóa tài khoản trong DB để người dùng đăng ký lại.
+- Học viên quên nickname: tạm thời L&D tra trong bảng "L&D · Học viên" (cột Nickname).

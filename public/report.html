@@ -107,7 +107,7 @@ let st={period:'week',date:todayVN(),team:''},me=null;
 function paper(tape,inner,cls=''){return `<section class="paper ${cls}"><span class="tape t${tape}"></span>${inner}</section>`}
 function render(r){
  const pl=PLABEL[r.period];
- $('title').textContent=`Team ${r.team==='all'?'tất cả':r.team} · ${r.period==='day'?fmt(r.from):r.period==='week'?`tuần ${fmt(r.from)} – ${fmt(r.to)}`:`tháng ${r.from.slice(5,7)}/${r.from.slice(0,4)}`}`;
+ $('title').textContent=`${r.team==='all'?'Tất cả team':r.team==='none'||r.team===''?'Chưa phân team':'Team '+r.team} · ${r.period==='day'?fmt(r.from):r.period==='week'?`tuần ${fmt(r.from)} – ${fmt(r.to)}`:`tháng ${r.from.slice(5,7)}/${r.from.slice(0,4)}`}`;
  $('range').textContent=`Từ ${r.from} đến ${r.to}`;$('teamChip').textContent=`${r.members} thành viên`;
  const cp=r.courseProgress,worst=r.checks[0];
  const headline=r.members?`${r.active}/${r.members} người trong team đã học ${pl} này, ${cp.completed} người đã xong Module 1.`+(worst?` Phần team thấy khó nhất: ${worst.label.replace(/^.*?: /,'').toLowerCase()} (${worst.ok}/${worst.tried} đúng ngay lần đầu).`:''):'Team này chưa có thành viên nào đăng ký.';
@@ -139,11 +139,18 @@ function render(r){
   mem+`<div id="admin"></div>`;
  if(me.user.role==='admin')loadAdmin();
 }
+let TEAMS=[];
 async function loadAdmin(){
- const rows=await API.get('/api/admin/shares').catch(()=>[]);
+ const [rows,users]=await Promise.all([API.get('/api/admin/shares').catch(()=>[]),API.get('/api/admin/users').catch(()=>[])]);
+ const opts=t=>`<option value="">Chưa phân team</option>`+TEAMS.map(x=>`<option ${x===t?'selected':''}>${esc(x)}</option>`).join('');
+ const unassigned=users.filter(u=>!u.team).length;
+ const people=paper(3,`<h2>L&amp;D · Học viên</h2><p class="small">${users.length} học viên đã đăng ký${unassigned?` · <b>${unassigned} chưa phân team</b> (chưa xuất hiện trong báo cáo team)`:''}. Học viên tự đăng ký bằng email + nickname; L&amp;D gán team ở đây.</p>
+  ${users.length?`<table class="stack"><thead><tr><th>Nickname</th><th>Email</th><th>Team</th><th class="n">XP</th><th class="n">Học gần nhất</th></tr></thead><tbody>${users.map(u=>`<tr><td data-l="Nickname">${esc(u.name)}${u.role==='lead'?' <span class="tag">Team Lead</span>':''}</td><td data-l="Email">${esc(u.email)}</td><td data-l="Team"><select class="mini" data-team="${u.id}" aria-label="Team của ${esc(u.name)}">${opts(u.team)}</select></td><td class="n" data-l="XP">${u.xp}</td><td class="n" data-l="Học gần nhất">${fmt(u.last)}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Chưa có học viên nào đăng ký.</p>'}`);
  const ST={pending:'Chờ duyệt',validated:'Đã duyệt',rejected:'Từ chối'};
- $('admin').innerHTML=paper(2,`<h2>L&amp;D · Duyệt tài liệu chia sẻ</h2><p class="small">Duyệt sẽ cộng +15 XP cho người chia sẻ.</p>${rows.length?`<ul class="clean">${rows.map(s=>`<li><span>${esc(s.text)}<br><span class="small">${esc(s.name)} · ${esc(s.team)} · ${ST[s.status]}</span></span>${s.status==='pending'?`<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="mini" data-v="${s.id}" data-act="validate">Duyệt</button><button class="mini" data-v="${s.id}" data-act="reject">Từ chối</button></span>`:''}</li>`).join('')}</ul>`:'<p class="empty">Chưa có tài liệu nào được chia sẻ.</p>'}`);
+ $('admin').innerHTML=people+paper(2,`<h2>L&amp;D · Duyệt tài liệu chia sẻ</h2><p class="small">Duyệt sẽ cộng +15 XP cho người chia sẻ.</p>${rows.length?`<ul class="clean">${rows.map(s=>`<li><span>${esc(s.text)}<br><span class="small">${esc(s.name)} · ${esc(s.team)} · ${ST[s.status]}</span></span>${s.status==='pending'?`<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="mini" data-v="${s.id}" data-act="validate">Duyệt</button><button class="mini" data-v="${s.id}" data-act="reject">Từ chối</button></span>`:''}</li>`).join('')}</ul>`:'<p class="empty">Chưa có tài liệu nào được chia sẻ.</p>'}`);
 }
+document.addEventListener('change',async e=>{const s=e.target.closest('[data-team]');if(!s)return;s.disabled=true;
+ try{await API.post(`/api/admin/users/${s.dataset.team}`,{team:s.value});load()}catch(err){alert(err.message);s.disabled=false}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;b.disabled=true;
  try{await API.post(`/api/admin/shares/${b.dataset.v}/${b.dataset.act}`);loadAdmin()}catch(err){alert(err.message);b.disabled=false}});
 
@@ -158,7 +165,7 @@ $('date').onchange=()=>{if($('date').value){st.date=$('date').value;load()}};
 $('team').onchange=()=>{st.team=$('team').value;load()};
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.refresh)load()});
 API.get('/api/me').then(m=>{me=m;
- if(m.user.role==='admin'){return API.get('/api/config').then(c=>{$('team').innerHTML=`<option value="all">Tất cả team</option>`+c.teams.map(t=>`<option>${esc(t)}</option>`).join('');$('team').hidden=false;st.team='all'})}
+ if(m.user.role==='admin'){return API.get('/api/config').then(c=>{TEAMS=c.teams;$('team').innerHTML=`<option value="all">Tất cả team</option>`+c.teams.map(t=>`<option>${esc(t)}</option>`).join('')+`<option value="none">Chưa phân team</option>`;$('team').hidden=false;st.team='all'})}
 }).then(load);
 }
 </script>

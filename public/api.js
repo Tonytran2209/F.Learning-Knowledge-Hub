@@ -3,7 +3,7 @@ window.API = {
   async call(method, path, body) {
     const r = await fetch(path, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
     const data = await r.json().catch(() => ({}));
-    if (r.status === 401 && !/\/api\/(login|register)$/.test(path)) { window.top.location.reload(); throw new Error('auth'); }
+    if (r.status === 401 && !/\/api\/(login|learner)$/.test(path)) { window.top.location.reload(); throw new Error('auth'); }
     if (!r.ok) throw new Error(data.error || 'Có lỗi xảy ra');
     return data;
   },

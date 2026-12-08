@@ -11,7 +11,7 @@ const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || './data';
 const PILOT_CODE = process.env.PILOT_CODE || '';
 const list = v => (v || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-const ADMINS = list(process.env.ADMIN_EMAILS), LEADS = list(process.env.LEAD_EMAILS);
+const LEADS = list(process.env.LEAD_EMAILS);
 const TEAMS = (process.env.TEAMS || 'Account,BD,Production,L&D,Khác').split(',').map(s => s.trim()).filter(Boolean);
 const SHOW_MEMBERS = process.env.SHOW_MEMBERS !== '0'; // brief decision #1: member table in the lead report
 const PUBLIC = path.resolve('public');
@@ -38,7 +38,47 @@ const run = (sql, ...a) => db.prepare(sql).run(...a);
 
 /* ---------- auth ---------- */
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
-const roleFor = email => ADMINS.includes(email) ? 'admin' : LEADS.includes(email) ? 'lead' : 'learner';
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const learnerRole = email => LEADS.includes(email) ? 'lead' : 'learner';
+const normNick = s => s.normalize('NFC').trim().toLowerCase();
+
+// Admin accounts are created ahead of time from ADMIN_ACCOUNTS ("email|Tên|mật khẩu", separated by ";" or new lines).
+// Re-applied on every boot: changing a password in Railway updates it; removing a line demotes that admin to learner.
+export function seedAdmins(spec = '') {
+  const rows = spec.split(/[;\n]/).map(l => l.split('|').map(x => x.trim())).filter(r => r[0]);
+  const keep = [];
+  for (const [rawEmail, name, pw] of rows) {
+    const email = rawEmail.toLowerCase();
+    if (!EMAIL_RE.test(email) || !pw || pw.length < 8) { console.warn(`ADMIN_ACCOUNTS: bỏ qua "${rawEmail}" (email không hợp lệ hoặc mật khẩu < 8 ký tự)`); continue; }
+    const salt = crypto.randomBytes(16).toString('hex'), hash = hashPw(pw, salt);
+    run(`INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,'L&D','admin',?,?,?)
+         ON CONFLICT(email) DO UPDATE SET role='admin', name=excluded.name, salt=excluded.salt, hash=excluded.hash`, email, name || email.split('@')[0], salt, hash, Date.now());
+    keep.push(email);
+  }
+  q(`SELECT id, email FROM users WHERE role='admin'`).filter(u => !keep.includes(u.email)).forEach(u => {
+    run(`UPDATE users SET role=?, salt='', hash='' WHERE id=?`, learnerRole(u.email), u.id);
+    run('DELETE FROM sessions WHERE user_id=?', u.id);
+  });
+  return keep.length;
+}
+
+// Learners: email + nickname only. A new email creates the account; a known email signs in when the nickname matches.
+// shortcut: no password — the nickname is the only check, fine for an internal pilot; add email magic links if it goes wider.
+export function learnerAuth({ email, nickname, code } = {}) {
+  email = str(email, 120).toLowerCase(); nickname = str(nickname, 40);
+  if (!EMAIL_RE.test(email)) return { status: 400, error: 'Email chưa hợp lệ' };
+  if (nickname.length < 2) return { status: 400, error: 'Nickname cần ít nhất 2 ký tự' };
+  const u = one('SELECT * FROM users WHERE email=?', email);
+  if (u) {
+    if (u.role === 'admin') return { status: 403, error: 'Email này là tài khoản quản trị — dùng "Đăng nhập quản trị"' };
+    if (normNick(u.name) !== normNick(nickname)) return { status: 401, error: 'Email này đã đăng ký với nickname khác' };
+    const role = learnerRole(email); if (role !== u.role) run('UPDATE users SET role=? WHERE id=?', role, u.id);
+    return { id: u.id };
+  }
+  if (PILOT_CODE && code !== PILOT_CODE) return { status: 403, error: 'Mã tham gia pilot không đúng' };
+  const r = run(`INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,'',?,'','',?)`, email, nickname, learnerRole(email), Date.now());
+  return { id: Number(r.lastInsertRowid), created: true };
+}
 function newSession(res, req, userId) {
   const token = crypto.randomBytes(32).toString('hex');
   run('INSERT INTO sessions VALUES(?,?,?)', token, userId, Date.now());
@@ -74,7 +114,7 @@ export function buildMe(u) {
     validated: one(`SELECT COUNT(*) v FROM shares WHERE user_id=? AND status='validated'`, u.id).v,
   };
   const peers = q(`SELECT u.id, u.name, COALESCE(SUM(e.xp),0) xp FROM users u LEFT JOIN events e ON e.user_id=u.id AND e.day BETWEEN ? AND ?
-                   WHERE u.team=? GROUP BY u.id ORDER BY xp DESC, u.name`, ws, we, u.team).map(p => ({ name: p.name, xp: p.xp, you: p.id === u.id }));
+                   WHERE u.team=? AND u.role!='admin' GROUP BY u.id ORDER BY xp DESC, u.name`, ws, we, u.team).map(p => ({ name: p.name, xp: p.xp, you: p.id === u.id }));
   return {
     user: pub(u), xp, weekXp, days, streak: cur, longest: longestStreak(days),
     todayMin: Math.floor(one('SELECT COALESCE(SUM(seconds),0) v FROM activity WHERE user_id=? AND day=?', u.id, today).v / 60),
@@ -131,7 +171,8 @@ export function buildReport(viewer, { period = 'week', date = vnDay(), team } = 
   if (!isDay(date)) date = vnDay();
   team = viewer.role === 'admin' ? (team || 'all') : viewer.team;
   const [from, to] = periodRange(period, date);
-  const users = q(`SELECT id, name, goal FROM users WHERE (?='all' OR team=?) ORDER BY name`, team, team);
+  const t = team === 'none' ? '' : team;
+  const users = q(`SELECT id, name, goal FROM users WHERE role!='admin' AND (?='all' OR team=?) ORDER BY name`, t, t);
   const ids = users.map(u => u.id), none = !ids.length;
   const IN = none ? '(NULL)' : `(${ids.join(',')})`; // ids are integers from our own DB
   const act = q(`SELECT user_id, day, SUM(seconds) s FROM activity WHERE user_id IN ${IN} AND day BETWEEN ? AND ? GROUP BY user_id, day`, from, to);
@@ -206,24 +247,17 @@ async function api(req, res, url) {
   const p = url.pathname, m = req.method;
   if (p === '/api/health') return send(res, 200, { ok: true });
   if (p === '/api/config') return send(res, 200, { teams: TEAMS, needCode: !!PILOT_CODE });
-  if (p === '/api/register' && m === 'POST') {
-    const b = await readBody(req);
-    const email = str(b.email, 120).toLowerCase(), name = str(b.name, 60), team = str(b.team, 40), pw = typeof b.password === 'string' ? b.password : '';
-    if (PILOT_CODE && b.code !== PILOT_CODE) return send(res, 403, { error: 'Mã tham gia pilot không đúng' });
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !name || !TEAMS.includes(team)) return send(res, 400, { error: 'Vui lòng điền đủ tên, email hợp lệ và chọn team' });
-    if (pw.length < 8) return send(res, 400, { error: 'Mật khẩu cần ít nhất 8 ký tự' });
-    if (one('SELECT 1 v FROM users WHERE email=?', email)) return send(res, 409, { error: 'Email này đã có tài khoản — hãy đăng nhập' });
-    const salt = crypto.randomBytes(16).toString('hex');
-    const r = run('INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,?,?,?,?,?)', email, name, team, roleFor(email), salt, hashPw(pw, salt), Date.now());
-    newSession(res, req, Number(r.lastInsertRowid));
-    return send(res, 200, { ok: true });
+  if (p === '/api/learner' && m === 'POST') {
+    const r = learnerAuth(await readBody(req));
+    if (r.error) return send(res, r.status, { error: r.error });
+    newSession(res, req, r.id);
+    return send(res, 200, { ok: true, created: !!r.created });
   }
-  if (p === '/api/login' && m === 'POST') {
+  if (p === '/api/login' && m === 'POST') { // admin only
     const b = await readBody(req);
-    const u = one('SELECT * FROM users WHERE email=?', str(b.email, 120).toLowerCase());
+    const u = one(`SELECT * FROM users WHERE email=? AND role='admin'`, str(b.email, 120).toLowerCase());
     const pw = typeof b.password === 'string' ? b.password : '';
-    if (!u || !crypto.timingSafeEqual(Buffer.from(hashPw(pw, u.salt), 'hex'), Buffer.from(u.hash, 'hex'))) return send(res, 401, { error: 'Email hoặc mật khẩu không đúng' });
-    const role = roleFor(u.email); if (role !== u.role && role !== 'learner') run('UPDATE users SET role=? WHERE id=?', role, u.id);
+    if (!u || !u.hash || !crypto.timingSafeEqual(Buffer.from(hashPw(pw, u.salt), 'hex'), Buffer.from(u.hash, 'hex'))) return send(res, 401, { error: 'Email hoặc mật khẩu quản trị không đúng' });
     newSession(res, req, u.id);
     return send(res, 200, { ok: true });
   }
@@ -274,6 +308,19 @@ async function api(req, res, url) {
     if (vm[2] === 'validate') { const now = Date.now(); run('INSERT INTO events(user_id,type,item,xp,day,ts) VALUES(?,?,?,?,?,?)', s.user_id, 'share_validated', 'share:' + s.id, XP_RULES.share_validated, vnDay(now), now); }
     return send(res, 200, { ok: true });
   }
+  if (p === '/api/admin/users' && m === 'GET') {
+    if (u.role !== 'admin') return send(res, 403, { error: 'Chỉ dành cho L&D' });
+    return send(res, 200, q(`SELECT u.id, u.name, u.email, u.team, u.role, u.created_at, COALESCE(SUM(e.xp),0) xp, MAX(e.day) last
+      FROM users u LEFT JOIN events e ON e.user_id=u.id WHERE u.role!='admin' GROUP BY u.id ORDER BY u.team='' DESC, u.team, u.name`));
+  }
+  const um = /^\/api\/admin\/users\/(\d+)$/.exec(p);
+  if (um && m === 'POST') {
+    if (u.role !== 'admin') return send(res, 403, { error: 'Chỉ dành cho L&D' });
+    const team = str((await readBody(req)).team, 40);
+    if (team && !TEAMS.includes(team)) return send(res, 400, { error: 'Team không có trong danh sách' });
+    const r = run(`UPDATE users SET team=? WHERE id=? AND role!='admin'`, team, +um[1]);
+    return r.changes ? send(res, 200, { ok: true }) : send(res, 404, { error: 'Không tìm thấy học viên' });
+  }
   if (p === '/api/badges') return send(res, 200, BADGES);
   send(res, 404, { error: 'Không tìm thấy' });
 }
@@ -288,6 +335,8 @@ function serveStatic(req, res, url) {
     res.end(data);
   });
 }
+
+seedAdmins(process.env.ADMIN_ACCOUNTS || '');
 
 export const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');

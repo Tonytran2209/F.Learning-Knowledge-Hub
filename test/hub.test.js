@@ -7,7 +7,7 @@ import path from 'node:path';
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-'));
 const { periodRange, streak, COURSE } = await import('../lib.js');
-const { db, recordEvent, buildMe, buildReport, beat } = await import('../server.js');
+const { db, recordEvent, buildMe, buildReport, beat, learnerAuth, seedAdmins } = await import('../server.js');
 
 test('period ranges', () => {
   assert.deepEqual(periodRange('week', '2026-12-10'), ['2026-12-07', '2026-12-13']); // Thu → Mon..Sun
@@ -48,4 +48,24 @@ test('XP once per item, module auto-completes at 70%, report aggregates', () => 
   assert.equal(r.checks.length, 3);
   assert.deepEqual(r.gaps, [['Cách ước giá animation', 1]]);
   assert.equal(buildReport({ role: 'admin' }, { period: 'month', team: 'all' }).members, 3);
+});
+
+test('learner signs up with email + nickname, signs back in only with the same nickname', () => {
+  const a = learnerAuth({ email: 'Hoc@F.vn', nickname: 'Mèo Con' });
+  assert.ok(a.created);
+  assert.equal(learnerAuth({ email: 'hoc@f.vn', nickname: 'mèo con ' }).id, a.id);
+  assert.equal(learnerAuth({ email: 'hoc@f.vn', nickname: 'Cún' }).status, 401);
+  assert.equal(learnerAuth({ email: 'sai', nickname: 'Cún' }).status, 400);
+  assert.equal(db.prepare('SELECT team FROM users WHERE id=?').get(a.id).team, '');
+});
+
+test('admins are pre-seeded, cannot use the learner flow, and are dropped when removed from the list', () => {
+  assert.equal(seedAdmins('ld@f.vn|L&D Hà|matkhau123; bad|x|1'), 1);
+  assert.equal(db.prepare(`SELECT role FROM users WHERE email='ld@f.vn'`).get().role, 'admin');
+  assert.equal(learnerAuth({ email: 'ld@f.vn', nickname: 'L&D Hà' }).status, 403);
+  const adminView = buildReport({ role: 'admin' }, { team: 'all' });
+  assert.ok(!adminView.memberRows.some(m => m.name === 'L&D Hà')); // admins are not learners in reports
+  assert.equal(buildReport({ role: 'admin' }, { team: 'none' }).members, 1); // the unassigned learner above
+  seedAdmins('');
+  assert.equal(db.prepare(`SELECT role FROM users WHERE email='ld@f.vn'`).get().role, 'learner');
 });
