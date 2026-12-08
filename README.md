@@ -64,7 +64,9 @@ Huy hiệu: Ngày học đầu tiên · Nhà thám hiểm AI (3 bài AI) · Xong
 
 ## Deploy (Railway)
 
-Service Node từ repo này, có **volume gắn vào `/data`** và `DATA_DIR=/data`. Chạy 1 replica (SQLite + giới hạn nhịp trong bộ nhớ). `npm start` là lệnh khởi động; health check: `/api/health`.
+Service Node từ repo này, có **volume gắn vào `/data`** và `DATA_DIR=/data`. Chạy 1 replica (SQLite + giới hạn nhịp trong bộ nhớ). Health check: `/api/health`.
+
+Lệnh khởi động đặt bằng biến `RAILPACK_START_CMD=node --no-warnings server.js` (chạy thẳng Node, không qua `npm`). Mỗi lần deploy Railway dừng bản cũ bằng SIGTERM; server bắt tín hiệu này, đóng SQLite rồi thoát mã 0. Nếu chạy qua `npm`, bản cũ bị báo "Crashed" và trạng thái commit trên GitHub chuyển sang "Deployment failed" dù bản mới vẫn chạy tốt.
 
 ## Chưa có trong pilot
 
