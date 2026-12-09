@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>F.Learning Knowledge Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rethink+Sans:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rethink+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: warm companion, witty but grown-up; a studio's own learning place, not an LMS
    WORLD: a dusk sky over a desk of taped paper notes. The sky lives in the hero only; everything below is quiet warm paper.
@@ -165,7 +165,7 @@ summary{cursor:pointer;font-weight:500;font-size:15px;color:var(--ink2);min-heig
 @media(max-width:860px){.grid3{grid-template-columns:minmax(0,1fr)}}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:16px 0 12px;text-align:center;font-size:12px;color:var(--mute)}
 .week i{display:grid;place-items:center;height:32px;border-radius:8px;background:var(--raised);font-style:normal;font-weight:500;margin-top:4px;color:var(--ink);font-variant-numeric:tabular-nums}
-.week i.d{background:var(--coralfill);color:#fff}
+.week i.d{background:var(--coralfill);color:#1f2433;font-weight:700}
 .week i.p{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--mute)}
 .week i.t{box-shadow:inset 0 0 0 2px var(--coralfill)}
 .lb{display:grid;gap:4px}
@@ -189,6 +189,21 @@ summary{cursor:pointer;font-weight:500;font-size:15px;color:var(--ink2);min-heig
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- prototype look (requested): pill controls, warm gradients on the colour moments, bolder headings ---- */
+h1,h2{font-weight:700}h3{font-weight:700}
+.btn,.chip,.badge,.pill,.tabs button,.starters button,.nav a,.steps span,.search,.ask,.composer,.toast{border-radius:999px}
+.go{border-radius:50%}
+.btn{font-weight:700}
+.badge{padding:0 10px;font-weight:600}
+.feat{background:linear-gradient(160deg,var(--ai),#f3b6a5);color:#1f2433}
+.feat .cat{color:#3b2d3a}
+.feat .badge{background:#1f2433;color:#eceef4}
+.feat h2{color:#1f2433}
+.field{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 70%,#fff),color-mix(in srgb,var(--c) 30%,#fde3d8));color:#1f2433;box-shadow:none}
+.field h3,.field p{color:#1f2433}
+.field ul{color:rgba(31,36,51,.82)}
+.field .btn{background:#1f2433;color:#fff}
 </style>
 </head>
 <body>
