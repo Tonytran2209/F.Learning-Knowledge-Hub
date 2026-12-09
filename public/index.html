@@ -29,7 +29,7 @@ nav .acct[aria-expanded=true]{background:rgba(255,255,255,.12)}
 .acct .who b{font-size:14px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .role{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;color:#1f2a44;white-space:nowrap}
 .r-learner{background:#c3cdb5}.r-lead{background:#c9bfe6}.r-admin{background:#f6a58f}
-.menu{position:fixed;right:max(3vw,8px);bottom:74px;width:min(320px,calc(100vw - 16px));background:#fbf8f2;color:#1f2a44;border-radius:14px;padding:18px;box-shadow:0 18px 40px rgba(0,0,0,.3);z-index:10}
+.menu{position:fixed;width:min(320px,calc(100vw - 16px));background:#fbf8f2;color:#1f2a44;border-radius:14px;padding:18px;box-shadow:0 18px 40px rgba(0,0,0,.3);z-index:10}
 .menu .head{display:flex;gap:12px;align-items:center;margin-bottom:12px}.menu .head .av{width:44px;height:44px;font-size:18px}
 .menu .head b{display:block;font-size:16px}.menu .head span{font-size:13px;color:#5d6680;word-break:break-all}
 .menu dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 12px;font-size:14px}.menu dt{color:#5d6680}.menu dd{margin:0;font-weight:600}
@@ -135,7 +135,7 @@ nav button.on{font-weight:600}
  <button data-t="course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="M18 8h2v12"/><path d="M8 9h6M8 13h6"/></svg>Khóa học</button>
  <button data-t="report" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Báo cáo</button>
  <button data-t="admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/></svg>Quản trị</button>
- <button class="acct" id="acct" aria-haspopup="true" aria-expanded="false" aria-controls="menu" title="Tài khoản"><span class="av" id="av"></span><span class="who"><b id="whoName"></b><span class="role" id="whoRole"></span></span></button>
+ <button class="acct" id="acct" aria-haspopup="true" aria-expanded="false" aria-controls="menu" title="Tài khoản"><span class="av" id="av"></span><span class="who"><b id="whoName"></b></span></button>
 </nav>
 <div class="menu" id="menu" role="dialog" aria-label="Tài khoản của bạn" hidden>
  <div class="head"><span class="av" id="mAv"></span><div><b id="mName"></b><span id="mEmail"></span></div></div>
@@ -175,11 +175,15 @@ function setAccount(u){
  const r=ROLE[u.role]||ROLE.learner,ini=(u.name||'?').trim().charAt(0).toUpperCase(),col=u.role==='admin'?'#f6a58f':COLORS[u.id%COLORS.length];
  [$('av'),$('mAv')].forEach(e=>{e.textContent=ini;e.style.background=col});
  $('whoName').textContent=$('mName').textContent=u.name;$('mEmail').textContent=u.email;
- [$('whoRole'),$('mRole')].forEach(e=>{e.textContent=r[0];e.className='role r-'+u.role});
+ $('mRole').textContent=r[0];$('mRole').className='role r-'+u.role;
  $('mTeam').textContent=u.team||'Chưa phân team';$('mCan').textContent=r[1];
  $('acct').title=`${u.name} · ${r[0]}`;
 }
-const menuOpen=o=>{$('menu').hidden=!o;$('acct').setAttribute('aria-expanded',o);if(o)$('logout').focus()};
+// the menu opens right above the account chip, right edges aligned, kept inside the viewport
+function placeMenu(){const r=$('acct').getBoundingClientRect(),m=$('menu'),w=m.offsetWidth;
+ m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';m.style.bottom=(innerHeight-r.top+8)+'px'}
+const menuOpen=o=>{$('menu').hidden=!o;$('acct').setAttribute('aria-expanded',o);if(o){placeMenu();$('logout').focus()}};
+addEventListener('resize',()=>{if(!$('menu').hidden)placeMenu()});
 $('acct').onclick=e=>{e.stopPropagation();menuOpen($('menu').hidden)};
 document.addEventListener('click',e=>{if(!$('menu').hidden&&!e.target.closest('#menu'))menuOpen(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menu').hidden){menuOpen(false);$('acct').focus()}});
