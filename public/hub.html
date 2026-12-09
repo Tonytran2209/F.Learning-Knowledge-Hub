@@ -111,7 +111,7 @@ p{margin:0 0 12px}
 .tabs button.on{background:var(--ink);color:var(--bg)}
 .item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line)}
 .item:first-child{border-top:0}
-.item .dot{width:32px;height:32px;border-radius:8px;flex:none;display:grid;place-items:center;font-weight:600;font-size:12px;color:#1f2433}
+.item .dot,.relItem .dot{width:32px;height:32px;border-radius:8px;flex:none;display:grid;place-items:center;font-weight:600;font-size:12px;color:#1f2433}
 .item b{display:block;font-weight:500}
 .ring{--p:0;width:88px;height:88px;border-radius:50%;background:conic-gradient(var(--coralfill) calc(var(--p)*1%),var(--raised) 0);display:grid;place-items:center;flex:none}
 .ring span{width:68px;height:68px;border-radius:50%;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:600;font-size:16px;line-height:1;font-variant-numeric:tabular-nums}
@@ -227,9 +227,31 @@ html.embedded .composer{bottom:calc(var(--dock) + 8px)}
 .today .foot2{margin:20px 0 16px}
 .today .ring span{font-size:22px;font-weight:700}
 /* knowledge dots and avatars are round */
-.item .dot,.moreCard .ic{border-radius:50%}
+.item .dot,.relItem .dot,.moreCard .ic{border-radius:50%}
 /* numbers and labels use the body face; Rethink Sans stays on headings and the logo */
 .stat,.kv dd{font-family:Inter,system-ui,sans-serif}
+
+/* lesson page: one title, readable measure, room between blocks */
+.lessonTitle{font-size:clamp(28px,3.6vw,40px);margin:28px 0 0;max-width:24ch}
+.lesson{grid-template-columns:minmax(0,1fr) 280px;gap:40px;margin-top:32px;align-items:start}
+.lessonCard{padding:clamp(24px,3vw,40px)}
+.stepTitle{margin:12px 0 0}
+.qa{gap:28px;margin-top:24px;max-width:68ch}
+.qa div{border-left-width:3px;padding:2px 0 2px 20px;font-size:17px;line-height:1.7}
+.qa b{font-size:13px;margin-bottom:6px;letter-spacing:.01em}
+.lessonCard .note{margin-top:28px;max-width:68ch}
+.lessonCard > p{max-width:68ch;font-size:17px;line-height:1.7;margin-top:16px}
+.actions{margin-top:32px;gap:12px}
+.related{padding-top:4px}
+.related h3{font-size:16px;padding-bottom:16px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.relList{display:flex;flex-direction:column}
+.relItem{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:16px 8px;margin:0 -8px;border-radius:12px;transition:background-color .15s var(--ease)}
+.relItem + .relItem{border-top:1px solid var(--line)}
+.relItem:hover{background:var(--raised)}
+.relItem .dot{margin-top:2px}
+.relItem b{display:block;font-weight:500;font-size:15px;line-height:1.45}
+.relItem .small{display:block;margin-top:4px;font-size:13px}
+@media(max-width:820px){.lesson{grid-template-columns:minmax(0,1fr);gap:32px}.lessonTitle{margin-top:20px}.qa div{font-size:16px}}
 </style>
 </head>
 <body>
@@ -497,13 +519,13 @@ function Learn({me,ui,setUi,track,go,open,toggleSave}){
   <div className="row" style=${{justifyContent:'space-between'}}>
    <button className="btn ghost" onClick=${()=>go(back?'chat':'home')}>← ${back?'Quay lại cuộc trò chuyện':'Trang chủ'}</button>
    <span className="badge">${KIND[a.kind]}</span></div>
-  <h1 style=${{marginTop:16,fontSize:'clamp(28px,4vw,40px)'}}>${a.title}</h1>
+  <h1 className="lessonTitle">${a.title}</h1>
   ${multi&&html`<div><div className="bar" style=${{marginTop:16,maxWidth:420}}><i style=${{width:Math.round(a.ids.filter(i=>me.done[i]).length/a.ids.length*100)+'%'}}></i></div>
    <div className="stepper">${a.ids.map((i,n)=>html`<button key=${i} className=${(n===a.step?'on ':'')+(me.done[i]?'dn':'')} onClick=${()=>setStep(n)}><b>${n+1}. ${a.labels?a.labels[n].replace(/^(Tuần|Bước) \d+ · /,''):byId[i].t}</b><br/><span className="small">${me.done[i]?'Đã xong':byId[i].m+' phút'}</span></button>`)}</div></div>`}
-  <div className="lesson" style=${{marginTop:multi?0:18}}>
-   <div className="paper"><span className=${'tape '+(u.p==='ai'?'t1':u.p==='core'?'t2':'t3')}></span>
+  <div className="lesson">
+   <div className="paper lessonCard"><span className=${'tape '+(u.p==='ai'?'t1':u.p==='core'?'t2':'t3')}></span>
     <div className="row"><span className="cat">${u.p==='ai'?u.cat:`Từ: ${u.c}`}</span>${u.src==='sample'&&html`<span className="badge">Mẫu</span>`}${u.src==='skill'&&html`<span className="badge">Skill nội bộ</span>`}</div>
-    <h2 style=${{margin:'8px 0'}}>${u.t}</h2>
+    ${multi&&html`<h2 className="stepTitle">${u.t}</h2>`}
     ${u.p==='ai'?html`<div className="qa"><div><b>1 · Có gì mới?</b>${u.neu}</div><div><b>2 · Vì sao quan trọng với mình?</b>${u.why}</div><div><b>3 · Việc nào được lợi?</b>${u.tasks}</div><div><b>4 · Áp dụng thế nào?</b>${u.how}</div></div>
       ${u.src==='skill'&&html`<p className="note">Mô tả lấy từ phần tóm tắt của chính skill — chủ skill cần xác nhận trước khi đăng chính thức.</p>`}
       ${u.src==='sample'&&html`<p className="note">Bài mẫu cho pilot. L&D sẽ thay bằng các bài chọn lọc thật của tuần.</p>`}`
@@ -513,7 +535,7 @@ function Learn({me,ui,setUi,track,go,open,toggleSave}){
         <button className="btn" style=${{marginTop:12}} onClick=${()=>openCourse(mod.id)}>${me.done[id]?'Xem lại khóa học':'Mở khóa học'}</button>`
       :html`<div className="note"><b>Không gian bài học mẫu.</b> Khi nội dung khóa được tải lên, ô này sẽ mở đúng bài học bên trong khóa tương tác (theo Knowledge ID).</div>
         <button className="btn ghost" style=${{marginTop:12}} disabled title="Sẽ liên kết khi nội dung khóa được tải lên">Mở bài học đầy đủ ↗</button>`}`}
-    <div className="row" style=${{marginTop:20}}>
+    <div className="row actions">
      ${me.done[id]?html`<span className="badge" style=${{lineHeight:'36px',padding:'0 12px'}}>✓ Đã hoàn thành</span>`:isCourse?html`<span className="small">Hoàn thành khi xong ${mod.target}/${mod.total} hành động trong khóa (bạn đang ở ${mod.n}).</span>`:html`<button className="btn" onClick=${complete}>Đánh dấu hoàn thành · +${u.p==='ai'?XP.ai:XP.unit} XP</button>`}
      <button className="btn ghost" onClick=${()=>toggleSave(id)}>${ui.saved.includes(id)?html`<${Ico} n="bookmarkOn"/>Đã lưu`:html`<${Ico} n="bookmark"/>Lưu để học sau`}</button>
      ${multi&&!lastStep&&html`<button className="btn ghost" onClick=${()=>setStep(a.step+1)}>Phần tiếp →</button>`}
@@ -523,9 +545,9 @@ function Learn({me,ui,setUi,track,go,open,toggleSave}){
      <button className="btn soft" style=${{marginTop:8}} disabled=${note.trim().length<15} onClick=${()=>track({type:'apply',item:applyId,meta:{text:note.slice(0,1500)}},'Đã lưu kế hoạch')}>Lưu kế hoạch · +${XP.apply} XP</button>`}</div>`}
     ${finishedMulti&&html`<p className="note" style=${{borderColor:'var(--ok)'}}>Xong tất cả các phần — +${XP.path} XP cho ${a.kind==='pathway'?'cả lộ trình':'bài học tích hợp'}.</p>`}
    </div>
-   <aside>
+   <aside className="related">
     <h3>Học tiếp phần liên quan</h3>
-    ${related.length?related.map(r=>html`<div key=${r.id} className="item">${dotFor(r)}<button style=${{flex:1,textAlign:'left'}} onClick=${()=>open({kind:kindOf(r),title:r.t,ids:[r.id]},a.origin)}><b>${r.t}</b><span className="small">${r.m} phút</span></button></div>`):html`<p className="small">Chưa có nội dung liên quan.</p>`}
+    ${related.length?html`<div className="relList">${related.map(r=>html`<button key=${r.id} className="relItem" onClick=${()=>open({kind:kindOf(r),title:r.t,ids:[r.id]},a.origin)}>${dotFor(r)}<span><b>${r.t}</b><span className="small">${r.m} phút</span></span></button>`)}</div>`:html`<p className="small">Chưa có nội dung liên quan.</p>`}
     ${back&&html`<button className="btn soft" style=${{marginTop:16,width:'100%'}} onClick=${()=>go('chat')}>Hỏi Pip điều khác</button>`}
    </aside>
   </div></div></section>`;
