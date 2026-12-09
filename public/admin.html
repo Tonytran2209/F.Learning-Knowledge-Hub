@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quản trị L&amp;D · Knowledge Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rethink+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rethink+Sans:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* Same world as the report: dusk header, cream paper. A working desk for L&D — accounts, weekly AI posts, catalog, course modules, data. */
 :root{color-scheme:light dark;
@@ -14,44 +14,87 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{margin:0;line-height:1.1;font-family:'Rethink Sans',Inter,system-ui,sans-serif}
-h1{font-size:clamp(26px,4vw,36px);font-weight:800;letter-spacing:-.02em}
-h2{font-size:20px;font-weight:800;margin-bottom:10px}
+h1{font-size:clamp(26px,4vw,36px);font-weight:600;letter-spacing:-.02em}
+h2{font-size:20px;font-weight:600;margin-bottom:10px}
 p{margin:0 0 10px}
 .small{font-size:13px;color:var(--mute)}
 .top{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%,var(--sky3));color:#fff;padding:20px max(5vw,16px) 18px}
 .top .in{max-width:960px;margin:0 auto}
 .top .meta{opacity:.85;font-size:14px;font-weight:600;margin-bottom:6px}
 .seg{display:inline-flex;flex-wrap:wrap;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px;margin-top:14px}
-.seg button{border:0;background:none;color:#fff;font:700 14px Inter,sans-serif;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.seg button{border:0;background:none;color:#fff;font:600 14px Inter,sans-serif;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
 .seg button.on{background:var(--peach);color:#1f2a44}
 main{max-width:960px;margin:0 auto;padding:30px max(4vw,14px) 60px;display:grid;gap:26px}
 .paper{position:relative;background:var(--paper);border-radius:8px;padding:clamp(18px,3vw,28px);box-shadow:0 1px 0 var(--line),0 10px 24px rgba(31,42,68,.08)}
 .tape{position:absolute;top:-11px;left:50%;width:84px;height:22px;transform:translateX(-50%) rotate(-2deg);opacity:.85;border-radius:2px}
 .t1{background:#e9b7bd}.t2{background:#b9c7dc}.t3{background:#c3cdb5}.t4{background:#e5d3b8}
 table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:700}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}
 td.n,th.n{text-align:right;white-space:nowrap}
-.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
 .tag.off{color:var(--bad)}
-.btn{display:inline-flex;align-items:center;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:10px 20px;font:700 14px Inter,sans-serif;cursor:pointer;min-height:42px;text-decoration:none}
-.mini{border:1.5px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:5px 12px;font:700 13px Inter,sans-serif;cursor:pointer;min-height:34px;text-decoration:none;display:inline-flex;align-items:center}
+.btn{display:inline-flex;align-items:center;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:10px 20px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:42px;text-decoration:none}
+.mini{border:1.5px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:5px 12px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:34px;text-decoration:none;display:inline-flex;align-items:center}
 .mini.warn{color:var(--bad)}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
-label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
 label .small{font-weight:500}
 input,select,textarea{width:100%;font:500 15px Inter,sans-serif;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;min-height:42px}
 textarea{min-height:84px;resize:vertical;line-height:1.5}
 textarea.code{font:13px/1.45 ui-monospace,Menlo,monospace;min-height:520px;white-space:pre;tab-size:1}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
 @media(max-width:640px){.grid2{grid-template-columns:minmax(0,1fr)}table{font-size:13px}}
-.check{display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px;margin-top:14px}.check input{width:20px;min-height:20px}
+.check{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;margin-top:14px}.check input{width:20px;min-height:20px}
 .msg{font-weight:600;font-size:14px;margin-top:10px;min-height:1em}.msg.err{color:var(--bad)}
 .list .it{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
 .list .it:first-child{border-top:0}
 .empty{color:var(--mute);font-size:14px;margin:0}
 .edit td{background:var(--soft)}
+
+/* ---- polish pass: one type scale (600 max), radius by size, 4px grid, no hue gradients on cards ---- */
+:root{--r-ctl:10px;--r-card:12px;--ease:cubic-bezier(.22,1,.36,1)}
+:root{--bg:light-dark(#f4f0e8,#141824);--paper:light-dark(#fdfbf7,#1c2130);--soft:light-dark(#efe9df,#252b3c);--ink:light-dark(#1f2433,#eceef4);--ink2:light-dark(#4d5466,#b4b9c7);--mute:light-dark(#6b7183,#8d93a5);--line:light-dark(rgba(31,36,51,.1),rgba(236,238,244,.1))}
+body{line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:600}
+h1{font-size:clamp(28px,3.6vw,36px)}
+h2{font-size:20px;margin-bottom:12px}
+.small{font-size:14px}
+.paper{border-radius:var(--r-card);box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(31,36,51,.05)}
+.tape{top:-10px;width:80px;height:20px}
+.btn{border-radius:var(--r-ctl);padding:0 20px;min-height:44px;display:inline-flex;align-items:center;font-weight:600;font-size:15px}
+.mini{border-radius:8px;border:0;box-shadow:inset 0 0 0 1px var(--line);font-weight:500;font-size:14px;padding:0 12px;transition:background-color .15s var(--ease)}
+.mini:hover{background:var(--paper)}
+.tag{border-radius:6px;font-weight:500;border:0;padding:0 8px;line-height:22px}
+.seg{border-radius:12px;padding:4px;gap:2px;border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.seg button{border-radius:8px;font-weight:500;padding:0 16px;min-height:36px}
+.ctrl{gap:8px;margin:4px 0 20px}
+.ctrl input,.ctrl select{border-radius:8px;border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);font-weight:500;min-height:44px;padding:0 12px}
+:focus-visible,.ctrl button:focus-visible,.ctrl input:focus-visible,.ctrl select:focus-visible,.mini:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+th{font-weight:500}
+td.n,th.n{font-variant-numeric:tabular-nums}
+@media(max-width:600px){.top svg{display:none}.top .meta{font-size:13px}}
+
+.top{padding:24px max(4vw,16px) 20px}
+.seg{margin-top:16px;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none}
+main{gap:24px}
+label{font-weight:500;font-size:14px}
+input,select,textarea{border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:var(--r-ctl);min-height:44px}
+textarea.code{font-size:13px}
+.list .it{padding:12px 0}
+.list .it b{font-weight:500}
+.tag.off{background:light-dark(#fbeceb,#33232a)}
+@media(max-width:640px){
+ table,thead,tbody,tr,td{display:block}thead{display:none}
+ tr{padding:12px 0;border-bottom:1px solid var(--line)}td{border:0;padding:2px 0}td.n{text-align:left}
+ .edit td{padding:12px}
+ td[data-l]{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+ td[data-l]::before{content:attr(data-l) ': '}
+ td select{margin:8px 0}
+}
 </style>
 </head>
 <body>
@@ -88,8 +131,8 @@ function renderUsers(){
    <div class="acts" style="margin-top:12px"><button class="btn" data-u="save" data-id="${u.id}">Lưu</button><button class="mini" data-u="cancel">Hủy</button><button class="mini warn" data-u="del" data-id="${u.id}">Xóa tài khoản</button></div>
    <div class="msg err" id="uMsg" role="alert"></div></td></tr>`
   :`<tr><td>${esc(u.name)}${u.role==='lead'?' <span class="tag">Team Lead</span>':''}</td><td>${esc(u.email)}</td>
-   <td><select class="mini" data-team="${u.id}" aria-label="Team của ${esc(u.name)}">${opts(u.team)}</select></td><td class="n">${u.xp}</td>
-   <td class="n">${esc(u.last||'—')} <button class="mini" data-u="edit" data-id="${u.id}">Sửa</button></td></tr>`;
+   <td><select class="mini" data-team="${u.id}" aria-label="Team của ${esc(u.name)}">${opts(u.team)}</select></td><td class="n" data-l="XP">${u.xp}</td>
+   <td class="n" data-l="Học gần nhất">${esc(u.last||'—')} <button class="mini" data-u="edit" data-id="${u.id}">Sửa</button></td></tr>`;
  return paper(3,`<h2>${users.length} học viên đã đăng ký</h2><p class="small">${un?`<b>${un} chưa phân team</b> (chưa xuất hiện trong báo cáo team). `:''}Học viên chọn team khi đăng ký; L&amp;D đổi team, sửa nickname/email, gộp hoặc xóa tài khoản ở đây. Tài khoản quản trị được tạo qua biến ADMIN_ACCOUNTS trên Railway.</p>
   ${users.length?`<table><thead><tr><th>Nickname</th><th>Email</th><th>Team</th><th class="n">XP</th><th class="n">Học gần nhất</th></tr></thead><tbody>${users.map(row).join('')}</tbody></table>`:'<p class="empty">Chưa có học viên nào.</p>'}`);
 }

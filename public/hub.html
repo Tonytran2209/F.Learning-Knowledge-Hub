@@ -5,145 +5,182 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>F.Learning Knowledge Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rethink+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rethink+Sans:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: warm companion, witty but grown-up; a studio's own learning place, not an LMS
-   IDEA: a dusk sky over a desk of taped paper notes — knowledge you pin up and come back to
-   PICTURE: Pip, a soft peach mascot with a sprout, rising from the horizon of the hero; moods change by context
-   COLOUR and TYPE: dusk blue sky, cream paper, three pillar fields (pink AI, lavender Core, sage Deep); Inter/Rethink Sans
-   LAYOUT: hero chat first, AI band most prominent, my learning + race side by side, pillar colour fields */
+   WORLD: a dusk sky over a desk of taped paper notes. The sky lives in the hero only; everything below is quiet warm paper.
+   MOMENTS: Pip in the hero, the featured AI card. SIGNATURE: one washi tape strip on the lead card of each section.
+   TYPE: Rethink Sans 600 for headings, Inter 400/500/600 for the interface. Spacing on a 4px grid. */
 :root{color-scheme:light dark;
---bg:light-dark(#f3eee5,#171c2b);--paper:light-dark(#fbf8f2,#232a3e);--ink:light-dark(#1f2a44,#eef0f6);--mute:light-dark(#5d6680,#a9b0c4);
---line:light-dark(#e2dacb,#343c55);--sky1:#22314f;--sky2:#4b5f88;--sky3:#c9a493;--peach:#fde3d8;--coral:#f07a5a;
---ai:light-dark(#e98f9f,#b8606f);--core:light-dark(#9b8ec4,#6b5f99);--deep:light-dark(#6f9a88,#4c7262);--ok:#4f9a76}
+--bg:light-dark(#f4f0e8,#141824);--paper:light-dark(#fdfbf7,#1c2130);--raised:light-dark(#efe9df,#252b3c);
+--ink:light-dark(#1f2433,#eceef4);--ink2:light-dark(#4d5466,#b4b9c7);--mute:light-dark(#6b7183,#8d93a5);
+--line:light-dark(rgba(31,36,51,.1),rgba(236,238,244,.1));--sky1:#22314f;--sky2:#4b5f88;--sky3:#c9a493;--peach:#fde3d8;
+--coral:light-dark(#c9532f,#f08a6a);--coralfill:#f07a5a;
+--ai:light-dark(#d77a8b,#c57584);--core:light-dark(#8a7cbf,#9a8ccf);--deep:light-dark(#5f8c79,#77a893);--ok:light-dark(#2f7d58,#5fbf8f);
+--r-ctl:10px;--r-card:12px;--ease:cubic-bezier(.22,1,.36,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px}
-:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
-h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0;font-family:'Rethink Sans',Inter,system-ui,sans-serif}
-h1{font-size:clamp(34px,5vw,52px);font-weight:800;letter-spacing:-.02em}
-h2{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.01em}
-h3{font-size:19px;font-weight:700}
-.wrap{max-width:1240px;margin:0 auto}
-.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
-.small{font-size:13px;color:var(--mute)}
+:focus-visible{outline:2px solid var(--coralfill);outline-offset:2px}
+h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0;font-family:'Rethink Sans',Inter,system-ui,sans-serif;font-weight:600}
+h1{font-size:clamp(32px,4.4vw,48px);letter-spacing:-.02em}
+h2{font-size:clamp(22px,2.4vw,28px);letter-spacing:-.01em}
+h3{font-size:18px}
+.wrap > h1{margin-bottom:8px}
+p{margin:0 0 12px}
+.wrap{max-width:1200px;margin:0 auto}
+.band{padding:clamp(32px,4vw,64px) max(4vw,16px)}
+.small{font-size:14px;line-height:1.5;color:var(--mute)}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.btn{background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 20px;font-weight:700}
-.btn.soft{background:var(--peach);color:#1f2a44}
-.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-.chip{border-radius:999px;padding:8px 16px;border:1.5px solid var(--line);background:var(--paper);font-size:15px;text-align:left}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:var(--r-ctl);padding:0 20px;min-height:44px;font-weight:600;font-size:15px;transition:background-color .15s var(--ease),transform .15s var(--ease)}
+.btn:active{transform:scale(.98)}
+.btn.soft{background:var(--peach);color:#1f2433}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.ghost:hover{background:var(--raised)}
+.chip{border-radius:var(--r-ctl);padding:8px 16px;box-shadow:inset 0 0 0 1px var(--line);background:var(--paper);font-size:15px;text-align:left}
+.chip[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--coralfill)}
+.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
 /* nav */
-.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:8px max(5vw,16px);background:var(--sky1);color:#fff}
-.nav .logo{font-weight:800;font-size:20px;margin-right:auto;display:flex;align-items:center;gap:8px}
-.nav a{color:#fff;text-decoration:none;padding:10px 12px;border-radius:999px;font-weight:600;font-size:15px}
-.nav a.on{background:rgba(255,255,255,.16)}
-@media(max-width:560px){.nav .lt{display:none}.nav a{padding:10px 8px;font-size:14px}}
-.pill{display:inline-flex;align-items:center;gap:6px;background:var(--peach);color:#1f2a44;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
+.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:4px;padding:8px max(4vw,16px);min-height:56px;background:var(--sky1);color:#fff}
+.nav .logo{font-family:'Rethink Sans',Inter,sans-serif;font-weight:600;font-size:18px;margin-right:auto;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.nav .links{display:flex;gap:4px;order:2}.nav .pill{order:3}
+.nav a{color:rgba(255,255,255,.8);text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:500;font-size:15px;white-space:nowrap;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.nav a:hover{color:#fff;background:rgba(255,255,255,.08)}
+.nav a.on{color:#fff;background:rgba(255,255,255,.14)}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:0 12px;min-height:36px;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;margin-left:8px}
+@media(max-width:640px){
+ .nav{flex-wrap:wrap;padding:8px 16px 0;gap:0}
+ .nav .links{order:3;width:100%;overflow-x:auto;scrollbar-width:none;margin:4px -16px 0;padding:0 12px 8px}
+ .nav .links::-webkit-scrollbar{display:none}
+ .nav a{font-size:14px;padding:8px 12px}
+}
 /* hero */
-.hero{position:relative;background:linear-gradient(180deg,var(--sky1),var(--sky2) 55%,var(--sky3));color:#fff;overflow:hidden;padding:clamp(40px,7vw,88px) 16px 0;text-align:center}
-.cloud{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,205,.9),rgba(255,214,190,0) );filter:blur(2px)}
-.ask{display:flex;align-items:center;gap:8px;max-width:620px;margin:22px auto 14px;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 6px 6px 18px;backdrop-filter:blur(6px)}
+.hero{position:relative;background:linear-gradient(180deg,var(--sky1),var(--sky2) 55%,var(--sky3));color:#fff;overflow:hidden;padding:clamp(48px,7vw,96px) 16px 0;text-align:center}
+.hero h1{max-width:720px;margin:0 auto}
+.cloud{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,205,.7),rgba(255,214,190,0));pointer-events:none}
+.ask{display:flex;align-items:center;gap:8px;max-width:640px;margin:24px auto 16px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);border-radius:16px;padding:6px 6px 6px 16px}
 .ask input{flex:1;background:none;border:0;outline:0;color:#fff;font-size:16px;min-height:44px}
-.ask input::placeholder{color:rgba(255,255,255,.75)}
-.go{width:44px;height:44px;border-radius:50%;background:var(--peach);color:#1f2a44;font-weight:800;display:grid;place-items:center}
+.ask input::placeholder{color:rgba(255,255,255,.7)}
+.go{width:44px;height:44px;border-radius:var(--r-ctl);background:var(--peach);color:#1f2433;display:grid;place-items:center;flex:none}
+.go .ico{width:18px;height:18px;vertical-align:0}
 .starters{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:760px;margin:0 auto}
-.starters button{border-radius:999px;padding:8px 16px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);font-size:15px}
-.pipstage{position:relative;height:clamp(230px,26vw,300px);margin-top:20px;overflow:hidden}
-.pipstage svg{position:absolute;left:50%;top:clamp(24px,2vw,12px);transform:translateX(-50%);width:clamp(300px,40vw,460px);pointer-events:none}
-.bubble{position:absolute;left:calc(50% + clamp(120px,15vw,200px));bottom:58%;background:var(--paper);color:var(--ink);padding:10px 14px;border-radius:16px 16px 16px 4px;font-size:15px;max-width:230px;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.15)}
-@media(max-width:700px){.bubble{left:50%;transform:translateX(-50%);bottom:auto;top:0;border-radius:16px;z-index:1}}
+.starters button{border-radius:var(--r-ctl);padding:8px 16px;background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);font-size:15px;transition:background-color .15s var(--ease)}
+.starters button:hover{background:rgba(255,255,255,.18)}
+.pipstage{position:relative;height:clamp(232px,26vw,300px);margin-top:24px;overflow:hidden}
+.pipstage svg{position:absolute;left:50%;top:24px;transform:translateX(-50%);width:clamp(300px,40vw,460px);pointer-events:none}
+.bubble{position:absolute;left:calc(50% + clamp(120px,15vw,200px));bottom:58%;background:var(--paper);color:var(--ink);padding:12px 16px;border-radius:12px 12px 12px 4px;font-size:15px;line-height:1.5;max-width:240px;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+@media(max-width:700px){
+ .hero{padding-top:40px}
+ .starters{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px;scroll-snap-type:x proximity}
+ .starters::-webkit-scrollbar{display:none}
+ .starters button{flex:none;max-width:240px;text-align:left;scroll-snap-align:start}
+ .pipstage{height:auto;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:20px}
+ .bubble{position:relative;left:auto;bottom:auto;max-width:320px;border-radius:12px;margin:0 8px}
+ .bubble:after{content:'';position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:var(--paper);transform:translateX(-50%) rotate(45deg)}
+ .pipstage svg{position:static;transform:none;width:220px;margin-bottom:-56px}
+}
 /* paper cards */
-.paper{position:relative;background:var(--paper);border-radius:6px;padding:22px;box-shadow:0 1px 0 var(--line),0 10px 24px rgba(31,42,68,.08)}
-.tape{position:absolute;top:-11px;left:50%;width:84px;height:22px;transform:translateX(-50%) rotate(-2deg);opacity:.85;border-radius:2px}
+.paper{position:relative;background:var(--paper);border-radius:var(--r-card);padding:24px;box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(31,36,51,.05)}
+@media(max-width:560px){.paper{padding:20px}}
+.tape{position:absolute;top:-10px;left:50%;width:80px;height:20px;transform:translateX(-50%) rotate(-2deg);opacity:.85;border-radius:2px}
 .t1{background:#e9b7bd}.t2{background:#b9c7dc}.t3{background:#c3cdb5}.t4{background:#e5d3b8}
-.cat{font-size:13px;font-weight:700;color:var(--mute)}
-.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--mute);border:1px solid var(--line)}
-.aigrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:26px;margin-top:26px}
-.aiside{display:grid;gap:22px}
+.cat{font-size:13px;font-weight:500;color:var(--mute)}
+.badge{display:inline-block;font-size:12px;font-weight:500;line-height:20px;padding:0 8px;border-radius:6px;background:var(--raised);color:var(--ink2)}
+.sechead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.sechead p{margin:4px 0 0}
+.mod{display:flex;gap:16px 24px;align-items:center;flex-wrap:wrap;margin-bottom:32px}
+.mod > div{flex:1 1 280px}.mod h2{margin:4px 0}
+.aigrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px}
+.aiside{display:grid;gap:12px;align-content:start}
 .aicard{text-align:left;width:100%;display:block}
-.aicard:hover .paper{transform:translateY(-2px)}
-.paper{transition:transform .2s}
-.feat{background:linear-gradient(160deg,var(--ai),#f3b6a5);color:#1f2a44;min-height:100%}
-.feat .cat{color:#3b2d3a}
-.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:26px}
+.aicard .paper{transition:box-shadow .15s var(--ease)}
+.aicard:hover .paper{box-shadow:0 0 0 1px var(--mute),0 8px 24px rgba(31,36,51,.08)}
+.aiside .paper{padding:16px 20px;box-shadow:0 0 0 1px var(--line)}
+.aiside h3{font-size:16px;margin:4px 0}
+.feat{background:light-dark(#f6dadf,#3a2630);min-height:100%}
+.feat h2{margin:12px 0}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px}
 @media(max-width:860px){.aigrid,.two{grid-template-columns:minmax(0,1fr)}}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
-.tabs button{border-radius:999px;padding:6px 14px;font-weight:600;font-size:15px;color:var(--mute)}
+.tabs{display:flex;gap:4px;margin:16px 0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border-radius:8px;padding:0 12px;min-height:36px;font-weight:500;font-size:15px;color:var(--ink2);transition:background-color .15s var(--ease)}
+.tabs button:hover{background:var(--raised)}
 .tabs button.on{background:var(--ink);color:var(--bg)}
 .item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line)}
 .item:first-child{border-top:0}
-.item .dot{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff}
-.item b{display:block;font-weight:600}
-.ring{--p:0;width:86px;height:86px;border-radius:50%;background:conic-gradient(var(--coral) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
-.ring span{width:66px;height:66px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:15px;text-align:center;line-height:1.1}
-.stat{font-size:28px;font-weight:800;line-height:1}
-.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.field{padding:clamp(28px,4vw,48px) max(3vw,16px);color:#fff;text-align:left}
-.field h3{font-size:24px;margin-bottom:6px}.field p{margin:0 0 12px;opacity:.92}
-.field ul{list-style:none;padding:0;margin:0 0 16px;font-size:15px;opacity:.9}.field li{padding:2px 0}
+.item .dot{width:32px;height:32px;border-radius:8px;flex:none;display:grid;place-items:center;font-weight:600;font-size:12px;color:#fff}
+.item b{display:block;font-weight:500}
+.ring{--p:0;width:88px;height:88px;border-radius:50%;background:conic-gradient(var(--coralfill) calc(var(--p)*1%),var(--raised) 0);display:grid;place-items:center;flex:none}
+.ring span{width:68px;height:68px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-weight:600;font-size:15px;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat{display:flex;align-items:center;gap:8px;font-family:'Rethink Sans',Inter,sans-serif;font-size:28px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.stat .ico{width:22px;height:22px;color:var(--coral)}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;max-width:calc(1200px + 8vw);margin:0 auto;padding:0 max(4vw,16px) clamp(32px,4vw,64px)}
+.field{background:var(--paper);border-radius:var(--r-card);padding:24px;box-shadow:0 0 0 1px var(--line);border-top:4px solid var(--c)}
+.field h3{font-size:20px;margin-bottom:8px}.field p{color:var(--ink2);margin:0 0 12px}
+.field ul{list-style:none;padding:0;margin:0 0 16px;font-size:15px;color:var(--ink2)}.field li{padding:4px 0}
 @media(max-width:760px){.fields{grid-template-columns:minmax(0,1fr)}}
 /* chat */
-.chatwrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:26px;align-items:start}
+.chatwrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
 .chatside{position:sticky;top:80px;text-align:center}
-@media(max-width:820px){.chatwrap{grid-template-columns:minmax(0,1fr)}.chatside{position:static}.chatside svg{width:160px}}
-.msgs{display:flex;flex-direction:column;gap:14px;min-height:300px}
-.msg{max-width:82%;padding:12px 16px;border-radius:18px}
+@media(max-width:820px){.chatwrap{grid-template-columns:minmax(0,1fr)}.chatside{position:static}.chatside svg{width:120px}}
+.msgs{display:flex;flex-direction:column;gap:12px;min-height:300px}
+.msg{max-width:min(82%,640px);padding:12px 16px;border-radius:16px}
+@media(max-width:560px){.msg{max-width:92%}}
 .me{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px}
-.pip{align-self:flex-start;background:var(--paper);border:1px solid var(--line);border-bottom-left-radius:4px}
-.rec{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}
-.rec.main{border-color:var(--coral)}
-.steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;font-size:14px}
-.steps span{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
-.composer{position:sticky;bottom:12px;display:flex;gap:8px;margin-top:18px;background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:6px 6px 6px 18px}
+.pip{align-self:flex-start;background:var(--paper);box-shadow:0 0 0 1px var(--line);border-bottom-left-radius:4px}
+.rec{background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:16px;margin-top:12px}
+.rec.main{box-shadow:inset 0 0 0 2px var(--coralfill)}
+.steps{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;font-size:14px}
+.steps span{background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);border-radius:6px;padding:2px 8px}
+.composer{position:sticky;bottom:12px;display:flex;gap:8px;margin-top:20px;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(31,36,51,.08);border-radius:16px;padding:6px 6px 6px 16px}
 .composer input{flex:1;border:0;background:none;outline:0;font-size:16px;min-height:44px}
 .composer .go{background:var(--ink);color:var(--bg)}
-.typing span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--mute);animation:b 1s infinite}
+.typing span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--mute);animation:b 1s infinite}
 .typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
-@keyframes b{50%{transform:translateY(-4px);opacity:.5}}
+@keyframes b{50%{opacity:.3}}
 /* learn */
-.stepper{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:16px 0}
-.stepper button{flex:none;text-align:left;border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 12px;font-size:14px;max-width:220px}
-.stepper button.on{border-color:var(--coral)}
-.stepper button.dn{background:light-dark(#e5f1ea,#203a30)}
-.lesson{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:26px}
+.stepper{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin:16px 0}
+.stepper button{flex:none;text-align:left;box-shadow:inset 0 0 0 1px var(--line);background:var(--paper);border-radius:var(--r-ctl);padding:8px 12px;font-size:14px;max-width:220px}
+.stepper button.on{box-shadow:inset 0 0 0 2px var(--coralfill)}
+.stepper button.dn{background:light-dark(#e6f0ea,#1d3328)}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:24px}
 @media(max-width:820px){.lesson{grid-template-columns:minmax(0,1fr)}}
-.qa{display:grid;gap:14px;margin-top:16px}
-.qa div{border-left:4px solid var(--ai);padding:4px 0 4px 14px}
-.qa b{display:block;font-size:14px;color:var(--mute)}
-textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:16px}
-.note{font-size:13px;color:var(--mute);background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin-top:12px}
+.qa{display:grid;gap:16px;margin-top:16px}
+.qa div{border-left:3px solid var(--ai);padding:2px 0 2px 16px}
+.qa b{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-bottom:2px}
+textarea{width:100%;min-height:96px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:var(--r-ctl);padding:12px;background:var(--bg);font-size:16px}
+.note{font-size:14px;color:var(--ink2);background:var(--raised);border-radius:var(--r-ctl);padding:12px 16px;margin-top:12px}
 /* library */
-.search{width:100%;max-width:520px;border:1.5px solid var(--line);border-radius:999px;padding:12px 18px;background:var(--paper);font-size:16px}
-details{border-top:1px solid var(--line);padding:10px 0}
-summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
+.search{width:100%;max-width:520px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:0 16px;min-height:48px;background:var(--paper);font-size:16px;margin-top:16px}
+details{border-top:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 /* race */
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 @media(max-width:860px){.grid3{grid-template-columns:minmax(0,1fr)}}
-.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center;font-size:12px}
-.week i{display:grid;place-items:center;height:34px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-style:normal;font-weight:700;margin-top:4px}
-.week i.d{background:var(--coral);color:#fff;border-color:var(--coral)}
-.week i.p{background:light-dark(#e3e8f3,#2c3550)}
-.week i.t{border:2px solid var(--coral)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:16px 0 12px;text-align:center;font-size:12px;color:var(--mute)}
+.week i{display:grid;place-items:center;height:32px;border-radius:8px;background:var(--raised);font-style:normal;font-weight:500;margin-top:4px;color:var(--ink);font-variant-numeric:tabular-nums}
+.week i.d{background:var(--coralfill);color:#fff}
+.week i.p{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--mute)}
+.week i.t{box-shadow:inset 0 0 0 2px var(--coralfill)}
 .lb{display:grid;gap:4px}
-.lb div{display:grid;grid-template-columns:34px 38px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border-radius:12px}
-.lb .you{background:var(--peach);color:#1f2a44}
-.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:14px}
-.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--coral);border-radius:99px}
-.ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.ms div{border:1.5px solid var(--line);border-radius:14px;padding:12px;text-align:center;font-size:14px;opacity:.5}
-.ms div.on{opacity:1;border-color:var(--coral);background:var(--paper)}
+.lb div{display:grid;grid-template-columns:28px 32px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 12px;border-radius:var(--r-ctl);font-variant-numeric:tabular-nums}
+.lb .you{background:var(--peach);color:#1f2433}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:600;color:#fff;font-size:14px}
+.bar{height:6px;border-radius:3px;background:var(--raised);overflow:hidden}.bar i{display:block;height:100%;background:var(--coralfill);border-radius:3px}
+.ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.ms div{box-shadow:inset 0 0 0 1px var(--line);border-radius:var(--r-ctl);padding:12px;font-size:14px;color:var(--mute)}
+.ms div b{font-weight:500}
+.ms div.on{color:var(--ink);box-shadow:inset 0 0 0 1px var(--coralfill);background:var(--paper)}
 /* overlays */
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;z-index:40;animation:up .3s}
-@keyframes up{from{transform:translate(-50%,20px);opacity:0}}
-.modal{position:fixed;inset:0;background:rgba(20,26,44,.55);display:grid;place-items:center;z-index:50;padding:16px}
-.modal .paper{max-width:420px;text-align:center;padding:28px}
-.foot{padding:22px max(5vw,16px);font-size:13px;color:var(--mute);text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:var(--r-ctl);font-weight:500;font-size:15px;z-index:40;animation:up .3s var(--ease);font-variant-numeric:tabular-nums}
+@keyframes up{from{transform:translate(-50%,8px);opacity:0}}
+.modal{position:fixed;inset:0;background:rgba(20,24,36,.55);display:grid;place-items:center;z-index:50;padding:16px}
+.modal .paper{max-width:420px;text-align:center;padding:32px 24px}
+.foot{padding:24px max(4vw,16px) 32px;font-size:13px;color:var(--mute);text-align:center;margin:0}
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
-@keyframes bob{50%{transform:translate(-50%,-6px)}}
-.pipstage svg{animation:bob 4s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -179,7 +216,7 @@ const opt=(kind,title,ids,why,extra={})=>({kind,title,ids,why,...extra});
 const mins=ids=>ids.reduce((a,i)=>a+byId[i].m,0);
 function quickPick(done){const m=MODS.find(x=>!x.done&&byId[x.unit]);if(m)return m.unit;const ai=AI.find(a=>a.src!=='gap'&&!done[a.id]);if(ai)return ai.id;return(UNITS.find(u=>!done[u.id])||ALL[0]).id}
 const kindOf=u=>u.p==='ai'?'ai':'single';
-const STARTERS=['Giúp tôi làm việc thông minh hơn với AI.','Tôi đang gặp khó khăn trong công việc.','Tôi muốn phát triển một kỹ năng mới.','Tôi không biết hôm nay nên học gì.'];
+const STARTERS=['Giúp tôi làm việc thông minh hơn với AI','Tôi đang gặp khó khăn trong công việc','Tôi muốn phát triển một kỹ năng mới','Tôi không biết hôm nay nên học gì'];
 const XSELL=['x-silent','x-sig','x-time','x-dem'],XSELL_L=['Hiểu sự im lặng của khách','Nhận ra tín hiệu liên quan','Chọn đúng thời điểm','Xác định cơ hội tiếp theo'];
 
 // recommendations name specific items; drop any that L&D has hidden so nothing points at missing content
@@ -197,7 +234,7 @@ function recommendRaw(text,done){
  if(/im lang|khong tra loi|ghost|mat lien lac|khong phan hoi/.test(q))
   return{mood:'think',say:'Khách im lặng sau dự án là nỗi lo rất phổ biến của account. Có đúng một bài nói về chuyện này:',recs:[opt('single','Vì sao khách hàng im lặng',['x-silent'],'Đúng câu hỏi của bạn — từ khóa Bán chéo.'),opt('integrated','Đi xa hơn: im lặng → tín hiệu → thời điểm → dự án tiếp theo',XSELL,'Nếu bạn muốn biến nó thành cơ hội tiếp theo.',{labels:XSELL_L})]};
  if(/team lead|truong nhom|len lead|lam lead|quan ly moi|moi lam quan ly|quan ly team|dan dat team/.test(q))
-  return{mood:'cheer',say:'Chúc mừng vai trò mới! Đây là mục tiêu lớn hơn, nên mình gợi ý một lộ trình bạn theo trong vài tuần:',
+  return{mood:'cheer',say:'Chúc mừng vai trò mới. Đây là mục tiêu lớn hơn, nên mình gợi ý một lộ trình bạn theo trong vài tuần:',
    recs:[opt('pathway','Lộ trình khởi đầu cho Team Lead',['comm-teams','lead-ps','lead-okr','okr-own'],'4 bước, mỗi tuần khoảng một bước. Tiến độ được lưu lại.',{labels:['Tuần 1 · Giao tiếp rõ ràng với team','Tuần 2 · Giải quyết vấn đề có cấu trúc','Tuần 3 · Vận hành team bằng OKR','Tuần 4 · Viết kế hoạch OKR của bạn'],practice:'Viết một Objective cho team trong quý này và hai Key Result bạn đo được.'}),
     opt('single','Bắt đầu nhỏ: Giải quyết vấn đề',['lead-ps'],'Một bài thôi, nếu lộ trình lúc này hơi nhiều.')]};
  if(/email/.test(q)&&/\bai\b|prompt|viet|tot hon|nhanh|khach/.test(q))
@@ -248,6 +285,12 @@ function Pip({mood='happy',size}){
 const dotFor=u=>html`<span className="dot" style=${{background:PILLARS[u.p].col}}>${DOT[u.p]}</span>`;
 const KIND={single:'Kiến thức đơn lẻ',integrated:'Học tích hợp',pathway:'Lộ trình học',ai:'Cập nhật AI'};
 const ROUTES=['home','chat','learn','library','race'];
+const I={
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+ bookmark:'<path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+ bookmarkOn:'<path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="currentColor"/>'};
+const Ico=({n})=>html`<svg className="ico" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML=${{__html:I[n]}}></svg>`;
 const openCourse=id=>parent.postMessage({tab:'course',module:id},location.origin);
 
 function App(){
@@ -259,9 +302,9 @@ function App(){
  // compare old/new learner snapshot → XP toast, goal + badge celebrations
  const applyMe=(n,label)=>{const o=meRef.current;MODS=n.modules;setMe(n);if(!o)return;const ev=[];
   if(n.xp>o.xp)flash(`+${n.xp-o.xp} XP · ${label||'Tốt lắm'}`);
-  if(o.todayMin<n.user.goal&&n.todayMin>=n.user.goal)ev.push({title:'Đạt mục tiêu hôm nay!',line:`${n.user.goal} phút học thật sự hôm nay. Chuỗi học của bạn là ${n.streak} ngày.`});
+  if(o.todayMin<n.user.goal&&n.todayMin>=n.user.goal)ev.push({title:'Đạt mục tiêu hôm nay',line:`${n.user.goal} phút học thật sự hôm nay. Chuỗi học của bạn là ${n.streak} ngày.`});
   n.badges.filter(b=>!o.badges.includes(b)).forEach(b=>{const x=BADGES.find(y=>y[0]===b);if(x)ev.push({title:x[1],line:x[2]})});
-  n.modules.filter(m=>m.done&&!o.modules.some(x=>x.id===m.id&&x.done)).forEach(m=>ev.push({title:`Hoàn thành ${m.title.split(' · ').pop()}!`,line:`Xong ≥70% hành động của module. +${XP.module} XP.`}));
+  n.modules.filter(m=>m.done&&!o.modules.some(x=>x.id===m.id&&x.done)).forEach(m=>ev.push({title:`Hoàn thành ${m.title.split(' · ').pop()}`,line:`Xong ≥70% hành động của module. +${XP.module} XP.`}));
   if(ev.length)setCel(q=>[...q,...ev])};
  const refresh=()=>API.get('/api/me').then(n=>applyMe(n)).catch(e=>setErr(e.message));
  useEffect(()=>{Promise.all([API.get('/api/me'),API.get('/api/state/hub'),API.get('/api/content')]).then(([m,s,c])=>{setContent(c);MODS=m.modules;setMe(m);setUi({...EMPTY_UI,...(s||{})});loaded.current=true}).catch(e=>setErr(e.message));
@@ -285,9 +328,9 @@ function App(){
  const mood=cel.length?'cheer':typing?'think':(ui.chat.length&&ui.chat[ui.chat.length-1].mood)||'happy';
  return html`
   <nav className="nav">
-   <span className="logo"><${Pip} size="34" mood="happy"/> <span className="lt">Knowledge Hub</span></span>
-   ${[['home','Trang chủ'],['library','Thư viện'],['race','Đường đua học tập']].map(([r,l])=>html`<a key=${r} href=${'#'+r} className=${route===r?'on':''}>${l}</a>`)}
-   <button className="pill" onClick=${()=>go('race')} aria-label=${'Chuỗi '+me.streak+' ngày'}>☀ ${me.streak}</button>
+   <span className="logo"><${Pip} size="32" mood="happy"/> <span className="lt">Knowledge Hub</span></span>
+   <button className="pill" onClick=${()=>go('race')} aria-label=${'Chuỗi '+me.streak+' ngày'}><${Ico} n="sun"/>${me.streak}</button>
+   <span className="links">${[['home','Trang chủ'],['library','Thư viện'],['race','Đường đua học tập']].map(([r,l])=>html`<a key=${r} href=${'#'+r} className=${route===r?'on':''} aria-current=${route===r?'page':null}>${l}</a>`)}</span>
   </nav>
   ${route==='home'&&html`<${Home} ...${P}/>`}
   ${route==='chat'&&html`<${Chat} ...${P} mood=${mood}/>`}
@@ -296,7 +339,7 @@ function App(){
   ${route==='race'&&html`<${Race} ...${P}/>`}
   <p className="foot">Bản pilot · nội dung có nhãn "Mẫu" là nội dung minh họa. Module đang mở: Khóa Giao tiếp · Module 1. Tiến độ được lưu theo tài khoản của bạn.</p>
   ${toast&&html`<div className="toast" role="status">${toast}</div>`}
-  ${cel[0]&&html`<div className="modal" onClick=${()=>setCel(q=>q.slice(1))}><div className="paper" onClick=${e=>e.stopPropagation()}><span className="tape t1"></span><${Pip} size="160" mood="cheer"/><h2 style=${{margin:'8px 0'}}>${cel[0].title}</h2><p>${cel[0].line}</p><button className="btn" onClick=${()=>setCel(q=>q.slice(1))}>Học tiếp</button></div></div>`}`;
+  ${cel[0]&&html`<div className="modal" onClick=${()=>setCel(q=>q.slice(1))}><div className="paper" onClick=${e=>e.stopPropagation()}><span className="tape t1"></span><${Pip} size="140" mood="cheer"/><h2 style=${{margin:'16px 0 8px'}}>${cel[0].title}</h2><p>${cel[0].line}</p><button className="btn" onClick=${()=>setCel(q=>q.slice(1))}>Học tiếp</button></div></div>`}`;
 }
 
 function Home({me,ui,go,send,open,rank,rankList,toggleSave}){
@@ -314,49 +357,49 @@ function Home({me,ui,go,send,open,rank,rankList,toggleSave}){
   <h1>Hôm nay bạn muốn<br/>giỏi hơn ở điều gì?</h1>
   <form className="ask" onSubmit=${e=>{e.preventDefault();send(q);setQ('')}}>
    <input id="ask" value=${q} onInput=${e=>setQ(e.target.value)} placeholder="Mô tả một câu hỏi, một khó khăn hay một kỹ năng…" aria-label="Hỏi Pip"/>
-   <button className="go" aria-label="Gửi">→</button>
+   <button className="go" aria-label="Gửi"><${Ico} n="arrow"/></button>
   </form>
   <div className="starters">${STARTERS.map(t=>html`<button key=${t} onClick=${()=>send(t)}>${t}</button>`)}</div>
   <div className="pipstage"><div className="bubble">${greet}</div><${Pip} mood=${goalDone?'cheer':'happy'}/></div>
  </header>
 
  <section className="band"><div className="wrap">
-  ${me.modules.filter(m=>!m.done||me.modules.length<3).map(m=>html`<div key=${m.id} className="paper" style=${{display:'flex',gap:18,alignItems:'center',flexWrap:'wrap',marginBottom:30}}><span className="tape t3"></span>
-   <div style=${{flex:'1 1 280px'}}><span className="cat">Khóa đang mở</span><h2 style=${{margin:'6px 0'}}>${m.title}</h2>
+  ${me.modules.filter(m=>!m.done||me.modules.length<3).map(m=>html`<div key=${m.id} className="paper mod"><span className="tape t3"></span>
+   <div><span className="cat">Khóa đang mở</span><h2>${m.title}</h2>
     <p className="small" style=${{margin:0}}>${m.done?'Bạn đã hoàn thành module này ✓':`${m.n}/${m.total} hành động · hoàn thành khi đạt ${m.target}`}</p></div>
    <button className="btn" onClick=${()=>openCourse(m.id)}>${m.done?'Xem lại':m.n?'Học tiếp':'Bắt đầu học'}</button></div>`)}
-  <div className="row" style=${{justifyContent:'space-between'}}><div><h2>Làm việc với AI</h2><p className="small" style=${{margin:'6px 0 0'}}>Có gì mới, vì sao quan trọng với mình, và dùng thế nào trong tuần này.</p></div>
+  <div className="sechead"><div><h2>Làm việc với AI</h2><p className="small">Có gì mới, vì sao quan trọng với mình, và dùng thế nào trong tuần này</p></div>
   <button className="btn ghost" onClick=${()=>go('library')}>Tất cả cập nhật AI</button></div>
   ${feat?html`<div className="aigrid">
    <button className="aicard" onClick=${()=>openAI(feat)}><div className="paper feat"><span className="tape t4"></span>
     <div className="row"><span className="cat">${feat.cat}</span>${srcBadge(feat)}${me.done[feat.id]&&html`<span className="badge">Đã xong</span>`}</div>
-    <h2 style=${{margin:'10px 0'}}>${feat.t}</h2><p><b>Có gì mới:</b> ${feat.neu}</p><p><b>Vì sao quan trọng với mình:</b> ${feat.why}</p>
-    <span className="btn" style=${{display:'inline-block',marginTop:6}}>Đọc trong ${feat.m} phút · +${XP.ai} XP</span></div></button>
-   <div className="aiside">${side.map((a,i)=>html`<button key=${a.id} className="aicard" onClick=${()=>openAI(a)}><div className="paper"><span className=${'tape t'+(i+1)}></span>
+    <h2 style=${{margin:'8px 0'}}>${feat.t}</h2><p><b>Có gì mới:</b> ${feat.neu}</p><p><b>Vì sao quan trọng với mình:</b> ${feat.why}</p>
+    <span className="btn" style=${{display:'inline-block',marginTop:8}}>Đọc trong ${feat.m} phút · +${XP.ai} XP</span></div></button>
+   <div className="aiside">${side.map((a,i)=>html`<button key=${a.id} className="aicard" onClick=${()=>openAI(a)}><div className="paper">
     <div className="row"><span className="cat">${a.cat}</span>${srcBadge(a)}${me.done[a.id]&&html`<span className="badge">Đã xong</span>`}</div>
-    <h3 style=${{margin:'6px 0'}}>${a.t}</h3><p className="small" style=${{margin:0}}>Giúp cho: ${a.tasks}</p></div></button>`)}</div>
+    <h3 style=${{margin:'8px 0'}}>${a.t}</h3><p className="small" style=${{margin:0}}>Giúp cho: ${a.tasks}</p></div></button>`)}</div>
   </div>`:html`<p className="small">L&D chưa đăng bài nào.</p>`}
  </div></section>
 
  <section className="band" style=${{paddingTop:0}}><div className="wrap two">
   <div className="paper"><span className="tape t2"></span><h2>Việc học của tôi</h2>
    <div className="tabs" role="tablist">${[['cont','Học tiếp'],['today','Gợi ý hôm nay'],['saved','Đã lưu'],['recent','Gần đây']].map(([k,l])=>html`<button key=${k} role="tab" aria-selected=${tab===k} className=${tab===k?'on':''} onClick=${()=>setTab(k)}>${l}</button>`)}</div>
-   ${lists[tab].length?lists[tab].map(id=>{const u=byId[id];return html`<div key=${id} className="item">${dotFor(u)}<button style=${{flex:1,textAlign:'left'}} onClick=${()=>open({kind:kindOf(u),title:u.t,ids:[id]},'home')}><b>${u.t}</b><span className="small">${u.c} · ${u.m} phút${me.done[id]?' · đã xong':''}</span></button><button aria-label="Lưu" onClick=${()=>toggleSave(id)} title="Lưu">${ui.saved.includes(id)?'★':'☆'}</button></div>`}):html`<p className="small">Chưa có gì ở đây. Hỏi Pip ở trên, hoặc mở thư viện.</p>`}
+   ${lists[tab].length?lists[tab].map(id=>{const u=byId[id];return html`<div key=${id} className="item">${dotFor(u)}<button style=${{flex:1,textAlign:'left'}} onClick=${()=>open({kind:kindOf(u),title:u.t,ids:[id]},'home')}><b>${u.t}</b><span className="small">${u.c} · ${u.m} phút${me.done[id]?' · đã xong':''}</span></button><button aria-label="Lưu" onClick=${()=>toggleSave(id)} title=${ui.saved.includes(id)?'Bỏ lưu':'Lưu'}>${ui.saved.includes(id)?html`<${Ico} n="bookmarkOn"/>`:html`<${Ico} n="bookmark"/>`}</button></div>`}):html`<p className="small">Chưa có gì ở đây. Hỏi Pip ở trên, hoặc mở thư viện.</p>`}
   </div>
-  <div className="paper"><span className="tape t3"></span><h3>Hôm nay</h3>
+  <div className="paper"><h3>Hôm nay</h3>
    <div className="row" style=${{marginTop:12}}><div className="ring" style=${{'--p':pct}}><span>${me.todayMin}/${me.user.goal}<br/><small>phút</small></span></div>
-    <div><div className="stat">☀ ${me.streak} ngày</div><div className="small">chuỗi học · cuối tuần được bảo vệ</div><div style=${{marginTop:8}}><b>${me.xp}</b> XP · <b>#${rank}</b> tuần này</div></div></div>
+    <div><div className="stat"><${Ico} n="sun"/>${me.streak} ngày</div><div className="small">chuỗi học · cuối tuần được bảo vệ</div><div style=${{marginTop:8}}><b>${me.xp}</b> XP · <b>#${rank}</b> tuần này</div></div></div>
    <p className="small">${next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}.`:'Bạn đang dẫn đầu đường đua tuần này.'}</p>
    <button className="btn soft" onClick=${()=>go('race')}>Mở Đường đua học tập</button>
   </div>
  </div></section>
 
- <section className="fields">${Object.entries(PILLARS).map(([k,p])=>{const items=ALL.filter(u=>u.p===k);const courses=[...new Set(items.map(u=>u.c))];return html`<div key=${k} className="field" style=${{background:p.col}}><h3>${p.n}</h3><p>${p.d}</p><ul>${(k==='ai'?[...new Set(AI.map(a=>a.cat))]:courses).slice(0,4).map(c=>html`<li key=${c}>${c}</li>`)}</ul><button className="btn soft" onClick=${()=>{try{sessionStorage.setItem('fhub-tab',k)}catch(e){}go('library')}}>Khám phá ${items.length} mục</button></div>`})}</section>`;
+ <section className="fields">${Object.entries(PILLARS).map(([k,p])=>{const items=ALL.filter(u=>u.p===k);const courses=[...new Set(items.map(u=>u.c))];return html`<div key=${k} className="field" style=${{'--c':p.col}}><h3>${p.n}</h3><p>${p.d}</p><ul>${(k==='ai'?[...new Set(AI.map(a=>a.cat))]:courses).slice(0,4).map(c=>html`<li key=${c}>${c}</li>`)}</ul><button className="btn soft" onClick=${()=>{try{sessionStorage.setItem('fhub-tab',k)}catch(e){}go('library')}}>Khám phá ${items.length} mục</button></div>`})}</section>`;
 }
 
 function RecCard({o,main,open}){
  return html`<div className=${'rec'+(main?' main':'')}><div className="row"><span className="badge">${KIND[o.kind]}</span><span className="small">${mins(o.ids)} phút${o.ids.length>1?` · ${o.ids.length} phần`:''}</span></div>
-  <h3 style=${{margin:'6px 0'}}>${o.title}</h3><div className="small">${o.why}</div>
+  <h3 style=${{margin:'8px 0'}}>${o.title}</h3><div className="small">${o.why}</div>
   ${o.labels&&html`<div className="steps">${o.labels.map((l,i)=>html`<span key=${i}>${l}</span>`)}</div>`}
   <button className=${main?'btn':'btn ghost'} style=${{marginTop:8}} onClick=${()=>open(o,'chat')}>Bắt đầu học</button></div>`;
 }
@@ -371,11 +414,11 @@ function Chat({ui,setUi,send,open,typing,mood}){
     ${!ui.chat.length&&html`<div className="msg pip">Chào bạn! Hôm nay bạn muốn giỏi hơn ở điều gì? Một câu hỏi, một khó khăn, một kỹ năng — gì cũng được.</div>`}
     ${ui.chat.map((m,i)=>html`<div key=${i} className=${'msg '+(m.from==='me'?'me':'pip')}>${m.text}
       ${m.recs&&m.recs.map((o,j)=>html`<${RecCard} key=${j} o=${o} main=${j===0} open=${open}/>`)}
-      ${m.chips&&html`<div className="row" style=${{marginTop:10,gap:8}}>${m.chips.map(c=>html`<button key=${c} className="chip" onClick=${()=>send(c)}>${c}</button>`)}</div>`}</div>`)}
+      ${m.chips&&html`<div className="row" style=${{marginTop:8,gap:8}}>${m.chips.map(c=>html`<button key=${c} className="chip" onClick=${()=>send(c)}>${c}</button>`)}</div>`}</div>`)}
     ${typing&&html`<div className="msg pip typing" aria-label="Pip đang suy nghĩ"><span></span><span></span><span></span></div>`}
     <div ref=${end}></div>
    </div>
-   <form className="composer" onSubmit=${e=>{e.preventDefault();send(q);setQ('')}}><input value=${q} onInput=${e=>setQ(e.target.value)} placeholder="Nói với Pip bạn cần gì…" aria-label="Nhắn cho Pip"/><button className="go" aria-label="Gửi">→</button></form>
+   <form className="composer" onSubmit=${e=>{e.preventDefault();send(q);setQ('')}}><input value=${q} onInput=${e=>setQ(e.target.value)} placeholder="Nói với Pip bạn cần gì…" aria-label="Nhắn cho Pip"/><button className="go" aria-label="Gửi"><${Ico} n="arrow"/></button></form>
   </div></div></section>`;
 }
 
@@ -398,28 +441,28 @@ function Learn({me,ui,setUi,track,go,open,toggleSave}){
   <div className="row" style=${{justifyContent:'space-between'}}>
    <button className="btn ghost" onClick=${()=>go(back?'chat':'home')}>← ${back?'Quay lại cuộc trò chuyện':'Trang chủ'}</button>
    <span className="badge">${KIND[a.kind]}</span></div>
-  <h1 style=${{marginTop:18,fontSize:'clamp(28px,4vw,40px)'}}>${a.title}</h1>
-  ${multi&&html`<div><div className="bar" style=${{marginTop:14,maxWidth:420}}><i style=${{width:Math.round(a.ids.filter(i=>me.done[i]).length/a.ids.length*100)+'%'}}></i></div>
+  <h1 style=${{marginTop:16,fontSize:'clamp(28px,4vw,40px)'}}>${a.title}</h1>
+  ${multi&&html`<div><div className="bar" style=${{marginTop:16,maxWidth:420}}><i style=${{width:Math.round(a.ids.filter(i=>me.done[i]).length/a.ids.length*100)+'%'}}></i></div>
    <div className="stepper">${a.ids.map((i,n)=>html`<button key=${i} className=${(n===a.step?'on ':'')+(me.done[i]?'dn':'')} onClick=${()=>setStep(n)}><b>${n+1}. ${a.labels?a.labels[n].replace(/^(Tuần|Bước) \d+ · /,''):byId[i].t}</b><br/><span className="small">${me.done[i]?'Đã xong':byId[i].m+' phút'}</span></button>`)}</div></div>`}
   <div className="lesson" style=${{marginTop:multi?0:18}}>
    <div className="paper"><span className=${'tape '+(u.p==='ai'?'t1':u.p==='core'?'t2':'t3')}></span>
     <div className="row"><span className="cat">${u.p==='ai'?u.cat:`Từ: ${u.c}`}</span>${u.src==='sample'&&html`<span className="badge">Mẫu</span>`}${u.src==='skill'&&html`<span className="badge">Skill nội bộ</span>`}</div>
-    <h2 style=${{margin:'10px 0'}}>${u.t}</h2>
+    <h2 style=${{margin:'8px 0'}}>${u.t}</h2>
     ${u.p==='ai'?html`<div className="qa"><div><b>1 · Có gì mới?</b>${u.neu}</div><div><b>2 · Vì sao quan trọng với mình?</b>${u.why}</div><div><b>3 · Việc nào được lợi?</b>${u.tasks}</div><div><b>4 · Áp dụng thế nào?</b>${u.how}</div></div>
       ${u.src==='skill'&&html`<p className="note">Mô tả lấy từ phần tóm tắt của chính skill — chủ skill cần xác nhận trước khi đăng chính thức.</p>`}
       ${u.src==='sample'&&html`<p className="note">Bài mẫu cho pilot. L&D sẽ thay bằng các bài chọn lọc thật của tuần.</p>`}`
     :html`${multi&&a.labels&&html`<p style=${{fontWeight:700,color:'var(--coral)'}}>${a.labels[a.step]}</p>`}
       <p>${u.s||'Tóm tắt sẽ được chủ khóa học bổ sung.'}</p>
       ${isCourse?html`<div className="note"><b>Module này đang mở.</b> Học ở tab Khóa học — mỗi lần đọc, làm bài và phản tư đều được ghi nhận. Module tính là hoàn thành khi bạn làm ≥70% hành động.</div>
-        <button className="btn" style=${{marginTop:12}} onClick=${()=>openCourse(mod.id)}>${me.done[id]?'Xem lại khóa học ↗':'Mở khóa học ↗'}</button>`
+        <button className="btn" style=${{marginTop:12}} onClick=${()=>openCourse(mod.id)}>${me.done[id]?'Xem lại khóa học':'Mở khóa học'}</button>`
       :html`<div className="note"><b>Không gian bài học mẫu.</b> Khi nội dung khóa được tải lên, ô này sẽ mở đúng bài học bên trong khóa tương tác (theo Knowledge ID).</div>
         <button className="btn ghost" style=${{marginTop:12}} disabled title="Sẽ liên kết khi nội dung khóa được tải lên">Mở bài học đầy đủ ↗</button>`}`}
     <div className="row" style=${{marginTop:20}}>
-     ${me.done[id]?html`<span className="badge" style=${{padding:'8px 14px'}}>✓ Đã hoàn thành</span>`:isCourse?html`<span className="small">Hoàn thành khi xong ${mod.target}/${mod.total} hành động trong khóa (bạn đang ở ${mod.n}).</span>`:html`<button className="btn" onClick=${complete}>Đánh dấu hoàn thành · +${u.p==='ai'?XP.ai:XP.unit} XP</button>`}
-     <button className="btn ghost" onClick=${()=>toggleSave(id)}>${ui.saved.includes(id)?'★ Đã lưu':'☆ Lưu để học sau'}</button>
+     ${me.done[id]?html`<span className="badge" style=${{lineHeight:'36px',padding:'0 12px'}}>✓ Đã hoàn thành</span>`:isCourse?html`<span className="small">Hoàn thành khi xong ${mod.target}/${mod.total} hành động trong khóa (bạn đang ở ${mod.n}).</span>`:html`<button className="btn" onClick=${complete}>Đánh dấu hoàn thành · +${u.p==='ai'?XP.ai:XP.unit} XP</button>`}
+     <button className="btn ghost" onClick=${()=>toggleSave(id)}>${ui.saved.includes(id)?html`<${Ico} n="bookmarkOn"/>Đã lưu`:html`<${Ico} n="bookmark"/>Lưu để học sau`}</button>
      ${multi&&!lastStep&&html`<button className="btn ghost" onClick=${()=>setStep(a.step+1)}>Phần tiếp →</button>`}
     </div>
-    ${a.practice&&lastStep&&html`<div style=${{marginTop:22}}><h3>Áp dụng</h3><p className="small">${a.practice}</p>
+    ${a.practice&&lastStep&&html`<div style=${{marginTop:24}}><h3>Áp dụng</h3><p className="small">${a.practice}</p>
      ${me.done[applyId]?html`<p className="badge">✓ Đã làm phần thực hành</p>`:html`<textarea value=${note} onInput=${e=>setNote(e.target.value)} aria-label="Câu trả lời của bạn"></textarea>
      <button className="btn soft" style=${{marginTop:8}} disabled=${note.trim().length<15} onClick=${()=>track({type:'apply',item:applyId,meta:{text:note.slice(0,1500)}},'Đã lưu kế hoạch')}>Lưu kế hoạch · +${XP.apply} XP</button>`}</div>`}
     ${finishedMulti&&html`<p className="note" style=${{borderColor:'var(--ok)'}}>Xong tất cả các phần — +${XP.path} XP cho ${a.kind==='pathway'?'cả lộ trình':'bài học tích hợp'}.</p>`}
@@ -443,7 +486,7 @@ function Library({me,open}){
   <input className="search" value=${q} onInput=${e=>setQ(e.target.value)} placeholder="Tìm trong toàn bộ kiến thức…" aria-label="Tìm kiến thức"/>
   ${!q&&html`<div className="tabs">${Object.entries(PILLARS).map(([k,p])=>html`<button key=${k} className=${tab===k?'on':''} onClick=${()=>setTab(k)}>${p.n}</button>`)}</div>`}
   ${!items.length&&html`<p>Không có kết quả. Thử hỏi Pip — nhu cầu của bạn sẽ được ghi lại cho L&D.</p>`}
-  ${Object.entries(groups).map(([g,cs])=>html`<div key=${g} style=${{marginTop:22}}><h3 style=${{color:'var(--mute)',fontSize:15}}>${g}</h3>
+  ${Object.entries(groups).map(([g,cs])=>html`<div key=${g} style=${{marginTop:24}}><h3 style=${{color:'var(--mute)',fontSize:16}}>${g}</h3>
    ${Object.entries(cs).map(([c,us])=>html`<details key=${c} open=${us.length<=3||!!q}><summary>${c} <span className="small">${us.filter(u=>me.done[u.id]).length}/${us.length} đã xong</span></summary>
     ${us.map(u=>html`<div key=${u.id} className="item">${dotFor(u)}<button style=${{flex:1,textAlign:'left'}} onClick=${()=>open({kind:kindOf(u),title:u.t,ids:[u.id]},'library')}><b>${u.t}</b><span className="small">${u.s||u.why||''} · ${u.m} phút${me.done[u.id]?' · ✓':''}</span></button></div>`)}</details>`)}</div>`)}
  </div></section>`;
@@ -452,39 +495,39 @@ function Library({me,open}){
 function Race({me,setMe,flash,rankList,rank}){
  const [share,setShare]=useState('');
  const today=isoVN();const mon=addDays(today,-((dow(today)+6)%7));const set=new Set(me.days);
- const wk=[...Array(7)].map((_,i)=>{const k=addDays(mon,i);const we=dow(k)===0||dow(k)===6;return{l:['T2','T3','T4','T5','T6','T7','CN'][i],c:set.has(k)?'d':k===today?'t':we?'p':'',x:set.has(k)?'✓':we&&k!==today?'⛨':+k.slice(8)}});
+ const wk=[...Array(7)].map((_,i)=>{const k=addDays(mon,i);const we=dow(k)===0||dow(k)===6;return{l:['T2','T3','T4','T5','T6','T7','CN'][i],c:set.has(k)?'d':k===today?'t':we?'p':'',x:set.has(k)?'✓':+k.slice(8)}});
  const top=Math.max(1,rankList[0]?rankList[0].xp:1);const next=rankList[rank-2];
  const setGoal=g=>API.post('/api/goal',{goal:g}).then(setMe).catch(e=>flash(e.message));
  const submit=e=>{e.preventDefault();if(share.trim().length<8)return flash('Mô tả ngắn quá');API.post('/api/shares',{text:share}).then(m=>{setMe(m);setShare('');flash('Đã gửi cho L&D duyệt')}).catch(er=>flash(er.message))};
  const ST={pending:'Đang chờ L&D duyệt',validated:'Đã được duyệt ✓',rejected:'Chưa được duyệt'};
  return html`<section className="band"><div className="wrap">
   <h1>Đường đua học tập</h1><p className="small">Một cuộc đua thân thiện hằng tuần cho việc học đều đặn. Làm mới mỗi thứ Hai. Không phải đánh giá hiệu suất — XP chỉ đến từ việc học xong nội dung thật, không bao giờ từ thời gian online.</p>
-  <div className="grid3" style=${{marginTop:22}}>
-   <div className="paper"><span className="tape t1"></span><div className="stat">☀ ${me.streak} ngày</div><div className="small">chuỗi hiện tại · dài nhất ${me.longest}</div>
+  <div className="grid3" style=${{marginTop:24}}>
+   <div className="paper"><div className="stat"><${Ico} n="sun"/>${me.streak} ngày</div><div className="small">chuỗi hiện tại · dài nhất ${me.longest}</div>
     <div className="week">${wk.map((d,i)=>html`<div key=${i}>${d.l}<i className=${d.c}>${d.x}</i></div>`)}</div>
-    <p className="small">⛨ Cuối tuần được bảo vệ — nghỉ một ngày không làm đứt chuỗi.</p></div>
-   <div className="paper"><span className="tape t2"></span><h3>Mục tiêu mỗi ngày</h3>
-    <div className="row" style=${{marginTop:10}}><div className="ring" style=${{'--p':Math.min(100,me.todayMin/me.user.goal*100)}}><span>${me.todayMin}/${me.user.goal}<br/><small>phút</small></span></div>
-    <div className="row" style=${{gap:6}}>${[5,10,15].map(g=>html`<button key=${g} className="chip" aria-pressed=${me.user.goal===g} style=${me.user.goal===g?{borderColor:'var(--coral)'}:{}} onClick=${()=>setGoal(g)}>${g} phút</button>`)}</div></div>
+    <p className="small">Ô viền mờ là cuối tuần: nghỉ không làm đứt chuỗi</p></div>
+   <div className="paper"><h3>Mục tiêu mỗi ngày</h3>
+    <div className="row" style=${{marginTop:8}}><div className="ring" style=${{'--p':Math.min(100,me.todayMin/me.user.goal*100)}}><span>${me.todayMin}/${me.user.goal}<br/><small>phút</small></span></div>
+    <div className="row" style=${{gap:8}}>${[5,10,15].map(g=>html`<button key=${g} className="chip" aria-pressed=${me.user.goal===g} onClick=${()=>setGoal(g)}>${g} phút</button>`)}</div></div>
     <p className="small">Phút học tính theo thời gian bạn thật sự tương tác với Hub và khóa học.</p></div>
-   <div className="paper"><span className="tape t3"></span><h3>XP học tập</h3><div className="stat" style=${{marginTop:10}}>${me.xp}</div><div className="small">tổng · ${me.weekXp} tuần này</div>
+   <div className="paper"><h3>XP học tập</h3><div className="stat" style=${{marginTop:8}}>${me.xp}</div><div className="small">tổng · ${me.weekXp} tuần này</div>
     <p className="small">Đọc bài AI / tình huống +5 · kiến thức +10 · thực hành / phản tư +10 · áp dụng +20 · lộ trình / tích hợp +20 · xong module +30 · tài liệu được duyệt +15</p></div>
   </div>
-  <div className="two" style=${{marginTop:26}}>
+  <div className="two" style=${{marginTop:24}}>
    <div className="paper"><span className="tape t4"></span><h2>Tuần này · ${me.user.team?'team '+me.user.team:'chưa phân team'}</h2><p className="small">${next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}.`:'Bạn đang dẫn đầu — đều đặn lắm.'}</p>
     <div className="lb">${rankList.map((r,i)=>html`<div key=${i} className=${r.you?'you':''}><b>#${i+1}</b><span className="av" style=${{background:r.c}}>${r.n[0]}</span><span>${r.n}<div className="bar"><i style=${{width:Math.round(r.xp/top*100)+'%'}}></i></div></span><b>${r.xp} XP</b></div>`)}</div></div>
-   <div className="paper"><span className="tape t1"></span><h2>Cột mốc</h2>
+   <div className="paper"><h2>Cột mốc</h2>
     <div className="ms" style=${{marginTop:12}}>${BADGES.map(b=>html`<div key=${b[0]} className=${me.badges.includes(b[0])?'on':''}><b>${b[1]}</b><br/><span className="small">${b[2]}</span></div>`)}</div></div>
   </div>
-  <div className="two" style=${{marginTop:26}}>
-   <div className="paper"><span className="tape t2"></span><h3>Mới hoàn thành</h3>
+  <div className="two" style=${{marginTop:24}}>
+   <div className="paper"><h3>Mới hoàn thành</h3>
     ${me.recent.filter(i=>byId[i]).map(i=>html`<div key=${i} className="item">${dotFor(byId[i])}<span><b>${byId[i].t}</b><span className="small">${byId[i].c}</span></span></div>`)}
     ${me.modules.filter(m=>m.done).map(m=>html`<div key=${m.id} className="item">${dotFor(byId[m.unit]||{p:'core'})}<span><b>${m.title}</b><span className="small">Đã hoàn thành</span></span></div>`)}
     ${!me.recent.length&&!me.modules.some(m=>m.done)&&html`<p className="small">Chưa hoàn thành nội dung nào.</p>`}</div>
-   <div className="paper"><span className="tape t3"></span><h3>Chia sẻ một phát hiện hữu ích</h3><p className="small">Một mẹo AI hay tài liệu đã giúp bạn. L&D duyệt trước khi đăng (+15 XP).</p>
+   <div className="paper"><h3>Chia sẻ một phát hiện hữu ích</h3><p className="small">Một mẹo AI hay tài liệu đã giúp bạn. L&D duyệt trước khi đăng (+15 XP).</p>
     <form onSubmit=${submit}><textarea value=${share} onInput=${e=>setShare(e.target.value)} placeholder="Đó là gì, và nó giúp bạn làm việc nào?" aria-label="Chia sẻ phát hiện"></textarea><button className="btn soft" style=${{marginTop:8}}>Gửi để duyệt</button></form>
     ${me.shares.map(x=>html`<div key=${x.id} className="item"><span style=${{flex:1}}>${x.text}<br/><span className="small">${ST[x.status]}</span></span></div>`)}
-    <h3 style=${{marginTop:18}}>Nhu cầu bạn đã hỏi</h3><p className="small">Khi hub chưa có nội dung, Pip ghi lại ở đây và chuyển cho L&D.</p>
+    <h3 style=${{marginTop:16}}>Nhu cầu bạn đã hỏi</h3><p className="small">Khi hub chưa có nội dung, Pip ghi lại ở đây và chuyển cho L&D.</p>
     ${me.gaps.length?me.gaps.map((g,i)=>html`<div key=${i} className="item"><span>${g.t}<br/><span className="small">${g.d} · đã ghi nhận</span></span></div>`):html`<p className="small">Chưa có.</p>`}</div>
   </div>
  </div></section>`;
