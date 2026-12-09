@@ -112,6 +112,12 @@ h1,h2,h3{font-weight:700}
 .btn,.mini,.tag,.seg,.seg button,input,select{border-radius:999px}
 input,select{padding:0 16px}
 .btn{font-weight:700}
+
+/* inside the app shell: keep the last content clear of the floating tab dock */
+:root{--dock:0px}
+html.embedded{--dock:80px}
+@media(max-width:640px){html.embedded{--dock:88px}}
+html.embedded body{padding-bottom:var(--dock)}
 </style>
 </head>
 <body>

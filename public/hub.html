@@ -204,6 +204,14 @@ h1,h2{font-weight:700}h3{font-weight:700}
 .field h3,.field p{color:#1f2433}
 .field ul{color:rgba(31,36,51,.82)}
 .field .btn{background:#1f2433;color:#fff}
+
+/* inside the app shell: keep the last content clear of the floating tab dock */
+:root{--dock:0px}
+html.embedded{--dock:80px}
+@media(max-width:640px){html.embedded{--dock:88px}}
+html.embedded body{padding-bottom:var(--dock)}
+html.embedded .toast{bottom:calc(var(--dock) + 12px)}
+html.embedded .composer{bottom:calc(var(--dock) + 8px)}
 </style>
 </head>
 <body>

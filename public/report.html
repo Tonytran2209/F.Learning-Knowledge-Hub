@@ -135,6 +135,12 @@ h1,h2,h3{font-weight:700}
 .action{background:linear-gradient(160deg,#f07a5a,#f3a07f);color:#1f2433}
 .action h2{color:#1f2433}.action .why{color:#3a2a26}
 .num{border-radius:50%}
+
+/* inside the app shell: keep the last content clear of the floating tab dock */
+:root{--dock:0px}
+html.embedded{--dock:80px}
+@media(max-width:640px){html.embedded{--dock:88px}}
+html.embedded body{padding-bottom:var(--dock)}
 </style>
 </head>
 <body>

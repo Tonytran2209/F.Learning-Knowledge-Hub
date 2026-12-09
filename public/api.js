@@ -1,4 +1,6 @@
 // Shared client for every page: JSON API calls + active-time heartbeat.
+// Inside the app shell the tab dock floats over the page bottom; --dock is the space to keep clear under it.
+if (window.top !== window) document.documentElement.classList.add('embedded');
 window.API = {
   async call(method, path, body) {
     const r = await fetch(path, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });

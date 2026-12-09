@@ -148,6 +148,18 @@ h1,h2,h3{font-weight:700}
 .exp{padding:0 12px;font-weight:700}
 .tag{padding:0 10px}
 .takeaway{background:linear-gradient(160deg,var(--sky1),var(--sky2));font-weight:600}
+
+/* inside the app shell: keep the last content clear of the floating tab dock */
+:root{--dock:0px}
+html.embedded{--dock:80px}
+@media(max-width:640px){html.embedded{--dock:88px}}
+html.embedded body{padding-bottom:var(--dock)}
+html.embedded body{padding-bottom:0}
+html.embedded main{padding-bottom:calc(var(--dock) + 96px)}
+/* the lesson's back/next bar floats as its own pill right above the tab dock */
+html.embedded .dock{left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--dock) + 4px);width:min(560px,calc(100% - 24px));border:0;border-radius:999px;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.18)}
+html.embedded .dock div{padding:6px 6px 6px 20px}
+html.embedded .sidebar{padding-bottom:calc(var(--dock) + 72px)}
 </style>
 </head>
 <body>
