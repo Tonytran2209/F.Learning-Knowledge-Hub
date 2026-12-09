@@ -55,7 +55,7 @@ textarea.code{font:13px/1.45 ui-monospace,Menlo,monospace;min-height:520px;white
 
 /* ---- polish pass: one type scale (600 max), radius by size, 4px grid, no hue gradients on cards ---- */
 :root{--r-ctl:10px;--r-card:12px;--ease:cubic-bezier(.22,1,.36,1)}
-:root{--bg:light-dark(#f4f0e8,#141824);--paper:light-dark(#fdfbf7,#1c2130);--soft:light-dark(#efe9df,#252b3c);--ink:light-dark(#1f2433,#eceef4);--ink2:light-dark(#4d5466,#b4b9c7);--mute:light-dark(#6b7183,#8d93a5);--line:light-dark(rgba(31,36,51,.1),rgba(236,238,244,.1))}
+:root{--bg:light-dark(#f4f0e8,#141824);--paper:light-dark(#fdfbf7,#1c2130);--soft:light-dark(#efe9df,#252b3c);--ink:light-dark(#1f2433,#eceef4);--ink2:light-dark(#4d5466,#b4b9c7);--mute:light-dark(#5c6274,#9399ab);--line:light-dark(rgba(31,36,51,.1),rgba(236,238,244,.1))}
 body{line-height:1.6;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-weight:600}
 h1{font-size:clamp(28px,3.6vw,36px)}
@@ -95,6 +95,17 @@ textarea.code{font-size:13px}
  td[data-l]::before{content:attr(data-l) ': '}
  td select{margin:8px 0}
 }
+
+/* numbers on the right of a label row never shrink */
+.row .lab span:last-child,ul.clean li b,ul.clean li > :last-child{flex:none}
+.row .lab span:first-child,ul.clean li > span:first-child{flex:1 1 auto}
+.tag.off{color:light-dark(#a3332e,#ee8a84)}
+.action .why{color:var(--ink2)}
+
+.top{padding-left:16px;padding-right:16px}
+.top .in,main{width:min(960px,100%);max-width:none;margin-left:auto;margin-right:auto}
+main{padding-left:0;padding-right:0;box-sizing:content-box;width:min(960px,calc(100% - 32px))}
+.top .in{width:min(960px,100%)}
 </style>
 </head>
 <body>

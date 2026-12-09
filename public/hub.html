@@ -13,10 +13,11 @@
    TYPE: Rethink Sans 600 for headings, Inter 400/500/600 for the interface. Spacing on a 4px grid. */
 :root{color-scheme:light dark;
 --bg:light-dark(#f4f0e8,#141824);--paper:light-dark(#fdfbf7,#1c2130);--raised:light-dark(#efe9df,#252b3c);
---ink:light-dark(#1f2433,#eceef4);--ink2:light-dark(#4d5466,#b4b9c7);--mute:light-dark(#6b7183,#8d93a5);
+--ink:light-dark(#1f2433,#eceef4);--ink2:light-dark(#4d5466,#b4b9c7);--mute:light-dark(#5c6274,#9399ab);
 --line:light-dark(rgba(31,36,51,.1),rgba(236,238,244,.1));--sky1:#22314f;--sky2:#4b5f88;--sky3:#c9a493;--peach:#fde3d8;
---coral:light-dark(#c9532f,#f08a6a);--coralfill:#f07a5a;
---ai:light-dark(#d77a8b,#c57584);--core:light-dark(#8a7cbf,#9a8ccf);--deep:light-dark(#5f8c79,#77a893);--ok:light-dark(#2f7d58,#5fbf8f);
+--coral:light-dark(#b0461f,#f08a6a);--coralfill:#f07a5a;
+--ai:light-dark(#d77a8b,#c57584);--core:light-dark(#8a7cbf,#9a8ccf);--deep:light-dark(#5f8c79,#77a893);
+--ai-bg:light-dark(#f8e1e5,#3a2630);--core-bg:light-dark(#e9e4f6,#2b2840);--deep-bg:light-dark(#dfece5,#1f3229);--ok:light-dark(#2f7d58,#5fbf8f);
 --r-ctl:10px;--r-card:12px;--ease:cubic-bezier(.22,1,.36,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -92,14 +93,14 @@ p{margin:0 0 12px}
 .sechead p{margin:4px 0 0}
 .mod{display:flex;gap:16px 24px;align-items:center;flex-wrap:wrap;margin-bottom:32px}
 .mod > div{flex:1 1 280px}.mod h2{margin:4px 0}
-.aigrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px}
+.aigrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
 .aiside{display:grid;gap:12px;align-content:start}
 .aicard{text-align:left;width:100%;display:block}
 .aicard .paper{transition:box-shadow .15s var(--ease)}
 .aicard:hover .paper{box-shadow:0 0 0 1px var(--mute),0 8px 24px rgba(31,36,51,.08)}
 .aiside .paper{padding:16px 20px;box-shadow:0 0 0 1px var(--line)}
 .aiside h3{font-size:16px;margin:4px 0}
-.feat{background:light-dark(#f6dadf,#3a2630);min-height:100%}
+.feat{background:var(--ai-bg)}
 .feat h2{margin:12px 0}
 .two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px}
 @media(max-width:860px){.aigrid,.two{grid-template-columns:minmax(0,1fr)}}
@@ -110,16 +111,19 @@ p{margin:0 0 12px}
 .tabs button.on{background:var(--ink);color:var(--bg)}
 .item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line)}
 .item:first-child{border-top:0}
-.item .dot{width:32px;height:32px;border-radius:8px;flex:none;display:grid;place-items:center;font-weight:600;font-size:12px;color:#fff}
+.item .dot{width:32px;height:32px;border-radius:8px;flex:none;display:grid;place-items:center;font-weight:600;font-size:12px;color:#1f2433}
 .item b{display:block;font-weight:500}
 .ring{--p:0;width:88px;height:88px;border-radius:50%;background:conic-gradient(var(--coralfill) calc(var(--p)*1%),var(--raised) 0);display:grid;place-items:center;flex:none}
-.ring span{width:68px;height:68px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-weight:600;font-size:15px;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums}
+.ring span{width:68px;height:68px;border-radius:50%;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:600;font-size:16px;line-height:1;font-variant-numeric:tabular-nums}
+.ring small{font-size:12px;font-weight:400;color:var(--mute)}
 .stat{display:flex;align-items:center;gap:8px;font-family:'Rethink Sans',Inter,sans-serif;font-size:28px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 .stat .ico{width:22px;height:22px;color:var(--coral)}
 .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;max-width:calc(1200px + 8vw);margin:0 auto;padding:0 max(4vw,16px) clamp(32px,4vw,64px)}
-.field{background:var(--paper);border-radius:var(--r-card);padding:24px;box-shadow:0 0 0 1px var(--line);border-top:4px solid var(--c)}
-.field h3{font-size:20px;margin-bottom:8px}.field p{color:var(--ink2);margin:0 0 12px}
-.field ul{list-style:none;padding:0;margin:0 0 16px;font-size:15px;color:var(--ink2)}.field li{padding:4px 0}
+.field{display:flex;flex-direction:column;align-items:flex-start;background:var(--bg-c);border-radius:var(--r-card);padding:24px;box-shadow:inset 0 0 0 1px var(--line)}
+.field .btn{margin-top:auto;background:var(--c);color:#1f2433}
+.field .btn:hover{filter:brightness(1.05)}
+.field h3{font-size:20px;margin-bottom:8px}.field p{color:var(--ink);margin:0 0 16px}
+.field ul{list-style:none;padding:0;margin:0 0 20px;font-size:15px;color:var(--ink2)}.field li{padding:4px 0}
 @media(max-width:760px){.fields{grid-template-columns:minmax(0,1fr)}}
 /* chat */
 .chatwrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
@@ -155,7 +159,7 @@ textarea{width:100%;min-height:96px;border:0;box-shadow:inset 0 0 0 1px var(--li
 /* library */
 .search{width:100%;max-width:520px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:0 16px;min-height:48px;background:var(--paper);font-size:16px;margin-top:16px}
 details{border-top:1px solid var(--line);padding:8px 0}
-summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+summary{cursor:pointer;font-weight:500;font-size:15px;color:var(--ink2);min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 /* race */
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 @media(max-width:860px){.grid3{grid-template-columns:minmax(0,1fr)}}
@@ -169,6 +173,9 @@ summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:
 .lb .you{background:var(--peach);color:#1f2433}
 .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:600;color:#fff;font-size:14px}
 .bar{height:6px;border-radius:3px;background:var(--raised);overflow:hidden}.bar i{display:block;height:100%;background:var(--coralfill);border-radius:3px}
+.xp{margin:16px 0 0;display:grid;gap:4px;font-size:14px}
+.xp div{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-top:1px solid var(--line)}
+.xp div:first-child{border-top:0}.xp dt{color:var(--ink2)}.xp dd{margin:0;font-weight:500;font-variant-numeric:tabular-nums}
 .ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
 .ms div{box-shadow:inset 0 0 0 1px var(--line);border-radius:var(--r-ctl);padding:12px;font-size:14px;color:var(--mute)}
 .ms div b{font-weight:500}
@@ -374,7 +381,7 @@ function Home({me,ui,go,send,open,rank,rankList,toggleSave}){
    <button className="aicard" onClick=${()=>openAI(feat)}><div className="paper feat"><span className="tape t4"></span>
     <div className="row"><span className="cat">${feat.cat}</span>${srcBadge(feat)}${me.done[feat.id]&&html`<span className="badge">Đã xong</span>`}</div>
     <h2 style=${{margin:'8px 0'}}>${feat.t}</h2><p><b>Có gì mới:</b> ${feat.neu}</p><p><b>Vì sao quan trọng với mình:</b> ${feat.why}</p>
-    <span className="btn" style=${{display:'inline-block',marginTop:8}}>Đọc trong ${feat.m} phút · +${XP.ai} XP</span></div></button>
+    <span className="btn" style=${{marginTop:8}}>Đọc trong ${feat.m} phút · +${XP.ai} XP</span></div></button>
    <div className="aiside">${side.map((a,i)=>html`<button key=${a.id} className="aicard" onClick=${()=>openAI(a)}><div className="paper">
     <div className="row"><span className="cat">${a.cat}</span>${srcBadge(a)}${me.done[a.id]&&html`<span className="badge">Đã xong</span>`}</div>
     <h3 style=${{margin:'8px 0'}}>${a.t}</h3><p className="small" style=${{margin:0}}>Giúp cho: ${a.tasks}</p></div></button>`)}</div>
@@ -387,14 +394,14 @@ function Home({me,ui,go,send,open,rank,rankList,toggleSave}){
    ${lists[tab].length?lists[tab].map(id=>{const u=byId[id];return html`<div key=${id} className="item">${dotFor(u)}<button style=${{flex:1,textAlign:'left'}} onClick=${()=>open({kind:kindOf(u),title:u.t,ids:[id]},'home')}><b>${u.t}</b><span className="small">${u.c} · ${u.m} phút${me.done[id]?' · đã xong':''}</span></button><button aria-label="Lưu" onClick=${()=>toggleSave(id)} title=${ui.saved.includes(id)?'Bỏ lưu':'Lưu'}>${ui.saved.includes(id)?html`<${Ico} n="bookmarkOn"/>`:html`<${Ico} n="bookmark"/>`}</button></div>`}):html`<p className="small">Chưa có gì ở đây. Hỏi Pip ở trên, hoặc mở thư viện.</p>`}
   </div>
   <div className="paper"><h3>Hôm nay</h3>
-   <div className="row" style=${{marginTop:12}}><div className="ring" style=${{'--p':pct}}><span>${me.todayMin}/${me.user.goal}<br/><small>phút</small></span></div>
-    <div><div className="stat"><${Ico} n="sun"/>${me.streak} ngày</div><div className="small">chuỗi học · cuối tuần được bảo vệ</div><div style=${{marginTop:8}}><b>${me.xp}</b> XP · <b>#${rank}</b> tuần này</div></div></div>
-   <p className="small">${next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}.`:'Bạn đang dẫn đầu đường đua tuần này.'}</p>
+   <div className="row" style=${{marginTop:12}}><div className="ring" style=${{'--p':pct}}><span>${me.todayMin}/${me.user.goal}<small>phút</small></span></div>
+    <div><div className="stat"><${Ico} n="sun"/>${me.streak} ngày</div><div className="small">chuỗi học · cuối tuần được bảo vệ</div><div style=${{marginTop:8}}><b>${me.xp}</b> XP${rank?html` · <b>#${rank}</b> tuần này`:''}</div></div></div>
+   <p className="small">${!rank?'Tài khoản quản trị không tham gia đường đua.':next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}`:'Bạn đang dẫn đầu đường đua tuần này'}</p>
    <button className="btn soft" onClick=${()=>go('race')}>Mở Đường đua học tập</button>
   </div>
  </div></section>
 
- <section className="fields">${Object.entries(PILLARS).map(([k,p])=>{const items=ALL.filter(u=>u.p===k);const courses=[...new Set(items.map(u=>u.c))];return html`<div key=${k} className="field" style=${{'--c':p.col}}><h3>${p.n}</h3><p>${p.d}</p><ul>${(k==='ai'?[...new Set(AI.map(a=>a.cat))]:courses).slice(0,4).map(c=>html`<li key=${c}>${c}</li>`)}</ul><button className="btn soft" onClick=${()=>{try{sessionStorage.setItem('fhub-tab',k)}catch(e){}go('library')}}>Khám phá ${items.length} mục</button></div>`})}</section>`;
+ <section className="fields">${Object.entries(PILLARS).map(([k,p])=>{const items=ALL.filter(u=>u.p===k);const courses=[...new Set(items.map(u=>u.c))];return html`<div key=${k} className="field" style=${{'--c':p.col,'--bg-c':`var(--${k}-bg)`}}><h3>${p.n}</h3><p>${p.d}</p><ul>${(k==='ai'?[...new Set(AI.map(a=>a.cat))]:courses).slice(0,4).map(c=>html`<li key=${c}>${c}</li>`)}</ul><button className="btn soft" onClick=${()=>{try{sessionStorage.setItem('fhub-tab',k)}catch(e){}go('library')}}>Khám phá ${items.length} mục</button></div>`})}</section>`;
 }
 
 function RecCard({o,main,open}){
@@ -486,7 +493,7 @@ function Library({me,open}){
   <input className="search" value=${q} onInput=${e=>setQ(e.target.value)} placeholder="Tìm trong toàn bộ kiến thức…" aria-label="Tìm kiến thức"/>
   ${!q&&html`<div className="tabs">${Object.entries(PILLARS).map(([k,p])=>html`<button key=${k} className=${tab===k?'on':''} onClick=${()=>setTab(k)}>${p.n}</button>`)}</div>`}
   ${!items.length&&html`<p>Không có kết quả. Thử hỏi Pip — nhu cầu của bạn sẽ được ghi lại cho L&D.</p>`}
-  ${Object.entries(groups).map(([g,cs])=>html`<div key=${g} style=${{marginTop:24}}><h3 style=${{color:'var(--mute)',fontSize:16}}>${g}</h3>
+  ${Object.entries(groups).map(([g,cs])=>html`<div key=${g} style=${{marginTop:24}}><h3 style=${{marginBottom:4}}>${g}</h3>
    ${Object.entries(cs).map(([c,us])=>html`<details key=${c} open=${us.length<=3||!!q}><summary>${c} <span className="small">${us.filter(u=>me.done[u.id]).length}/${us.length} đã xong</span></summary>
     ${us.map(u=>html`<div key=${u.id} className="item">${dotFor(u)}<button style=${{flex:1,textAlign:'left'}} onClick=${()=>open({kind:kindOf(u),title:u.t,ids:[u.id]},'library')}><b>${u.t}</b><span className="small">${u.s||u.why||''} · ${u.m} phút${me.done[u.id]?' · ✓':''}</span></button></div>`)}</details>`)}</div>`)}
  </div></section>`;
@@ -507,14 +514,15 @@ function Race({me,setMe,flash,rankList,rank}){
     <div className="week">${wk.map((d,i)=>html`<div key=${i}>${d.l}<i className=${d.c}>${d.x}</i></div>`)}</div>
     <p className="small">Ô viền mờ là cuối tuần: nghỉ không làm đứt chuỗi</p></div>
    <div className="paper"><h3>Mục tiêu mỗi ngày</h3>
-    <div className="row" style=${{marginTop:8}}><div className="ring" style=${{'--p':Math.min(100,me.todayMin/me.user.goal*100)}}><span>${me.todayMin}/${me.user.goal}<br/><small>phút</small></span></div>
+    <div className="row" style=${{marginTop:8}}><div className="ring" style=${{'--p':Math.min(100,me.todayMin/me.user.goal*100)}}><span>${me.todayMin}/${me.user.goal}<small>phút</small></span></div>
     <div className="row" style=${{gap:8}}>${[5,10,15].map(g=>html`<button key=${g} className="chip" aria-pressed=${me.user.goal===g} onClick=${()=>setGoal(g)}>${g} phút</button>`)}</div></div>
     <p className="small">Phút học tính theo thời gian bạn thật sự tương tác với Hub và khóa học.</p></div>
    <div className="paper"><h3>XP học tập</h3><div className="stat" style=${{marginTop:8}}>${me.xp}</div><div className="small">tổng · ${me.weekXp} tuần này</div>
-    <p className="small">Đọc bài AI / tình huống +5 · kiến thức +10 · thực hành / phản tư +10 · áp dụng +20 · lộ trình / tích hợp +20 · xong module +30 · tài liệu được duyệt +15</p></div>
+    <dl className="xp">${[['Đọc bài AI, tình huống',5],['Kiến thức, thực hành, phản tư',10],['Áp dụng, lộ trình, bài tích hợp',20],['Xong một module',30],['Tài liệu được L&D duyệt',15]].map(([l,v])=>html`<div key=${l}><dt>${l}</dt><dd>+${v}</dd></div>`)}</dl></div>
   </div>
   <div className="two" style=${{marginTop:24}}>
-   <div className="paper"><span className="tape t4"></span><h2>Tuần này · ${me.user.team?'team '+me.user.team:'chưa phân team'}</h2><p className="small">${next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}.`:'Bạn đang dẫn đầu — đều đặn lắm.'}</p>
+   <div className="paper"><span className="tape t4"></span><h2>Tuần này · ${me.user.team?'team '+me.user.team:'chưa phân team'}</h2><p className="small">${!rank?'Tài khoản quản trị không tham gia đường đua.':next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}`:'Bạn đang dẫn đầu, đều đặn lắm'}</p>
+    ${!rankList.length&&html`<p className="small" style=${{marginTop:16}}>Chưa có học viên nào trong team này.</p>`}
     <div className="lb">${rankList.map((r,i)=>html`<div key=${i} className=${r.you?'you':''}><b>#${i+1}</b><span className="av" style=${{background:r.c}}>${r.n[0]}</span><span>${r.n}<div className="bar"><i style=${{width:Math.round(r.xp/top*100)+'%'}}></i></div></span><b>${r.xp} XP</b></div>`)}</div></div>
    <div className="paper"><h2>Cột mốc</h2>
     <div className="ms" style=${{marginTop:12}}>${BADGES.map(b=>html`<div key=${b[0]} className=${me.badges.includes(b[0])?'on':''}><b>${b[1]}</b><br/><span className="small">${b[2]}</span></div>`)}</div></div>
