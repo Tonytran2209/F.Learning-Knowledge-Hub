@@ -43,6 +43,8 @@ npm test           # self-check: điểm, module 70%, streak, báo cáo
 
 ## Tài khoản: 2 luồng
 
+Màn đăng nhập có 2 lựa chọn ở đầu: **Học viên** (chia tiếp "Đã có tài khoản" / "Đăng ký mới") và **Quản trị L&D**. Trong app, góc phải thanh tab hiện tên và vai trò (Học viên · Team Lead · Quản trị L&D); bấm vào để xem email, team, quyền của vai trò và nút Đăng xuất.
+
 - **Quản trị (L&D):** tạo sẵn qua `ADMIN_ACCOUNTS`, đăng nhập bằng email + mật khẩu ở "Đăng nhập quản trị". Danh sách được áp lại mỗi lần server khởi động: đổi mật khẩu trong biến là có hiệu lực, xóa một dòng là tài khoản đó mất quyền quản trị. Quản trị xem báo cáo mọi team, gán team cho học viên và duyệt tài liệu chia sẻ; không xuất hiện trong báo cáo hay bảng xếp hạng.
 - **Học viên:** tự đăng ký trên giao diện Hub với **email + nickname + team** (thêm mã pilot nếu có đặt `PILOT_CODE`).
   - **Khi đã cấu hình email (`RESEND_API_KEY` + `MAIL_FROM`):** học viên nhập email và nhận link đăng nhập (hiệu lực 15 phút, dùng một lần). Tài khoản mới chỉ được tạo khi người đó bấm link, tức là đã chứng minh sở hữu hộp thư.

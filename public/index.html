@@ -21,8 +21,22 @@ nav button{flex:1;max-width:240px;display:flex;align-items:center;justify-conten
 nav button svg{width:20px;height:20px;flex:none}
 nav button.on{background:#fde3d8;color:#1f2a44;opacity:1}
 nav button:focus-visible,.auth button:focus-visible,.auth input:focus-visible,.auth select:focus-visible{outline:3px solid #f07a5a;outline-offset:2px}
-nav .out{flex:0 0 auto;padding:0 12px;font-size:13px}
-@media(max-width:420px){nav button{font-size:13px;gap:5px}}
+/* account chip + menu */
+nav .acct{flex:0 0 auto;max-width:none;opacity:1;gap:10px;padding:0 10px 0 6px;border:1.5px solid rgba(255,255,255,.22)}
+nav .acct[aria-expanded=true]{background:rgba(255,255,255,.12)}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:800 14px 'Rethink Sans',Inter,sans-serif;color:#1f2a44;flex:none}
+.acct .who{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;text-align:left}
+.acct .who b{font-size:14px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.role{display:inline-block;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;color:#1f2a44;white-space:nowrap}
+.r-learner{background:#c3cdb5}.r-lead{background:#c9bfe6}.r-admin{background:#f6a58f}
+.menu{position:fixed;right:max(3vw,8px);bottom:74px;width:min(320px,calc(100vw - 16px));background:#fbf8f2;color:#1f2a44;border-radius:14px;padding:18px;box-shadow:0 18px 40px rgba(0,0,0,.3);z-index:10}
+.menu .head{display:flex;gap:12px;align-items:center;margin-bottom:12px}.menu .head .av{width:44px;height:44px;font-size:18px}
+.menu .head b{display:block;font-size:16px}.menu .head span{font-size:13px;color:#5d6680;word-break:break-all}
+.menu dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 12px;font-size:14px}.menu dt{color:#5d6680}.menu dd{margin:0;font-weight:600}
+.menu .can{font-size:13px;color:#5d6680;background:#f3eee5;border-radius:10px;padding:8px 12px;margin:0 0 14px}
+.menu .bye{width:100%;min-height:44px;border:1.5px solid #e2dacb;border-radius:999px;background:#fff;color:#c4504a;font:700 15px Inter,sans-serif;cursor:pointer}
+.menu .bye:focus-visible{outline:3px solid #f07a5a;outline-offset:2px}
+@media(max-width:640px){nav button{font-size:13px;gap:5px}.acct .who{display:none}nav .acct{padding:0 4px}}
 [hidden]{display:none!important}
 /* auth */
 .authwrap{min-height:100%;display:grid;place-items:center;padding:24px 16px;background:linear-gradient(180deg,#22314f,#4b5f88 60%,#c9a493)}
@@ -34,6 +48,18 @@ nav .out{flex:0 0 auto;padding:0 12px;font-size:13px}
 .auth input,.auth select{width:100%;min-height:44px;border:1.5px solid #e2dacb;border-radius:12px;padding:10px 14px;font:500 16px Inter,sans-serif;background:#fff;color:#1f2a44}
 .auth .go{width:100%;margin-top:18px;min-height:46px;border:0;border-radius:999px;background:#1f2a44;color:#fff;font:700 16px Inter,sans-serif;cursor:pointer}
 .auth .switch{background:none;border:0;color:#1f2a44;font:700 14px Inter,sans-serif;text-decoration:underline;cursor:pointer;margin-top:14px;min-height:44px}
+.brand{text-align:center;font-size:13px;font-weight:700;color:#5d6680;margin:6px 0 14px;letter-spacing:.01em}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+.roles button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1.5px solid #e2dacb;border-radius:12px;background:#fff;color:#1f2a44;padding:10px 12px;cursor:pointer;min-height:64px;font:700 15px Inter,sans-serif}
+.roles button span{font-size:12px;font-weight:500;color:#5d6680}
+.roles button[aria-selected=true]{border-color:#1f2a44;box-shadow:inset 0 0 0 1px #1f2a44;background:#fde3d8}
+.roles button[data-role=admin][aria-selected=true]{background:#1f2a44;color:#fff}.roles button[data-role=admin][aria-selected=true] span{color:#d6dbe8}
+.steps{display:flex;gap:4px;background:#f3eee5;border-radius:999px;padding:3px;margin:0 0 6px}
+.steps button{flex:1;border:0;background:none;border-radius:999px;font:700 14px Inter,sans-serif;color:#5d6680;min-height:38px;cursor:pointer}
+.steps button[aria-pressed=true]{background:#fff;color:#1f2a44;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.adminNote{font-size:12px;color:#5d6680;margin:10px 0 0}
+.ok{color:#3f8a67;font-size:14px;font-weight:600;margin:0 0 10px;text-align:center}
+.roles button:focus-visible,.steps button:focus-visible{outline:3px solid #f07a5a;outline-offset:2px}
 .auth .err{color:#c4504a;font-size:14px;font-weight:600;margin-top:10px;min-height:1em}
 .auth svg{display:block;width:90px;margin:0 auto}
 </style>
@@ -44,19 +70,27 @@ nav .out{flex:0 0 auto;padding:0 12px;font-size:13px}
   <span class="tape"></span>
   <div id="sentBox" hidden style="text-align:center"><h1>Kiểm tra email</h1><p id="sentText"></p><button type="button" class="switch" id="sentBack">← Nhập lại email</button></div>
   <svg viewBox="0 0 200 165" aria-hidden="true"><path d="M100 26 C102 14 104 8 110 4" stroke="#5d8f63" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M110 4 C122 0 128 8 124 16 C114 18 108 12 110 4Z" fill="#8fbf8a"/><path d="M8 165 C8 80 52 26 100 26 C148 26 192 80 192 165Z" fill="#f6957f"/><circle cx="78" cy="84" r="5.5" fill="#1f2a44"/><circle cx="122" cy="84" r="5.5" fill="#1f2a44"/><path d="M92 100 q8 7 16 0" stroke="#1f2a44" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
-  <h1 id="authTitle">Vào học</h1>
-  <p id="authSub">Lần đầu: nhập email, đặt nickname và chọn team. Lần sau: chỉ cần đúng email và nickname đó.</p>
-  <label for="fEmail">Email</label><input id="fEmail" type="email" autocomplete="email" required>
-  <div id="learnFields">
-   <label for="fNick">Nickname</label><input id="fNick" autocomplete="nickname" maxlength="40">
-   <label for="fTeam">Team</label><select id="fTeam"><option value="">Chọn team của bạn</option></select>
-   <div id="codeWrap" hidden><label for="fCode">Mã tham gia pilot</label><input id="fCode" autocomplete="off"></div>
-   <p style="margin:6px 0 0;font-size:12px" id="firstNote">Team và mã tham gia chỉ cần khi đăng ký lần đầu.</p>
+  <div class="brand">F.Learning Knowledge Hub</div>
+  <div class="roles" role="tablist" aria-label="Bạn đăng nhập với vai trò">
+   <button type="button" role="tab" data-role="learner" aria-selected="true">Học viên<span>Học và theo dõi tiến độ</span></button>
+   <button type="button" role="tab" data-role="admin" aria-selected="false">Quản trị L&amp;D<span>Báo cáo, nội dung, tài khoản</span></button>
   </div>
-  <div id="adminFields" hidden><label for="fPw">Mật khẩu quản trị</label><input id="fPw" type="password" autocomplete="current-password"></div>
+  <p class="ok" id="authOk" hidden></p>
+  <h1 id="authTitle">Vào học</h1>
+  <div class="steps" id="learnSteps" role="group" aria-label="Bạn đã có tài khoản chưa?">
+   <button type="button" data-step="login" aria-pressed="true">Đã có tài khoản</button><button type="button" data-step="signup" aria-pressed="false">Đăng ký mới</button>
+  </div>
+  <p id="authSub"></p>
+  <label for="fEmail">Email công ty</label><input id="fEmail" type="email" autocomplete="email" required>
+  <div id="nickWrap"><label for="fNick">Nickname</label><input id="fNick" autocomplete="nickname" maxlength="40"></div>
+  <div id="signupFields" hidden>
+   <label for="fTeam">Team</label><select id="fTeam"><option value="">Chọn team của bạn</option></select>
+   <div id="codeWrap" hidden><label for="fCode">Mã tham gia pilot <span style="font-weight:500;color:#5d6680">(L&amp;D gửi kèm link)</span></label><input id="fCode" autocomplete="off"></div>
+  </div>
+  <div id="adminFields" hidden><label for="fPw">Mật khẩu</label><input id="fPw" type="password" autocomplete="current-password">
+   <p class="adminNote">Tài khoản quản trị do kỹ thuật tạo sẵn, không tự đăng ký được. Quên mật khẩu: nhờ người quản lý Railway đặt lại.</p></div>
   <div class="err" id="authErr" role="alert"></div>
   <button class="go" id="authGo">Vào học</button>
-  <button type="button" class="switch" id="authSwitch">Đăng nhập quản trị (L&amp;D)</button>
  </form>
 </div>
 
@@ -72,8 +106,14 @@ nav .out{flex:0 0 auto;padding:0 12px;font-size:13px}
  <button data-t="course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="M18 8h2v12"/><path d="M8 9h6M8 13h6"/></svg>Khóa học</button>
  <button data-t="report" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Báo cáo</button>
  <button data-t="admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/></svg>Quản trị</button>
- <button class="out" id="logout" title="Đăng xuất">Đăng xuất</button>
+ <button class="acct" id="acct" aria-haspopup="true" aria-expanded="false" aria-controls="menu" title="Tài khoản"><span class="av" id="av"></span><span class="who"><b id="whoName"></b><span class="role" id="whoRole"></span></span></button>
 </nav>
+<div class="menu" id="menu" role="dialog" aria-label="Tài khoản của bạn" hidden>
+ <div class="head"><span class="av" id="mAv"></span><div><b id="mName"></b><span id="mEmail"></span></div></div>
+ <dl><dt>Vai trò</dt><dd><span class="role" id="mRole"></span></dd><dt>Team</dt><dd id="mTeam"></dd></dl>
+ <p class="can" id="mCan"></p>
+ <button class="bye" id="logout">Đăng xuất</button>
+</div>
 </div>
 <script src="api.js"></script>
 <script>
@@ -91,40 +131,64 @@ addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.da
  if(d.tab){location.hash=d.tab;show(d.tab)}
  if(d.refresh)tabs.forEach(k=>{const f=$('f-'+k);if(f.src&&f.contentWindow!==e.source)f.contentWindow.postMessage({refresh:1},location.origin)})});
 function startApp(me){
- $('auth').hidden=true;$('app').hidden=false;document.body.classList.add('app');
+ $('auth').hidden=true;$('app').hidden=false;document.body.classList.add('app');setAccount(me.user);
  if(me.user.role!=='learner'){tabs.push('report');document.querySelector('[data-t=report]').hidden=false}
  if(me.user.role==='admin'){tabs.push('admin');document.querySelector('[data-t=admin]').hidden=false}
  document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){location.hash=b.dataset.t;show(b.dataset.t)}});
  addEventListener('hashchange',()=>show(location.hash.slice(1)));
  show(location.hash.slice(1));
 }
-$('logout').onclick=async()=>{await API.post('/api/logout').catch(()=>{});location.hash='';location.reload()};
+const ROLE={learner:['Học viên','Bạn học trong Hub và Khóa học. Tiến độ và XP được lưu theo tài khoản này.'],
+ lead:['Team Lead','Bạn học như học viên và xem được Báo cáo của team mình.'],
+ admin:['Quản trị L&D','Bạn xem Báo cáo mọi team và quản lý học viên, bài AI, danh mục, module, dữ liệu. Quản trị không xuất hiện trong báo cáo hay bảng xếp hạng.']};
+const COLORS=['#f6a58f','#c3cdb5','#c9bfe6','#e5d3b8','#b9c7dc','#e9b7bd'];
+function setAccount(u){
+ const r=ROLE[u.role]||ROLE.learner,ini=(u.name||'?').trim().charAt(0).toUpperCase(),col=u.role==='admin'?'#f6a58f':COLORS[u.id%COLORS.length];
+ [$('av'),$('mAv')].forEach(e=>{e.textContent=ini;e.style.background=col});
+ $('whoName').textContent=$('mName').textContent=u.name;$('mEmail').textContent=u.email;
+ [$('whoRole'),$('mRole')].forEach(e=>{e.textContent=r[0];e.className='role r-'+u.role});
+ $('mTeam').textContent=u.team||'Chưa phân team';$('mCan').textContent=r[1];
+ $('acct').title=`${u.name} · ${r[0]}`;
+}
+const menuOpen=o=>{$('menu').hidden=!o;$('acct').setAttribute('aria-expanded',o);if(o)$('logout').focus()};
+$('acct').onclick=e=>{e.stopPropagation();menuOpen($('menu').hidden)};
+document.addEventListener('click',e=>{if(!$('menu').hidden&&!e.target.closest('#menu'))menuOpen(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menu').hidden){menuOpen(false);$('acct').focus()}});
+$('logout').onclick=async()=>{await API.post('/api/logout').catch(()=>{});sessionStorage.setItem('bye','1');location.hash='';location.reload()};
 
-let admin=false,cfg={};
-const LEARN_SUB=()=>cfg.mail?'Lần đầu: nhập email, đặt nickname và chọn team. Lần sau: chỉ cần email — chúng tôi gửi link đăng nhập vào hộp thư của bạn.':'Lần đầu: nhập email, đặt nickname và chọn team. Lần sau: chỉ cần đúng email và nickname đó.';
-function setMode(a){admin=a;$('learnFields').hidden=a;$('adminFields').hidden=!a;
- $('authTitle').textContent=a?'Đăng nhập quản trị':'Vào học';
- $('authSub').textContent=a?'Dành cho tài khoản L&D đã được tạo sẵn.':LEARN_SUB();
- $('authGo').textContent=a?'Đăng nhập':'Vào học';$('authSwitch').textContent=a?'← Tôi là học viên':'Đăng nhập quản trị (L&D)';$('authErr').textContent=''}
-$('authSwitch').onclick=()=>setMode(!admin);
+let admin=false,signup=false,cfg={};
+function setMode(a,su=signup){admin=a;signup=su;
+ document.querySelectorAll('.roles button').forEach(b=>b.setAttribute('aria-selected',(b.dataset.role==='admin')===a));
+ document.querySelectorAll('#learnSteps button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.step==='signup')===su));
+ $('learnSteps').hidden=a;$('adminFields').hidden=!a;$('signupFields').hidden=a||!su;
+ $('nickWrap').hidden=a||(cfg.mail&&!su); // with email links, returning learners only need their email
+ $('authTitle').textContent=a?'Đăng nhập quản trị':su?'Đăng ký học':'Vào học';
+ $('authSub').textContent=a?'Dành cho tài khoản L&D đã được tạo sẵn.'
+  :su?'Nhập email công ty, đặt một nickname (tên hiển thị trong Hub) và chọn team. Chỉ làm một lần.'
+  :cfg.mail?'Nhập email bạn đã đăng ký — chúng tôi gửi link đăng nhập vào hộp thư.':'Nhập đúng email và nickname bạn đã dùng khi đăng ký.';
+ $('authGo').textContent=a?'Đăng nhập quản trị':su?'Đăng ký & vào học':cfg.mail?'Gửi link đăng nhập':'Vào học';
+ $('authErr').textContent=''}
+document.querySelector('.roles').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.role==='admin')};
+$('learnSteps').onclick=e=>{const b=e.target.closest('button');if(b)setMode(false,b.dataset.step==='signup')};
 $('authForm').onsubmit=async e=>{e.preventDefault();$('authErr').textContent='';$('authGo').disabled=true;
  try{
   if(admin)await API.post('/api/login',{email:$('fEmail').value,password:$('fPw').value});
-  else{const r=await API.post('/api/learner',{email:$('fEmail').value,nickname:$('fNick').value,code:$('fCode').value,team:$('fTeam').value});
+  else{if(signup&&!$('fTeam').value)throw new Error('Hãy chọn team của bạn');
+   const r=await API.post('/api/learner',signup?{email:$('fEmail').value,nickname:$('fNick').value,code:$('fCode').value,team:$('fTeam').value}:{email:$('fEmail').value,nickname:$('fNick').value});
    if(r.sent){showSent($('fEmail').value);return}}
   startApp(await API.get('/api/me'));
- }catch(err){$('authErr').textContent=err.message}finally{$('authGo').disabled=false}};
+ }catch(err){$('authErr').textContent=!admin&&!signup&&/chưa đăng ký|chọn team|Mã tham gia/.test(err.message)?'Email này chưa có tài khoản. Chọn "Đăng ký mới" ở trên để tạo tài khoản.':err.message}finally{$('authGo').disabled=false}};
 
 function showSent(email){[...$('authForm').children].forEach(c=>{if(c.id!=='sentBox'&&!c.classList.contains('tape'))c.dataset.hid=c.hidden?'1':'',c.hidden=true});
  $('sentBox').hidden=false;$('sentText').textContent=`Nếu ${email} hợp lệ, link đăng nhập đã được gửi tới hộp thư. Link có hiệu lực 15 phút và chỉ dùng được một lần — hãy kiểm tra cả mục Spam.`}
 $('sentBack').onclick=()=>{[...$('authForm').children].forEach(c=>{if(c.id!=='sentBox'&&!c.classList.contains('tape'))c.hidden=c.dataset.hid==='1'});$('sentBox').hidden=true};
 (async()=>{
  cfg=await fetch('/api/config').then(r=>r.json());
- if(cfg.mail)$('firstNote').textContent='Nickname, team và mã tham gia chỉ cần khi đăng ký lần đầu.';
  $('fTeam').insertAdjacentHTML('beforeend',cfg.teams.map(t=>`<option>${t.replace(/&/g,'&amp;')}</option>`).join(''));
  $('codeWrap').hidden=!cfg.needCode;
  const r=await fetch('/api/me',{credentials:'same-origin'});
- if(r.ok)startApp(await r.json());else{$('auth').hidden=false;setMode(false);
+ if(r.ok)startApp(await r.json());else{$('auth').hidden=false;setMode(false,false);
+  if(sessionStorage.getItem('bye')){sessionStorage.removeItem('bye');$('authOk').hidden=false;$('authOk').textContent='Bạn đã đăng xuất.'}
   if(location.hash==='#link-het-han'){$('authErr').textContent='Link đăng nhập đã hết hạn hoặc đã được dùng. Hãy nhập email để nhận link mới.';history.replaceState(null,'','/')}}
 })();
 }
