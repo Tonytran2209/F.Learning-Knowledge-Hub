@@ -212,6 +212,24 @@ html.embedded{--dock:80px}
 html.embedded body{padding-bottom:var(--dock)}
 html.embedded .toast{bottom:calc(var(--dock) + 12px)}
 html.embedded .composer{bottom:calc(var(--dock) + 8px)}
+
+/* Today card: goal first, then two quiet figures, then the race line */
+.today h3{margin-bottom:20px}
+.today .goal{display:flex;align-items:center;gap:20px}
+.today .lbl,.kv dt{font-size:13px;color:var(--mute);font-weight:500}
+.today .big{font-size:20px;font-weight:700;line-height:1.3;margin:2px 0}
+.today .goal .small{margin:0}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 0;padding:20px 0 0;border-top:1px solid var(--line)}
+.kv div{display:flex;flex-direction:column;gap:4px}
+.kv dd{margin:0;display:flex;align-items:center;gap:8px;font-size:22px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.kv dd .ico{width:18px;height:18px;color:var(--coral)}
+.kv .small{font-size:13px}
+.today .foot2{margin:20px 0 16px}
+.today .ring span{font-size:22px;font-weight:700}
+/* knowledge dots and avatars are round */
+.item .dot,.moreCard .ic{border-radius:50%}
+/* numbers and labels use the body face; Rethink Sans stays on headings and the logo */
+.stat,.kv dd{font-family:Inter,system-ui,sans-serif}
 </style>
 </head>
 <body>
@@ -416,10 +434,18 @@ function Home({me,ui,go,send,open,rank,rankList,toggleSave}){
    <div className="tabs" role="tablist">${[['cont','Học tiếp'],['today','Gợi ý hôm nay'],['saved','Đã lưu'],['recent','Gần đây']].map(([k,l])=>html`<button key=${k} role="tab" aria-selected=${tab===k} className=${tab===k?'on':''} onClick=${()=>setTab(k)}>${l}</button>`)}</div>
    ${lists[tab].length?lists[tab].map(id=>{const u=byId[id];return html`<div key=${id} className="item">${dotFor(u)}<button style=${{flex:1,textAlign:'left'}} onClick=${()=>open({kind:kindOf(u),title:u.t,ids:[id]},'home')}><b>${u.t}</b><span className="small">${u.c} · ${u.m} phút${me.done[id]?' · đã xong':''}</span></button><button aria-label="Lưu" onClick=${()=>toggleSave(id)} title=${ui.saved.includes(id)?'Bỏ lưu':'Lưu'}>${ui.saved.includes(id)?html`<${Ico} n="bookmarkOn"/>`:html`<${Ico} n="bookmark"/>`}</button></div>`}):html`<p className="small">Chưa có gì ở đây. Hỏi Pip ở trên, hoặc mở thư viện.</p>`}
   </div>
-  <div className="paper"><h3>Hôm nay</h3>
-   <div className="row" style=${{marginTop:12}}><div className="ring" style=${{'--p':pct}}><span>${me.todayMin}/${me.user.goal}<small>phút</small></span></div>
-    <div><div className="stat"><${Ico} n="sun"/>${me.streak} ngày</div><div className="small">chuỗi học · cuối tuần được bảo vệ</div><div style=${{marginTop:8}}><b>${me.xp}</b> XP${rank?html` · <b>#${rank}</b> tuần này`:''}</div></div></div>
-   <p className="small">${!rank?'Tài khoản quản trị không tham gia đường đua.':next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}`:'Bạn đang dẫn đầu đường đua tuần này'}</p>
+  <div className="paper today"><h3>Hôm nay</h3>
+   <div className="goal">
+    <div className="ring" style=${{'--p':pct}}><span>${me.todayMin}<small>phút</small></span></div>
+    <div><div className="lbl">Mục tiêu ${me.user.goal} phút mỗi ngày</div>
+     <div className="big">${goalDone?'Đã đạt mục tiêu':`Còn ${me.user.goal-me.todayMin} phút`}</div>
+     <div className="small">${goalDone?'Học thêm vẫn được tính vào chuỗi học':'Tính theo thời gian bạn thật sự học'}</div></div>
+   </div>
+   <dl className="kv">
+    <div><dt>Chuỗi học</dt><dd><${Ico} n="sun"/>${me.streak} ngày</dd><span className="small">Cuối tuần được bảo vệ</span></div>
+    <div><dt>XP tuần này</dt><dd>${me.weekXp} XP</dd><span className="small">${rank?`Hạng #${rank} · tổng ${me.xp} XP`:`Tổng ${me.xp} XP`}</span></div>
+   </dl>
+   <p className="small foot2">${!rank?'Tài khoản quản trị không tham gia đường đua':next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}`:'Bạn đang dẫn đầu đường đua tuần này'}</p>
    <button className="btn soft" onClick=${()=>go('race')}>Mở Đường đua học tập</button>
   </div>
  </div></section>
