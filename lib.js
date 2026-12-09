@@ -1,26 +1,49 @@
 // Pure rules shared by the server and tests: points, dates (Asia/Ho_Chi_Minh), streak, badges, pilot course.
 
-export const COURSE = {
-  id: 'comm-m1',
-  unit: 'comm-inner', // the Hub knowledge unit this module completes
-  title: 'Khóa Giao tiếp · Module 1: Xây dựng nền tảng nội tâm',
-  reads: ['r1', 'r2', 'r3'],
-  checks: ['rank', 'match1', 'match2', 'mc1', 'mc2', 'mc3', 'fill1', 'fill2'],
-  reflections: ['ref1', 'ref2'],
-};
-COURSE.total = COURSE.reads.length + COURSE.checks.length + COURSE.reflections.length; // 13
-COURSE.target = Math.ceil(COURSE.total * 0.7); // 10 — module counts as done at ≥70% of actions
+// Course modules live in the DB (seeded from seed/modules/*.json, edited by L&D in the admin tab).
+export const PASS = 0.7; // a module counts as done at ≥70% of its actions
+export const PRACTICE_TYPES = ['rank', 'match', 'mc', 'fill', 'reflect'];
 
-export const CHECK_LABELS = {
-  rank: ['Sắp xếp các bước xử lý nhà phê bình nội tâm', 'Nhận diện → nhìn lại theo hướng khác → làm một hoạt động giúp bình tĩnh.'],
-  match1: ['Nối chiến lược với mô tả', 'Mindfulness · Cognitive Restructuring · Affirmations.'],
-  match2: ['Nối thành phần của Confidence Cycle', 'Belief → Action → Competence.'],
-  mc1: ['Trắc nghiệm: Behavior trong Cognitive Triangle', 'Hành vi ảnh hưởng tới tương tác tiếp theo thế nào.'],
-  mc2: ['Trắc nghiệm: tinh thần prosilience', 'Chuẩn bị trước cho phản bác thay vì cố hoàn hảo.'],
-  mc3: ['Trắc nghiệm: emotional resilience', 'Ghi nhận, bình tâm, rồi trao đổi thẳng thắn.'],
-  fill1: ['Điền chỗ trống: Cognitive Triangle', 'Thoughts · Feelings · Behaviors.'],
-  fill2: ['Điền chỗ trống: Confidence Cycle', 'Action → Competence → Self-belief → Confidence.'],
-};
+// Validates a module as L&D writes it; returns an error string or null.
+export function moduleError(m) {
+  const ID = /^[\w-]{1,30}$/, txt = v => typeof v === 'string' && v.trim().length > 0;
+  if (!m || typeof m !== 'object') return 'Module phải là một object JSON';
+  if (!/^[a-z0-9-]{2,23}$/.test(m.id || '')) return 'id module: 2–23 ký tự a-z, 0-9, dấu gạch ngang';
+  if (!txt(m.title)) return 'Thiếu title';
+  if (!Array.isArray(m.reads) || !Array.isArray(m.practice)) return 'Cần có mảng reads và practice';
+  const seen = new Set();
+  for (const r of m.reads) {
+    if (!ID.test(r?.id || '') || seen.has(r.id)) return `reads: id "${r?.id}" thiếu, sai dạng hoặc bị trùng`;
+    seen.add(r.id);
+    if (!txt(r.title)) return `reads ${r.id}: thiếu title`;
+  }
+  for (const p of m.practice) {
+    const at = `practice ${p?.id}`;
+    if (!ID.test(p?.id || '') || seen.has(p.id)) return `practice: id "${p?.id}" thiếu, sai dạng hoặc bị trùng`;
+    seen.add(p.id);
+    if (!PRACTICE_TYPES.includes(p.type)) return `${at}: type phải là một trong ${PRACTICE_TYPES.join(', ')}`;
+    const pairs = v => Array.isArray(v) && v.length > 0 && v.every(x => Array.isArray(x) && x.length === 2);
+    if (p.type === 'reflect') { if (!txt(p.title) || !txt(p.prompt)) return `${at}: cần title và prompt`; continue; }
+    if (p.type !== 'fill' && !txt(p.q)) return `${at}: thiếu câu hỏi q`;
+    if (p.type === 'rank' && !(p.items && Array.isArray(p.order) && p.order.length === Object.keys(p.items).length && p.order.every(k => k in p.items))) return `${at}: order phải liệt kê đủ các khóa của items`;
+    if (p.type === 'match' && !(pairs(p.terms) && pairs(p.defs) && p.answer && p.terms.every(([t]) => p.defs.some(([d]) => d === p.answer[t])))) return `${at}: terms/defs/answer chưa khớp`;
+    if (p.type === 'mc' && !(pairs(p.opts) && p.opts.some(([o]) => o === p.ans))) return `${at}: ans phải là id của một lựa chọn trong opts`;
+    if (p.type === 'fill' && !(txt(p.tpl) && Array.isArray(p.bank) && Array.isArray(p.ans) && (p.tpl.match(/\{\d+\}/g) || []).length === p.ans.length && p.ans.every(a => p.bank.includes(a)))) return `${at}: số chỗ trống {0},{1}… phải bằng số đáp án, và đáp án phải có trong bank`;
+  }
+  if (!seen.size) return 'Module cần ít nhất một hoạt động';
+  return null;
+}
+// Derived ids/labels the server needs for XP, completion and reports.
+export function moduleInfo(m) {
+  const checks = m.practice.filter(p => p.type !== 'reflect');
+  const total = m.reads.length + m.practice.length;
+  return {
+    id: m.id, unit: m.unit || '', title: [m.course, m.title].filter(Boolean).join(' · '),
+    reads: m.reads.map(r => r.id), checks: checks.map(p => p.id), reflections: m.practice.filter(p => p.type === 'reflect').map(p => p.id),
+    labels: Object.fromEntries(checks.map(p => [p.id, [p.report || p.label || p.id, p.hint || '']])),
+    total, target: Math.ceil(total * PASS),
+  };
+}
 
 // Proposal: one currency (XP) for Hub and Course. XP only for finishing real learning, never for time online.
 // Each (user, type, item) earns XP once; time is tracked separately (minutes) and drives the daily goal + streak.

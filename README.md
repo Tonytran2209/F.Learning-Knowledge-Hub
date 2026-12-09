@@ -1,12 +1,22 @@
 # F.Learning Knowledge Hub · Pilot
 
-Nơi học nội bộ của F.Learning Studio: hỏi Pip → học đúng phần cần → được ghi nhận. Bản pilot gồm 3 phần dưới một thanh tab:
+Nơi học nội bộ của F.Learning Studio: hỏi Pip → học đúng phần cần → được ghi nhận. Bản pilot gồm 4 phần dưới một thanh tab:
 
 | Trang | Ai thấy | Nội dung |
 |---|---|---|
 | **Knowledge Hub** (`public/hub.html`) | Mọi người | Hỏi Pip (tiếng Việt, gõ có dấu hay không dấu đều được), Làm việc với AI, Thư viện, Đường đua học tập |
-| **Khóa học** (`public/course.html`) | Mọi người | Khóa Giao tiếp · Module 1: Xây dựng nền tảng nội tâm (3 tình huống, 8 bài thực hành, 2 phản tư) |
-| **Báo cáo** (`public/report.html`) | Team Lead, L&D | Tổng hợp theo **ngày / tuần / tháng** từ dữ liệu học thật của từng người |
+| **Khóa học** (`public/course.html`) | Mọi người | Các module đang mở. Hiện có Khóa Giao tiếp · Module 1: Xây dựng nền tảng nội tâm (3 tình huống, 8 bài thực hành, 2 phản tư) |
+| **Báo cáo** (`public/report.html`) | Team Lead, L&D | Tổng hợp theo **ngày / tuần / tháng** từ dữ liệu học thật của từng người, chọn được module |
+| **Quản trị** (`public/admin.html`) | L&D | Học viên (đổi team, sửa nickname/email, gộp, xóa) · Bài AI hằng tuần · Danh mục kiến thức · Module khóa học · Sao lưu và xuất CSV |
+
+## Nội dung do L&D quản lý
+
+Bài AI, 44 đơn vị kiến thức và các module khóa học nằm trong cơ sở dữ liệu, không còn nằm cứng trong code. Lần chạy đầu tiên server nạp bản gốc từ `seed/content.json` và `seed/modules/*.json`; sau đó L&D sửa trong tab Quản trị và file seed không còn được đọc lại.
+
+- **Bài AI:** form theo khung 4 câu hỏi (Có gì mới · Vì sao quan trọng · Việc nào được lợi · Áp dụng thế nào). Bài mới lên đầu Hub. Ẩn thay vì xóa, để lịch sử đọc bài vẫn còn.
+- **Danh mục:** sửa tiêu đề, tóm tắt, thời lượng, từ khóa để Pip tìm ra bài; thêm đơn vị mới; ẩn đơn vị.
+- **Module:** viết bằng JSON (5 loại bài thực hành: `mc`, `rank`, `match`, `fill`, `reflect`). Server kiểm tra cấu trúc trước khi lưu và cảnh báo nếu một mục đã có người làm bị xóa. Module hoàn thành ở ≥ 70% hoạt động. `unit` nối module với một đơn vị trong danh mục. Bỏ dấu "Mở cho học viên" để giữ module ở dạng nháp; L&D vẫn "Xem thử" được.
+- Nội dung module được hiển thị dạng HTML (để chứa hình SVG minh họa), nên chỉ tài khoản quản trị mới sửa được.
 
 ## Chạy local
 
@@ -28,12 +38,17 @@ npm test           # self-check: điểm, module 70%, streak, báo cáo
 | `LEAD_EMAILS` | Email học viên được xem báo cáo của team mình (Team Lead) | trống |
 | `TEAMS` | Danh sách team học viên chọn khi đăng ký (L&D đổi được sau) | `Account,BD,Production,L&D,Khác` |
 | `SHOW_MEMBERS` | `0` để ẩn bảng thành viên trong báo cáo (quyết định #1 của brief) | hiện |
+| `RESEND_API_KEY`, `MAIL_FROM` | Bật đăng nhập bằng link email qua [Resend](https://resend.com). `MAIL_FROM` dạng `F.Learning Hub <hub@tenmien.com>`, tên miền phải được xác minh trên Resend | tắt |
+| `APP_URL` | Địa chỉ gốc dùng trong link email | `https://$RAILWAY_PUBLIC_DOMAIN` |
 
 ## Tài khoản: 2 luồng
 
 - **Quản trị (L&D):** tạo sẵn qua `ADMIN_ACCOUNTS`, đăng nhập bằng email + mật khẩu ở "Đăng nhập quản trị". Danh sách được áp lại mỗi lần server khởi động: đổi mật khẩu trong biến là có hiệu lực, xóa một dòng là tài khoản đó mất quyền quản trị. Quản trị xem báo cáo mọi team, gán team cho học viên và duyệt tài liệu chia sẻ; không xuất hiện trong báo cáo hay bảng xếp hạng.
-- **Học viên:** tự đăng ký trên giao diện Hub với **email + nickname + team** (thêm mã pilot nếu có đặt `PILOT_CODE`). Lần sau vào lại chỉ cần đúng email và nickname đó (không phân biệt hoa thường). L&D đổi team cho học viên trong tab Báo cáo → "L&D · Học viên" nếu chọn nhầm.
-- Không có mật khẩu cho học viên: ai biết email và nickname của người khác thì vào được tài khoản đó. Chấp nhận được cho pilot nội bộ; nếu mở rộng nên chuyển sang link đăng nhập gửi qua email.
+- **Học viên:** tự đăng ký trên giao diện Hub với **email + nickname + team** (thêm mã pilot nếu có đặt `PILOT_CODE`).
+  - **Khi đã cấu hình email (`RESEND_API_KEY` + `MAIL_FROM`):** học viên nhập email và nhận link đăng nhập (hiệu lực 15 phút, dùng một lần). Tài khoản mới chỉ được tạo khi người đó bấm link, tức là đã chứng minh sở hữu hộp thư.
+  - **Khi chưa cấu hình:** vào lại bằng đúng email + nickname (không phân biệt hoa thường). Ai biết cả hai thì vào được tài khoản đó, nên bật email trước khi mời toàn công ty.
+- Chống dò: tối đa 6 lần thử mỗi email và 100 lần mỗi IP trong 15 phút (5 lần cho đăng nhập quản trị). Sai nickname và email quản trị nhận cùng một thông báo.
+- Phiên đăng nhập hết hạn sau 90 ngày. Đổi email hoặc nickname trong tab Quản trị sẽ đăng xuất người đó khỏi mọi thiết bị.
 
 ## Hệ điểm đề xuất (một đơn vị: XP, chung cho Hub và Khóa học)
 
@@ -48,7 +63,7 @@ Nguyên tắc: **XP chỉ đến từ việc học xong nội dung thật, khôn
 | `reflection` — nộp bài phản tư | 10 | |
 | `apply` — viết kế hoạch áp dụng sau lộ trình / bài tích hợp | 20 | |
 | `path_complete` — xong mọi phần của lộ trình / bài tích hợp | 20 | Server kiểm tra đã xong hết các phần |
-| `module_complete` — xong ≥ 70% hành động của module (10/13) | 30 | Server tự tạo, đồng thời đánh dấu đơn vị `comm-inner` trong Hub là xong |
+| `module_complete` — xong ≥ 70% hành động của module (Module 1: 10/13) | 30 | Server tự tạo, đồng thời đánh dấu đơn vị `unit` của module trong Hub là xong |
 | `share_validated` — tài liệu chia sẻ được L&D duyệt | 15 | Chỉ L&D tạo |
 | `ask`, `ask_gap`, `more_read` | 0 | Chỉ tracking: câu hỏi cho Pip, câu Pip chưa có nội dung, đọc thêm |
 
@@ -58,19 +73,22 @@ Huy hiệu: Ngày học đầu tiên · Nhà thám hiểm AI (3 bài AI) · Xong
 
 ## Báo cáo
 
-`GET /api/report?period=day|week|month&date=YYYY-MM-DD[&team=…]` (giờ Việt Nam, tuần bắt đầu từ thứ Hai):
+`GET /api/report?period=day|week|month&date=YYYY-MM-DD[&team=…][&module=…]` (giờ Việt Nam, tuần bắt đầu từ thứ Hai):
 
-1. Tóm tắt · 2. Mức độ tham gia (người có học, tổng phút, số người đạt mục tiêu ngày ≥ 1 / 3 / 12 ngày theo kỳ, biểu đồ phút theo ngày) · 3. Tiến độ Module 1 (tính dồn đến hết kỳ, thời gian trung bình để xong) · 4. 3 bài thực hành có tỉ lệ đúng ngay lần đầu thấp nhất · 5. Làm việc với AI · 6. Câu hỏi Pip chưa trả lời được · 7. Gợi ý hành động (tự sinh từ dữ liệu) · 8. Bảng thành viên (không xếp hạng, không XP).
+1. Tóm tắt · 2. Mức độ tham gia (người có học, tổng phút, số người đạt mục tiêu ngày ≥ 1 / 3 / 12 ngày theo kỳ, biểu đồ phút theo ngày) · 3. Tiến độ module đang chọn (tính dồn đến hết kỳ, thời gian trung bình để xong) · 4. 3 bài thực hành có tỉ lệ đúng ngay lần đầu thấp nhất · 5. Làm việc với AI · 6. Câu hỏi Pip chưa trả lời được · 7. Gợi ý hành động (tự sinh từ dữ liệu) · 8. Bảng thành viên (không xếp hạng, không XP).
 
 ## Deploy (Railway)
 
-Service Node từ repo này, có **volume gắn vào `/data`** và `DATA_DIR=/data`. Chạy 1 replica (SQLite + giới hạn nhịp trong bộ nhớ). Health check: `/api/health`.
+Service Node từ repo này, có **volume gắn vào `/data`** và `DATA_DIR=/data`. Chạy 1 replica (SQLite, giới hạn nhịp và giới hạn đăng nhập trong bộ nhớ). Health check: `/api/health`.
+
+**Sao lưu:** mỗi ngày server ghi một bản sao vào `/data/backups` (giữ 14 bản). Bản này cứu được khi dữ liệu bị sửa sai, nhưng nằm cùng volume nên không cứu được khi mất volume: bật thêm backup volume của Railway, và định kỳ tải bản sao về từ tab Quản trị → Dữ liệu & sao lưu.
 
 Lệnh khởi động đặt bằng biến `RAILPACK_START_CMD=node --no-warnings server.js` (chạy thẳng Node, không qua `npm`). Mỗi lần deploy Railway dừng bản cũ bằng SIGTERM; server bắt tín hiệu này, đóng SQLite rồi thoát mã 0. Nếu chạy qua `npm`, bản cũ bị báo "Crashed" và trạng thái commit trên GitHub chuyển sang "Deployment failed" dù bản mới vẫn chạy tốt.
 
 ## Chưa có trong pilot
 
-- Email báo cáo tự động sáng thứ Hai (cần SMTP): hiện Team Lead mở tab Báo cáo.
-- Màn hình L&D đăng bài AI hằng tuần: các bài AI vẫn là nội dung mẫu trong `hub.html`.
-- Pip dùng so khớp từ khóa/ý định (không phải LLM); nội dung các khóa khác ngoài Module 1 chưa được tải lên.
-- Học viên quên nickname: tạm thời L&D tra trong bảng "L&D · Học viên" (cột Nickname).
+- Email báo cáo tự động sáng thứ Hai: hiện Team Lead mở tab Báo cáo. Khi đã cấu hình Resend, phần gửi email đã sẵn để làm tiếp.
+- Đo trước/sau theo mục tiêu học tập của module.
+- Pip dùng so khớp từ khóa/ý định (không phải LLM). Các bài AI hiện có vẫn là bài mẫu, và 44 đơn vị kiến thức phần lớn chưa có tóm tắt: L&D thay dần trong tab Quản trị.
+- Sắp xếp lại thứ tự bài AI và đơn vị trong danh mục (hiện: bài AI mới nhất lên đầu, đơn vị mới xuống cuối).
+- Học viên quên nickname (khi chưa bật email): L&D tra trong tab Quản trị → Học viên.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Khóa Giao tiếp · Module 1: Xây dựng nền tảng nội tâm</title>
+<title>Khóa học · F.Learning Knowledge Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rethink+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -40,7 +40,9 @@ p{margin:0 0 10px}
 .tag.done{background:color-mix(in srgb,var(--ok) 20%,var(--paper));color:var(--ok)}
 /* header */
 .top{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%,var(--sky3));color:#fff;padding:14px max(5vw,16px) 18px;position:relative}
-.bar1{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;opacity:.9}
+.bar1{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;opacity:.9;flex-wrap:wrap}
+#modPick{margin-left:auto;min-height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;font:600 13px Inter,sans-serif;padding:4px 10px;color-scheme:dark;max-width:100%}
+#modPick option{color:#1f2a44}
 .titlebar{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;max-width:980px;margin:10px auto 14px}
 .titlebar svg{width:70px;flex:none}
 .stats{display:flex;gap:10px;flex-wrap:wrap;align-items:center;max-width:980px;margin:0 auto 10px;font-size:13px}
@@ -130,8 +132,8 @@ textarea{width:100%;min-height:76px;border:1.5px solid var(--line);border-radius
 </head>
 <body>
 <header class="top">
- <div class="bar1"><span id="pipMini"></span>Knowledge Hub <span style="opacity:.75">/ Khóa Giao tiếp</span></div>
- <div class="titlebar"><div><div style="opacity:.8;font-weight:600;font-size:13px">Khóa Giao tiếp · Module 1</div><h1>Xây dựng nền tảng nội tâm</h1></div></div>
+ <div class="bar1"><span id="pipMini"></span>Knowledge Hub <span style="opacity:.75" id="crumb">/ Khóa học</span><select id="modPick" aria-label="Chọn module" hidden></select></div>
+ <div class="titlebar"><div><div style="opacity:.8;font-weight:600;font-size:13px" id="kicker"></div><h1 id="modTitle">Đang tải…</h1></div></div>
  <div class="stats"><b id="statsText"></b><span class="exp" id="expBadge"></span></div>
  <div class="prog"><i id="prog"></i><span class="mark" id="mark"></span></div>
  <div id="bannerDone"></div>
@@ -154,224 +156,121 @@ function pip(mood,w){
  <path d="M8 165 C8 80 52 26 100 26 C148 26 192 80 192 165Z" fill="url(#pb${mood})"/>${eyes[mood]}<path d="${mouth[mood]}" stroke="#1f2a44" stroke-width="3.5" fill="${mood==='cheer'?'#1f2a44':'none'}" stroke-linecap="round"/></svg>`;
 }
 
-/* ---------- real content: Communication Course · Module 1 · Building Your Inner Foundation
-   (Learning Goal / Why These Lessons Matter are admin-only — intentionally not shown to the learner) ---------- */
-const MODEL_CYCLE=`<svg class="modelSvg" viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vòng Tròn Tự Tin: Niềm tin, Hành động, Năng lực, Tự tin">
- <defs><marker id="arrowC" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5d6680"/></marker></defs>
- <rect x="10" y="20" width="120" height="56" rx="12" fill="#e9dff5" stroke="#9b8ec4" stroke-width="2"/><text x="70" y="53" text-anchor="middle" font-family="Inter" font-size="15" font-weight="700" fill="#1f2a44">Niềm tin</text>
- <rect x="175" y="20" width="120" height="56" rx="12" fill="#fde3d8" stroke="#f07a5a" stroke-width="2"/><text x="235" y="53" text-anchor="middle" font-family="Inter" font-size="15" font-weight="700" fill="#1f2a44">Hành động</text>
- <rect x="340" y="20" width="120" height="56" rx="12" fill="#e3ead8" stroke="#6f9a88" stroke-width="2"/><text x="400" y="53" text-anchor="middle" font-family="Inter" font-size="15" font-weight="700" fill="#1f2a44">Năng lực</text>
- <rect x="505" y="20" width="120" height="56" rx="12" fill="#fde3d8" stroke="#f07a5a" stroke-width="2"/><text x="565" y="53" text-anchor="middle" font-family="Inter" font-size="15" font-weight="700" fill="#1f2a44">Tự tin</text>
- <g stroke="#5d6680" stroke-width="2.5" fill="none" marker-end="url(#arrowC)"><path d="M130 48 H172"/><path d="M295 48 H337"/><path d="M460 48 H502"/></g>
- <path d="M565 76 C 565 150, 70 150, 70 76" stroke="#5d6680" stroke-width="2.5" fill="none" marker-end="url(#arrowC)"/>
-</svg>`;
-const MODEL_BOUNCE=`<svg class="modelSvg" viewBox="0 0 480 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mô hình bật lại sau vấp ngã">
- <g stroke="#c9c0ae" stroke-width="2"><line x1="240" y1="140" x2="240" y2="52"/><line x1="240" y1="140" x2="400" y2="82"/><line x1="240" y1="140" x2="400" y2="192"/><line x1="240" y1="140" x2="240" y2="242"/><line x1="240" y1="140" x2="65" y2="192"/><line x1="240" y1="140" x2="65" y2="82"/></g>
- <circle cx="240" cy="140" r="52" fill="#f07a5a"/><text x="240" y="135" text-anchor="middle" font-family="Inter" font-size="13" font-weight="800" fill="#fff">BOUNCE</text><text x="240" y="153" text-anchor="middle" font-family="Inter" font-size="13" font-weight="800" fill="#fff">BACK</text>
- <g font-family="Inter" font-size="12" font-weight="700" fill="#1f2a44">
-  <rect x="190" y="14" width="100" height="40" rx="10" fill="#fbf8f2" stroke="#e2dacb"/><text x="240" y="32" text-anchor="middle">Khó khăn</text><text x="240" y="46" text-anchor="middle">rồi sẽ qua</text>
-  <rect x="330" y="54" width="130" height="40" rx="10" fill="#fbf8f2" stroke="#e2dacb"/><text x="395" y="72" text-anchor="middle">Không ai</text><text x="395" y="86" text-anchor="middle">hoàn hảo</text>
-  <rect x="330" y="164" width="130" height="40" rx="10" fill="#fbf8f2" stroke="#e2dacb"/><text x="395" y="182" text-anchor="middle">Đừng phóng</text><text x="395" y="196" text-anchor="middle">đại vấn đề</text>
-  <rect x="190" y="204" width="100" height="40" rx="10" fill="#fbf8f2" stroke="#e2dacb"/><text x="240" y="222" text-anchor="middle">Nhìn đúng</text><text x="240" y="236" text-anchor="middle">tỉ lệ</text>
-  <rect x="5" y="164" width="120" height="40" rx="10" fill="#fbf8f2" stroke="#e2dacb"/><text x="65" y="182" text-anchor="middle">Người khác</text><text x="65" y="196" text-anchor="middle">có thể giúp</text>
-  <rect x="5" y="54" width="120" height="40" rx="10" fill="#fbf8f2" stroke="#e2dacb"/><text x="65" y="72" text-anchor="middle">Tập trung</text><text x="65" y="86" text-anchor="middle">vào điểm tốt</text>
- </g>
-</svg>`;
-const MODEL_PILLARS=`<svg class="modelSvg" viewBox="0 0 480 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ba trụ cột của khả năng phục hồi: Thể chất, Cảm xúc, Tinh thần">
- <rect x="20" y="40" width="440" height="16" rx="8" fill="#1f2a44"/><text x="240" y="33" text-anchor="middle" font-family="Inter" font-size="12" font-weight="800" fill="#1f2a44" letter-spacing="1">RESILIENCE</text>
- <rect x="45" y="56" width="90" height="120" fill="#fde3d8"/><rect x="35" y="56" width="110" height="12" rx="4" fill="#f07a5a"/><rect x="35" y="176" width="110" height="12" rx="4" fill="#f07a5a"/>
- <text x="90" y="125" text-anchor="middle" font-family="Inter" font-size="15" font-weight="700" fill="#1f2a44">Thể chất</text><text x="90" y="210" text-anchor="middle" font-family="Inter" font-size="12" fill="#5d6680">Năng lượng &amp; tập trung</text>
- <rect x="195" y="56" width="90" height="120" fill="#e9dff5"/><rect x="185" y="56" width="110" height="12" rx="4" fill="#9b8ec4"/><rect x="185" y="176" width="110" height="12" rx="4" fill="#9b8ec4"/>
- <text x="240" y="125" text-anchor="middle" font-family="Inter" font-size="15" font-weight="700" fill="#1f2a44">Cảm xúc</text><text x="240" y="210" text-anchor="middle" font-family="Inter" font-size="12" fill="#5d6680">Xử lý sự từ chối</text>
- <rect x="345" y="56" width="90" height="120" fill="#e3ead8"/><rect x="335" y="56" width="110" height="12" rx="4" fill="#6f9a88"/><rect x="335" y="176" width="110" height="12" rx="4" fill="#6f9a88"/>
- <text x="390" y="125" text-anchor="middle" font-family="Inter" font-size="15" font-weight="700" fill="#1f2a44">Tinh thần</text><text x="390" y="210" text-anchor="middle" font-family="Inter" font-size="12" fill="#5d6680">Tỉnh táo khi áp lực</text>
-</svg>`;
-const READS=[
- {id:'r1',title:'Làm dịu nhà phê bình nội tâm',src:'"How to Quiet Your Inner Critic" (GQ)',
-  scenario:'Bạn đang chuẩn bị cho một buổi thuyết trình quan trọng, nhưng giọng nói bên trong cứ nhắc: "Cậu chưa sẵn sàng đâu." Làm sao để vượt qua sự hoài nghi bản thân và lấy lại tập trung?',
-  insights:['Thực hành Mindfulness để nhận ra những suy nghĩ tiêu cực đang tự nói với bản thân.','Dùng Cognitive Restructuring để thách thức và nhìn lại những suy nghĩ đó theo một hướng khác.','Kiên trì thay nhà phê bình nội tâm bằng những affirmations (lời tự khẳng định) mang tính xây dựng.'],
-  reframe:{from:'"Cậu chưa sẵn sàng đâu."',to:'"Cậu đã chuẩn bị đủ để tạo dấu ấn rồi. Giờ chỉ cần tập trung vào những điểm cậu nắm chắc nhất."'},
-  concept:{name:'Confidence Cycle',svg:MODEL_CYCLE,caption:'Niềm tin dẫn tới hành động, hành động tạo ra năng lực, năng lực lại củng cố sự tự tin — và vòng lặp cứ thế tiếp diễn.'},
-  takeaway:'Luyện tập kiên trì sẽ làm dịu nhà phê bình nội tâm và xây dựng sự tự tin.'},
- {id:'r2',title:'Nhìn lại những thất bại',src:'"Be Resilient and Overcome Setbacks by \'Reframing\' Them" (Investors)',
-  scenario:'Giữa buổi thuyết trình, sếp bạn ngắt lời: "Cái này lạc đề rồi." Làm sao để biến lời nhận xét đó thành một cơ hội học hỏi?',
-  insights:['Nhìn nhận vấn đề mà không quy nó thành chuyện cá nhân.','Biến trở ngại thành cơ hội để cải thiện.','Tìm thêm góc nhìn từ bên ngoài để điều chỉnh và phát triển.','Prosilience: chuẩn bị tinh thần trước cho trở ngại để đối mặt một cách bình tĩnh.'],
-  reframe:{from:'"Nhận xét này có nghĩa là mình đã thất bại. Ý tưởng của mình chưa đủ tốt."',to:'"Nhận xét này giúp mình thấy rõ chỗ cần cải thiện. Đây là cơ hội để làm rõ và củng cố bài thuyết trình của mình."'},
-  concept:{name:'Emotional Resilience ("Bounce Back")',svg:MODEL_BOUNCE,caption:'Khả năng phục hồi cảm xúc giúp bạn tách lời phê bình ra khỏi giá trị bản thân, để tập trung vào điều có thể hành động.'},
-  takeaway:'Nhìn lại vấn đề biến lời phê bình thành một bước đi cụ thể tiếp theo, chứ không phải bản án về giá trị của bạn.'},
- {id:'r3',title:'Khả năng phục hồi và lòng tự trọng',src:'"Building Resilience and Self-Esteem: A Powerful Combination" (Fearless)',
-  scenario:'Bạn liên tục bị khách hàng từ chối và bắt đầu hoài nghi chính mình. Làm sao để xây dựng lại sự tự tin?',
-  insights:['Khả năng phục hồi và lòng tự trọng gắn liền với nhau — củng cố cái này sẽ giúp cái kia vững hơn.','Tập trung vào những thành công nhỏ để lấy lại đà.','Xây dựng thói quen củng cố sức mạnh thể chất, cảm xúc và tinh thần.'],
-  reframe:{from:'"Mình cứ bị từ chối hoài — chắc mình không giỏi việc này."',to:'"Bị từ chối không phản ánh giá trị của mình, mà là cơ hội để thích nghi và cải thiện."'},
-  concept:{name:'Three Pillars of Resilience',svg:MODEL_PILLARS,caption:'Ba trụ cột cùng nâng đỡ khả năng phục hồi — thiếu một trụ, cả hệ vẫn đứng nhưng chông chênh hơn.'},
-  takeaway:'Khả năng phục hồi được xây dựng qua nỗ lực bền bỉ và từng bước nhỏ nhưng có ý nghĩa.'}
-];
-const MORE=[
- {t:'"How to Quiet Your Inner Critic"',s:'GQ',d:'Các chiến lược để đối phó với suy nghĩ tiêu cực về bản thân và xây dựng nhận thức về chính mình.'},
- {t:'"Be Resilient and Overcome Setbacks by \'Reframing\' Them"',s:'Investors',d:'Biến thử thách thành cơ hội và xây dựng growth mindset (tư duy phát triển).'},
- {t:'"Building Resilience and Self-Esteem: A Powerful Combination"',s:'Fearless',d:'Khám phá cách khả năng phục hồi và lòng tự trọng củng cố lẫn nhau.'}
-];
-const RANK={id:'rank',q:'Sắp xếp các bước sau theo đúng thứ tự để xử lý nhà phê bình nội tâm:',
- items:{a:'Thực hiện một hoạt động giúp bình tĩnh lại',b:'Nhận diện suy nghĩ tiêu cực',c:'Nhìn lại suy nghĩ tiêu cực theo một hướng khác'},order:['b','c','a']};
-const MATCH1={id:'match1',q:'Nối chiến lược với mô tả tương ứng:',
- terms:[['t1','Mindfulness'],['t2','Cognitive Restructuring'],['t3','Affirmations']],
- defs:[['A','Thay thế suy nghĩ tiêu cực bằng suy nghĩ tích cực.'],['B','Chú tâm quan sát suy nghĩ của mình mà không phán xét.'],['C','Thách thức và nhìn lại suy nghĩ tiêu cực theo một hướng khác.']],
- answer:{t1:'B',t2:'C',t3:'A'}};
-const MATCH2={id:'match2',q:'Nối từng thành phần của Confidence Cycle với mô tả tương ứng:',
- terms:[['t1','Belief'],['t2','Action'],['t3','Competence']],
- defs:[['A','Kết quả có được sau khi hành động và tích luỹ kinh nghiệm.'],['B','Tia lửa khởi đầu — niềm tin vào năng lực của chính mình.'],['C','Bước bạn thực sự bắt tay làm để đạt kết quả.']],
- answer:{t1:'B',t2:'C',t3:'A'}};
-const MCS=[
- {id:'mc1',q:'Sau một cuộc trò chuyện căng thẳng với khách hàng, bạn bắt đầu thấy bực bội và dễ cáu. Lựa chọn nào dưới đây minh hoạ rõ nhất việc yếu tố Behavior (Hành vi) trong Cognitive Triangle có thể ảnh hưởng đến tương tác tiếp theo của bạn?',
-  opts:[['a','Bạn bắt đầu xem lại mình có thể làm tốt hơn ở điểm nào trong cuộc trò chuyện đó.'],['b','Bạn quyết định đi dạo một chút để đầu óc thoải mái hơn trước khi trả lời email.'],['c','Bạn bất giác nghĩ: "Chắc mình không hợp để xử lý mấy khách hàng khó tính."'],['d','Bạn thấy hơi ngán khi thấy tên khách hàng đó xuất hiện trong hộp thư.']],ans:'b'},
- {id:'mc2',q:'Bạn sắp dẫn dắt một buổi họp nhóm để trình bày đề xuất dự án mới. Hành động nào dưới đây thể hiện rõ nhất tinh thần prosilience?',
-  opts:[['a','Tập luyện bài thuyết trình nhiều lần cho đến khi thật hoàn hảo, để giảm tối đa khả năng bị hỏi bất ngờ.'],['b','Chuẩn bị sẵn câu trả lời cho những câu hỏi có thể gặp, và luyện cách xử lý khi có ý kiến phản bác hay không đồng tình.'],['c','Chỉ tập trung vào mặt tích cực của dự án và mặc định cả nhóm sẽ dễ dàng đón nhận ý tưởng của bạn.'],['d','Dời buổi họp lại đến khi nào bạn cảm thấy hoàn toàn tự tin và chắc chắn về kết quả tốt.']],ans:'b'},
- {id:'mc3',q:'Một đồng nghiệp bất ngờ đưa ra nhận xét khá gay gắt về dự án bạn đang làm. Bạn thấy thất vọng và bắt đầu hoài nghi bản thân. Phản ứng nào dưới đây thể hiện rõ nhất emotional resilience?',
-  opts:[['a','Cảm ơn đồng nghiệp rồi sửa dự án ngay theo góp ý của họ, dù có vài điểm bạn không thực sự đồng ý.'],['b','Ghi nhận góp ý, dành thời gian để bình tâm lại, sau đó trao đổi thẳng thắn về từng điểm cụ thể và làm rõ kỳ vọng.'],['c','Rút hẳn khỏi dự án để bảo vệ lòng tự trọng và tránh nhận thêm phản hồi tiêu cực.'],['d','Giải thích với đồng nghiệp rằng nhận xét đó không công bằng, bảo vệ công sức của mình và nhấn mạnh những điểm tốt.']],ans:'b'}
-];
-const FILLS=[
- {id:'fill1',tpl:'Theo Cognitive Triangle, sự thay đổi trong {0} có thể ảnh hưởng đến cả {1} lẫn {2} của bạn.',bank:['Thoughts','Feelings','Behaviors'],ans:['Thoughts','Feelings','Behaviors']},
- {id:'fill2',tpl:'Confidence Cycle là một vòng lặp phản hồi: belief (niềm tin) thúc đẩy {0}, giúp cải thiện {1}, từ đó củng cố thêm {2}, và cuối cùng tạo động lực cho {3}.',bank:['Action','Competence','Self-belief','Confidence'],ans:['Action','Competence','Self-belief','Confidence']}
-];
-const REFS=[
- {id:'ref1',title:'Bài tập phản tư: Làm dịu nhà phê bình nội tâm',prompt:'Nhớ lại một tình huống gần đây mà suy nghĩ tiêu cực về bản thân đã cản trở sự tự tin của bạn. Viết ra: nhà phê bình nội tâm đã nói gì, bạn có thể nhìn lại những suy nghĩ đó theo hướng nào, và những affirmations (lời tự khẳng định) mang tính xây dựng nào có thể thay thế cho chúng.'},
- {id:'ref2',title:'Nhìn lại thất bại: Biến thử thách thành cơ hội',prompt:'Hãy tưởng tượng bạn đang pitch ý tưởng cho khách hàng, và họ nói: "Cái này chưa đáp ứng được nhu cầu của chúng tôi." Viết một câu trả lời vừa ghi nhận mối lo ngại đó, vừa chuyển hướng sang tinh thần hợp tác.'}
-];
-
-/* ---------- XP (hệ điểm chung với Hub): đọc = 5, mỗi hành động thực hành (bài tập/phản tư) = 10, xong module (≥70%) = +30 ---------- */
-const EXP_READ=5, EXP_PRACTICE=10;
-const MANDATORY_TOTAL = READS.length + 1/*rank*/ + 2/*match*/ + MCS.length + FILLS.length + REFS.length; // = 3 + 1+2+3+2+2 = 13
-const TARGET = Math.ceil(MANDATORY_TOTAL*0.7); // 70% rule
-
-/* ---------- state ---------- */
-const KEY='course-m1';
-let S={tab:'read',readIdx:0,practiceIdx:0,sidebarOpen:{read:true,practice:false,more:false},read:{},rank:{done:0,order:[]},match1:{done:0,pairs:{}},match2:{done:0,pairs:{}},pick1:null,pick2:null,
- mc1:null,mc2:null,mc3:null,fill1:{done:0,blanks:{}},fill2:{done:0,blanks:{}},selBlank:null,ref1:{done:0,text:''},ref2:{done:0,text:''},more:{}};
-// state lives on the server per user; every learning action is also sent as a tracked event (XP is decided server-side)
+/* ---------- module content comes from the server (L&D edits it in the admin tab). Fields per practice type:
+   rank{q,items,order} · match{q,terms,defs,answer} · mc{q,opts,ans} · fill{tpl,bank,ans} · reflect{title,prompt}
+   Learning goals stay admin-only — never shown to the learner. ---------- */
+const EXP_READ=5, EXP_PRACTICE=10, EXP_MODULE=30;
+const $=id=>document.getElementById(id);
+const TYPE_LABEL={rank:'Sắp xếp thứ tự',match:'Nối cặp',mc:'Trắc nghiệm',fill:'Điền vào chỗ trống',reflect:'Bài phản tư'};
+let M=null,KEY='',PR=[],TOTAL=0,TARGET=0,S=null;
 let loaded=false,saveT=null;
 const save=()=>{if(!loaded)return;clearTimeout(saveT);saveT=setTimeout(()=>API.put('/api/state/'+KEY,S).catch(()=>{}),500)};
-const track=(type,item,extra={})=>API.post('/api/events',{type,item,...extra}).then(()=>parent.postMessage({refresh:1},location.origin)).catch(()=>{});
+const track=(type,item,extra={})=>API.post('/api/events',{type,item:M.id+':'+item,...extra}).then(()=>parent.postMessage({refresh:1},location.origin)).catch(()=>{});
+const fresh=p=>({rank:{done:0,order:[]},match:{done:0,pairs:{}},mc:null,fill:{done:0,blanks:{}},reflect:{done:0,text:''}})[p.type];
+const itemDone=p=>p.type==='mc'?!!S[p.id]:!!(S[p.id]&&S[p.id].done);
+const spec=id=>PR.find(p=>p.id===id);
 
 function countDone(){
  let n=0,exp=0;
- READS.forEach(r=>{if(S.read[r.id]){n++;exp+=EXP_READ}});
- if(S.rank.done){n++;exp+=EXP_PRACTICE}
- if(S.match1.done){n++;exp+=EXP_PRACTICE}
- if(S.match2.done){n++;exp+=EXP_PRACTICE}
- MCS.forEach(m=>{if(S[m.id]){n++;exp+=EXP_PRACTICE}});
- FILLS.forEach(f=>{if(S[f.id].done){n++;exp+=EXP_PRACTICE}});
- REFS.forEach(r=>{if(S[r.id].done){n++;exp+=EXP_PRACTICE}});
+ M.reads.forEach(r=>{if(S.read[r.id]){n++;exp+=EXP_READ}});
+ PR.forEach(p=>{if(itemDone(p)){n++;exp+=EXP_PRACTICE}});
  return{n,exp};
 }
 
 /* ---------- read tab — one scenario at a time, no scroll-wall ---------- */
 function renderReadCurrent(){
- const i=S.readIdx,r=READS[i],done=!!S.read[r.id];
- return `<article class="card"><span class="tape t${i+1}"></span>
-   <div class="kicker">Tình huống thực tế · ${i+1}/${READS.length}</div><h2>${r.title}</h2>
-   <div class="quote">${r.scenario}</div>
-   <ul class="ins">${r.insights.map(x=>`<li>${x}</li>`).join('')}</ul>
-   <div class="reframe"><div class="box from">${r.reframe.from}</div><div class="arrow">→</div><div class="box to">${r.reframe.to}</div></div>
-   <div class="concept"><b>${r.concept.name}</b>${r.concept.svg}<span class="small">${r.concept.caption}</span></div>
-   <div class="takeaway">${r.takeaway}</div>
-   <div class="actRow"><span class="src">${r.src}</span>${done?'<span class="tag done">✓ Đã đọc · +'+EXP_READ+' XP</span>':`<button class="btn soft" data-a="read" data-v="${r.id}">Đánh dấu đã đọc</button>`}</div>
+ const i=S.readIdx,r=M.reads[i],done=!!S.read[r.id];
+ return `<article class="card"><span class="tape t${i%3+1}"></span>
+   <div class="kicker">Tình huống thực tế · ${i+1}/${M.reads.length}</div><h2>${r.title}</h2>
+   ${r.scenario?`<div class="quote">${r.scenario}</div>`:''}
+   ${r.insights&&r.insights.length?`<ul class="ins">${r.insights.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+   ${r.reframe?`<div class="reframe"><div class="box from">${r.reframe.from}</div><div class="arrow">→</div><div class="box to">${r.reframe.to}</div></div>`:''}
+   ${r.concept?`<div class="concept"><b>${r.concept.name}</b>${r.concept.svg||''}<span class="small">${r.concept.caption||''}</span></div>`:''}
+   ${r.takeaway?`<div class="takeaway">${r.takeaway}</div>`:''}
+   <div class="actRow"><span class="src">${r.src||''}</span>${done?'<span class="tag done">✓ Đã đọc · +'+EXP_READ+' XP</span>':`<button class="btn soft" data-a="read" data-v="${r.id}">Đánh dấu đã đọc</button>`}</div>
   </article>`;
 }
 
 /* ---------- practice tab ---------- */
 function fb(ok){return `<div class="fb ${ok?'ok':'no'}">${ok?'Chính xác — khớp với nội dung bài học.':'Chưa đúng hết, nhưng không sao — bên dưới là đáp án đúng để đối chiếu.'}</div>`}
-
-function renderRank(){
- const q=RANK,done=S.rank.done,chosen=S.rank.order,pool=Object.keys(q.items).filter(k=>!chosen.includes(k));
- const ok=done&&chosen.join()===q.order.join();
- return `<article class="card"><span class="tape t1"></span><div class="kicker">1 · Sắp xếp thứ tự</div><div class="qhead"><h2>${q.q}</h2></div>
-  <div class="slots">${[0,1,2].map(i=>`<div class="slot"><b>${i+1}.</b> ${chosen[i]?q.items[chosen[i]]:'<span class="small">(trống)</span>'}</div>`).join('')}</div>
-  ${!done?`<div>${pool.map(k=>`<button class="chip" data-a="rankPick" data-v="${k}">${q.items[k]}</button>`).join('')}</div>`:''}
-  ${!done&&chosen.length===3?'<button class="btn" data-a="rankCheck" style="margin-top:10px">Kiểm tra</button>':''}
-  ${!done&&chosen.length?'<button class="btn ghost" data-a="rankReset" style="margin-top:10px;margin-left:8px">Làm lại</button>':''}
-  ${done?fb(ok)+`<p class="small" style="margin-top:6px">Đáp án đúng: ${q.order.map(k=>q.items[k]).join(' → ')}</p>`:''}
- </article>`;
-}
-function renderMatch(spec,stateKey,pickKey){
- const st=S[stateKey],pick=S[pickKey],done=st.done;
- const pairedDefOf=termId=>st.pairs[termId];
- return `<article class="card"><span class="tape t2"></span><div class="kicker">${stateKey==='match1'?'2':'3'} · Nối cặp</div><h2>${spec.q}</h2>
-  <div class="matchGrid">
-   <div class="matchCol"><h3>Chọn mục bên trái…</h3>${spec.terms.map(([id,label])=>{const paired=pairedDefOf(id);const sel=pick===id;
-    return `<button class="termBtn ${sel?'sel':''} ${paired&&!done?'paired':''}" data-a="${pickKey}" data-v="${id}" ${done?'disabled':''}>${paired?`<span class="pairTag">${paired}</span>`:''}${label}</button>`}).join('')}</div>
-   <div class="matchCol"><h3>…rồi chọn mô tả khớp</h3>${spec.defs.map(([id,label])=>{const takenBy=Object.entries(st.pairs).find(([t,d])=>d===id);
-    const cls=done?(takenBy&&spec.answer[takenBy[0]]===id?'ok':(takenBy?'no':'')):'';
-    return `<button class="defBtn ${cls} ${takenBy&&!done?'paired':''}" data-a="${stateKey}Def" data-v="${id}" ${done?'disabled':''}>${label}</button>`}).join('')}</div>
-  </div>
-  ${!done&&Object.keys(st.pairs).length===spec.terms.length?`<button class="btn" data-a="${stateKey}Check">Kiểm tra</button>`:''}
-  ${!done&&Object.keys(st.pairs).length?`<button class="btn ghost" data-a="${stateKey}Reset" style="margin-left:8px">Làm lại</button>`:''}
-  ${done?fb(spec.terms.every(([id])=>st.pairs[id]===spec.answer[id])):''}
- </article>`;
-}
-function renderMC(m,idx){
- const picked=S[m.id];
- return `<article class="card"><span class="tape t3"></span><div class="kicker">${idx} · Trắc nghiệm</div><h2>${m.q}</h2>
-  <div class="opts">${m.opts.map(([id,label])=>{const sel=picked===id;const cls=picked?(id===m.ans?'ok':(sel?'no':'')):'';
-   return `<button class="opt ${cls}" data-a="mc" data-m="${m.id}" data-v="${id}" ${picked?'disabled':''}><span class="box">${id.toUpperCase()}</span><span>${label}</span></button>`}).join('')}</div>
-  ${picked?fb(picked===m.ans):''}
- </article>`;
-}
-function renderFill(f,idx){
- const st=S[f.id],done=st.done,used=Object.values(st.blanks);
- const bank=f.bank.filter(w=>!used.includes(w));
- let i=-1;
- const sentence=f.tpl.replace(/\{\d\}/g,()=>{i++;const k=i;const filled=st.blanks[k];const cls=done?(filled===f.ans[k]?'ok':'no'):(filled?'':'empty');const isSel=S.selBlank&&S.selBlank.id===f.id&&S.selBlank.k===k;
-  return `<span class="blank ${filled?'':'empty'} ${cls} ${isSel?'sel':''}" data-a="blankPick" data-f="${f.id}" data-k="${k}">${filled||'?'}</span>`});
- return `<article class="card"><span class="tape t1"></span><div class="kicker">${idx} · Điền vào chỗ trống</div>
-  <p class="fillWrap">${sentence}</p>
-  ${!done?`<div class="bank">${bank.map(w=>`<button class="chip" data-a="bankPick" data-v="${w}" data-f="${f.id}">${w}</button>`).join('')}</div>`:''}
-  ${!done&&Object.keys(st.blanks).length===f.ans.length?`<button class="btn" data-a="fillCheck" data-f="${f.id}" style="margin-top:10px">Kiểm tra</button>`:''}
-  ${!done&&Object.keys(st.blanks).length?`<button class="btn ghost" data-a="fillReset" data-f="${f.id}" style="margin-top:10px;margin-left:8px">Làm lại</button>`:''}
-  ${done?fb(f.ans.every((a,k)=>st.blanks[k]===a)):''}
- </article>`;
-}
-function renderRef(r,idx){
- const st=S[r.id];
- return `<article class="card"><span class="tape t2"></span><div class="kicker">Thực hành · Bài phản tư ${idx}</div><h2>${r.title}</h2><p>${r.prompt}</p>
-  <textarea id="ta-${r.id}" placeholder="Viết suy nghĩ của bạn…" ${st.done?'disabled':''}>${st.text||''}</textarea>
-  ${st.done?'<span class="tag done">✓ Đã hoàn thành · +'+EXP_PRACTICE+' XP</span>':`<button class="btn soft" data-a="refDone" data-v="${r.id}">Lưu &amp; đánh dấu xong</button>`}
- </article>`;
-}
-const PRACTICE_ITEMS=[
- ()=>renderRank(),
- ()=>renderMatch(MATCH1,'match1','pick1'),
- ()=>renderMatch(MATCH2,'match2','pick2'),
- ()=>renderMC(MCS[0],4),
- ()=>renderMC(MCS[1],5),
- ()=>renderMC(MCS[2],6),
- ()=>renderFill(FILLS[0],7),
- ()=>renderFill(FILLS[1],8),
- ()=>renderRef(REFS[0],1),
- ()=>renderRef(REFS[1],2)
-];
+const head=(p,i)=>`<div class="kicker">${i+1} · ${TYPE_LABEL[p.type]}</div>`;
+const R={
+ rank(q,i){
+  const st=S[q.id],done=st.done,chosen=st.order,keys=Object.keys(q.items),pool=keys.filter(k=>!chosen.includes(k));
+  const ok=done&&chosen.join()===q.order.join();
+  return `<article class="card"><span class="tape t1"></span>${head(q,i)}<div class="qhead"><h2>${q.q}</h2></div>
+   <div class="slots">${keys.map((_,k)=>`<div class="slot"><b>${k+1}.</b> ${chosen[k]?q.items[chosen[k]]:'<span class="small">(trống)</span>'}</div>`).join('')}</div>
+   ${!done?`<div>${pool.map(k=>`<button class="chip" data-a="rankPick" data-p="${q.id}" data-v="${k}">${q.items[k]}</button>`).join('')}</div>`:''}
+   ${!done&&chosen.length===keys.length?`<button class="btn" data-a="check" data-p="${q.id}" style="margin-top:10px">Kiểm tra</button>`:''}
+   ${!done&&chosen.length?`<button class="btn ghost" data-a="reset" data-p="${q.id}" style="margin-top:10px;margin-left:8px">Làm lại</button>`:''}
+   ${done?fb(ok)+`<p class="small" style="margin-top:6px">Đáp án đúng: ${q.order.map(k=>q.items[k]).join(' → ')}</p>`:''}
+  </article>`;
+ },
+ match(q,i){
+  const st=S[q.id],pick=S.pick[q.id],done=st.done;
+  return `<article class="card"><span class="tape t2"></span>${head(q,i)}<h2>${q.q}</h2>
+   <div class="matchGrid">
+    <div class="matchCol"><h3>Chọn mục bên trái…</h3>${q.terms.map(([id,label])=>{const paired=st.pairs[id];
+     return `<button class="termBtn ${pick===id?'sel':''} ${paired&&!done?'paired':''}" data-a="term" data-p="${q.id}" data-v="${id}" ${done?'disabled':''}>${paired?`<span class="pairTag">${paired}</span>`:''}${label}</button>`}).join('')}</div>
+    <div class="matchCol"><h3>…rồi chọn mô tả khớp</h3>${q.defs.map(([id,label])=>{const takenBy=Object.entries(st.pairs).find(([t,d])=>d===id);
+     const cls=done?(takenBy&&q.answer[takenBy[0]]===id?'ok':(takenBy?'no':'')):'';
+     return `<button class="defBtn ${cls} ${takenBy&&!done?'paired':''}" data-a="def" data-p="${q.id}" data-v="${id}" ${done?'disabled':''}>${label}</button>`}).join('')}</div>
+   </div>
+   ${!done&&Object.keys(st.pairs).length===q.terms.length?`<button class="btn" data-a="check" data-p="${q.id}">Kiểm tra</button>`:''}
+   ${!done&&Object.keys(st.pairs).length?`<button class="btn ghost" data-a="reset" data-p="${q.id}" style="margin-left:8px">Làm lại</button>`:''}
+   ${done?fb(q.terms.every(([id])=>st.pairs[id]===q.answer[id])):''}
+  </article>`;
+ },
+ mc(m,i){
+  const picked=S[m.id];
+  return `<article class="card"><span class="tape t3"></span>${head(m,i)}<h2>${m.q}</h2>
+   <div class="opts">${m.opts.map(([id,label])=>{const cls=picked?(id===m.ans?'ok':(picked===id?'no':'')):'';
+    return `<button class="opt ${cls}" data-a="mc" data-p="${m.id}" data-v="${id}" ${picked?'disabled':''}><span class="box">${id.toUpperCase()}</span><span>${label}</span></button>`}).join('')}</div>
+   ${picked?fb(picked===m.ans):''}
+  </article>`;
+ },
+ fill(f,i){
+  const st=S[f.id],done=st.done,used=Object.values(st.blanks);
+  const bank=f.bank.filter(w=>!used.includes(w));
+  let k=-1;
+  const sentence=f.tpl.replace(/\{\d+\}/g,()=>{k++;const filled=st.blanks[k];const cls=done?(filled===f.ans[k]?'ok':'no'):(filled?'':'empty');const isSel=S.selBlank&&S.selBlank.id===f.id&&S.selBlank.k===k;
+   return `<span class="blank ${filled?'':'empty'} ${cls} ${isSel?'sel':''}" data-a="blankPick" data-p="${f.id}" data-k="${k}">${filled||'?'}</span>`});
+  return `<article class="card"><span class="tape t1"></span>${head(f,i)}
+   <p class="fillWrap">${sentence}</p>
+   ${!done?`<div class="bank">${bank.map(w=>`<button class="chip" data-a="bankPick" data-v="${w}" data-p="${f.id}">${w}</button>`).join('')}</div>`:''}
+   ${!done&&Object.keys(st.blanks).length===f.ans.length?`<button class="btn" data-a="check" data-p="${f.id}" style="margin-top:10px">Kiểm tra</button>`:''}
+   ${!done&&Object.keys(st.blanks).length?`<button class="btn ghost" data-a="reset" data-p="${f.id}" style="margin-top:10px;margin-left:8px">Làm lại</button>`:''}
+   ${done?fb(f.ans.every((a,k)=>st.blanks[k]===a)):''}
+  </article>`;
+ },
+ reflect(r,i){
+  const st=S[r.id];
+  return `<article class="card"><span class="tape t2"></span>${head(r,i)}<h2>${r.title}</h2><p>${r.prompt}</p>
+   <textarea id="ta-${r.id}" placeholder="Viết suy nghĩ của bạn…" ${st.done?'disabled':''}>${(st.text||'').replace(/</g,'&lt;')}</textarea>
+   ${st.done?'<span class="tag done">✓ Đã hoàn thành · +'+EXP_PRACTICE+' XP</span>':`<button class="btn soft" data-a="refDone" data-p="${r.id}">Lưu &amp; đánh dấu xong</button>`}
+  </article>`;
+ },
+};
+const correct=p=>{const st=S[p.id];
+ if(p.type==='rank')return st.order.join()===p.order.join();
+ if(p.type==='match')return p.terms.every(([id])=>st.pairs[id]===p.answer[id]);
+ if(p.type==='fill')return p.ans.every((v,k)=>st.blanks[k]===v);
+};
 function renderPracticeCurrent(){
  const i=S.practiceIdx;
- return `<p class="small" style="margin:0 0 10px">Mục ${i+1}/${PRACTICE_ITEMS.length} · làm thử rồi bấm Kiểm tra — tính là 1 hành động dù đúng hay sai.</p>`+PRACTICE_ITEMS[i]();
+ return `<p class="small" style="margin:0 0 10px">Mục ${i+1}/${PR.length} · làm thử rồi bấm Kiểm tra — tính là 1 hành động dù đúng hay sai.</p>`+R[PR[i].type](PR[i],i);
 }
 
-/* ---------- more tab (optional, no EXP, not counted toward 70%) ---------- */
+/* ---------- more tab (optional, no XP, not counted toward 70%) ---------- */
 function renderMore(){
+ const more=M.more||[];
  return `<p class="small" style="margin:0 0 12px">Gợi ý đọc thêm — không bắt buộc, không tính XP, không ảnh hưởng tiến độ hoàn thành module.</p>`
- +MORE.map((m,i)=>{const seen=!!S.more[i];
-  return `<article class="card"><div class="moreCard"><div class="ic">+</div><div style="flex:1"><h3>${m.t}</h3><p class="small" style="margin:2px 0 6px">${m.s}</p><p style="margin:0">${m.d}</p></div>
-  ${seen?'<span class="tag more">Đã xem</span>':`<button class="btn ghost" data-a="more" data-v="${i}">Đánh dấu đã xem</button>`}</div></article>`}).join('');
+ +(more.length?more.map((m,i)=>{const seen=!!S.more[i];
+  return `<article class="card"><div class="moreCard"><div class="ic">+</div><div style="flex:1"><h3>${m.t}</h3><p class="small" style="margin:2px 0 6px">${m.s||''}</p><p style="margin:0">${m.d||''}</p></div>
+  ${seen?'<span class="tag more">Đã xem</span>':`<button class="btn ghost" data-a="more" data-v="${i}">Đánh dấu đã xem</button>`}</div></article>`}).join(''):'<p class="small">Module này chưa có tài liệu đọc thêm.</p>');
 }
 
 /* ---------- left sidebar: expandable groups, jump to any item, revisit/change answers ---------- */
-const PRACTICE_LABELS=['Sắp xếp thứ tự','Nối cặp: chiến lược','Nối cặp: Confidence Cycle','Trắc nghiệm 1','Trắc nghiệm 2','Trắc nghiệm 3','Điền chỗ trống 1','Điền chỗ trống 2','Phản tư 1','Phản tư 2'];
-function practiceItemDone(i){
- if(i===0)return!!S.rank.done;
- if(i===1)return!!S.match1.done;
- if(i===2)return!!S.match2.done;
- if(i>=3&&i<=5)return!!S[MCS[i-3].id];
- if(i>=6&&i<=7)return!!S[FILLS[i-6].id].done;
- return!!S[REFS[i-8].id].done;
-}
 function navGroup(sec,label,items){
  const open=!!S.sidebarOpen[sec];
  return `<div class="navGroup">
@@ -381,80 +280,86 @@ function navGroup(sec,label,items){
 }
 function renderSidebar(){
  $('sidebar').innerHTML=
-  navGroup('read','Học',READS.map((r,i)=>({label:r.title,done:!!S.read[r.id],active:S.readIdx===i})))+
-  navGroup('practice','Thực hành',PRACTICE_LABELS.map((l,i)=>({label:l,done:practiceItemDone(i),active:S.practiceIdx===i})))+
-  navGroup('more','Đọc thêm',MORE.map((m,i)=>({label:m.t.replace(/"/g,''),done:!!S.more[i],active:false})));
+  navGroup('read','Học',M.reads.map((r,i)=>({label:r.title,done:!!S.read[r.id],active:S.readIdx===i})))+
+  navGroup('practice','Thực hành',PR.map((p,i)=>({label:p.label||TYPE_LABEL[p.type],done:itemDone(p),active:S.practiceIdx===i})))+
+  navGroup('more','Đọc thêm',(M.more||[]).map((m,i)=>({label:m.t.replace(/"/g,''),done:!!S.more[i],active:false})));
 }
 /* ---------- shell render ---------- */
-const $=id=>document.getElementById(id);
 $('pipMini').innerHTML=pip('happy',26);
 function renderShell(){
- const {n}=countDone();const exp=countDone().exp+(n>=TARGET?30:0);
- $('statsText').textContent=`${n}/${MANDATORY_TOTAL} hành động`;
+ const c=countDone(),n=c.n,exp=c.exp+(n>=TARGET?EXP_MODULE:0);
+ $('statsText').textContent=`${n}/${TOTAL} hành động`;
  $('expBadge').textContent=`+${exp} XP`;
- const pct=Math.min(100,Math.round(n/MANDATORY_TOTAL*100));
- $('prog').style.width=pct+'%';
- $('mark').style.left=Math.round(TARGET/MANDATORY_TOTAL*100)+'%';
- $('bannerDone').innerHTML=n>=TARGET?`🎉 Module hoàn thành (≥70% hành động, ${n}/${MANDATORY_TOTAL}) · tổng +${exp} XP (gồm +30 XP hoàn thành)`:'';
+ $('prog').style.width=Math.min(100,Math.round(n/TOTAL*100))+'%';
+ $('mark').style.left=Math.round(TARGET/TOTAL*100)+'%';
+ $('bannerDone').innerHTML=n>=TARGET?`<div class="bannerDone">🎉 Module hoàn thành (≥70% hành động, ${n}/${TOTAL}) · tổng +${exp} XP (gồm +${EXP_MODULE} XP hoàn thành)</div>`:'';
 }
 function renderStage(){
- $('stage').innerHTML=S.tab==='read'?renderReadCurrent():S.tab==='practice'?renderPracticeCurrent():renderMore();
+ $('stage').innerHTML=S.tab==='read'&&M.reads.length?renderReadCurrent():S.tab==='practice'&&PR.length?renderPracticeCurrent():renderMore();
 }
 function updateDock(){
  const dock=$('dock');
  if(S.tab==='more'){dock.classList.add('hide');return}
  dock.classList.remove('hide');
- if(S.tab==='read'){
-  $('dockCount').textContent=`Mục ${S.readIdx+1}/${READS.length}`;
-  $('dockBack').disabled=S.readIdx===0;
-  $('dockNext').textContent=S.readIdx<READS.length-1?'Tiếp theo':'Tiếp: Thực hành';
- }else{
-  $('dockCount').textContent=`Mục ${S.practiceIdx+1}/${PRACTICE_ITEMS.length}`;
-  $('dockBack').disabled=S.practiceIdx===0;
-  $('dockNext').textContent=S.practiceIdx<PRACTICE_ITEMS.length-1?'Tiếp theo':'Tiếp: Đọc thêm';
- }
+ const list=S.tab==='read'?M.reads:PR,idx=S.tab==='read'?S.readIdx:S.practiceIdx;
+ $('dockCount').textContent=`Mục ${idx+1}/${list.length}`;
+ $('dockBack').disabled=S.tab==='read'&&idx===0;
+ $('dockNext').textContent=idx<list.length-1?'Tiếp theo':S.tab==='read'?'Tiếp: Thực hành':'Tiếp: Đọc thêm';
 }
 function render(){renderShell();renderSidebar();renderStage();updateDock();save()}
 const goTop=()=>scrollTo({top:0,behavior:'smooth'});
 $('dockBack').onclick=()=>{
  if(S.tab==='read'){if(S.readIdx>0)S.readIdx--}
- else{if(S.practiceIdx>0)S.practiceIdx--;else{S.tab='read';S.readIdx=READS.length-1}}
+ else{if(S.practiceIdx>0)S.practiceIdx--;else{S.tab='read';S.readIdx=Math.max(0,M.reads.length-1)}}
  render();goTop();
 };
 $('dockNext').onclick=()=>{
- if(S.tab==='read'){if(S.readIdx<READS.length-1)S.readIdx++;else S.tab='practice'}
- else{if(S.practiceIdx<PRACTICE_ITEMS.length-1)S.practiceIdx++;else S.tab='more'}
+ if(S.tab==='read'){if(S.readIdx<M.reads.length-1)S.readIdx++;else S.tab='practice'}
+ else{if(S.practiceIdx<PR.length-1)S.practiceIdx++;else S.tab='more'}
  render();goTop();
 };
 
 document.addEventListener('click',e=>{
- const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ const b=e.target.closest('[data-a]');if(!b||!M)return;const a=b.dataset.a,id=b.dataset.p,p=id&&spec(id),v=b.dataset.v;
  if(a==='toggleSec'){const sec=b.dataset.sec;S.sidebarOpen[sec]=!S.sidebarOpen[sec];render();return}
  if(a==='goto'){const sec=b.dataset.sec,idx=+b.dataset.idx;S.tab=sec;if(sec==='read')S.readIdx=idx;if(sec==='practice')S.practiceIdx=idx;
   S.sidebarOpen[sec]=true;render();goTop();return}
- if(a==='read'){S.read[b.dataset.v]=1;track('course_read',b.dataset.v);render();return}
- if(a==='more'){S.more[b.dataset.v]=1;track('more_read','more'+b.dataset.v);render();return}
- if(a==='rankPick'){if(S.rank.order.length<3)S.rank.order=[...S.rank.order,b.dataset.v];render();return}
- if(a==='rankReset'){S.rank={done:0,order:[]};render();return}
- if(a==='rankCheck'){S.rank.done=1;track('practice_check','rank',{correct:S.rank.order.join()===RANK.order.join()});render();return}
- if(a==='pick1'||a==='pick2'){const sk=a;S[sk]=S[sk]===b.dataset.v?null:b.dataset.v;render();return}
- if(a==='match1Def'||a==='match2Def'){const sk=a.replace('Def','');const pk=sk==='match1'?'pick1':'pick2';
-  if(S[pk]){S[sk].pairs={...S[sk].pairs,[S[pk]]:b.dataset.v};S[pk]=null;render()}return}
- if(a==='match1Reset'){S.match1={done:0,pairs:{}};S.pick1=null;render();return}
- if(a==='match2Reset'){S.match2={done:0,pairs:{}};S.pick2=null;render();return}
- if(a==='match1Check'){S.match1.done=1;track('practice_check','match1',{correct:MATCH1.terms.every(([id])=>S.match1.pairs[id]===MATCH1.answer[id])});render();return}
- if(a==='match2Check'){S.match2.done=1;track('practice_check','match2',{correct:MATCH2.terms.every(([id])=>S.match2.pairs[id]===MATCH2.answer[id])});render();return}
- if(a==='mc'){const m=b.dataset.m;if(!S[m]){S[m]=b.dataset.v;track('practice_check',m,{correct:MCS.find(x=>x.id===m).ans===b.dataset.v})}render();return}
- if(a==='blankPick'){S.selBlank={id:b.dataset.f,k:+b.dataset.k};render();return}
- if(a==='bankPick'){const f=b.dataset.f;if(S.selBlank&&S.selBlank.id===f){S[f].blanks[S.selBlank.k]=b.dataset.v;S.selBlank=null}
-  else{const spec=FILLS.find(x=>x.id===f);const nextK=spec.ans.findIndex((_,k)=>S[f].blanks[k]===undefined);if(nextK>-1)S[f].blanks[nextK]=b.dataset.v}render();return}
- if(a==='fillReset'){S[b.dataset.f]={done:0,blanks:{}};render();return}
- if(a==='fillCheck'){const f=b.dataset.f,spec=FILLS.find(x=>x.id===f);S[f].done=1;track('practice_check',f,{correct:spec.ans.every((v,k)=>S[f].blanks[k]===v)});render();return}
- if(a==='refDone'){const id=b.dataset.v;const ta=$('ta-'+id);const text=ta?ta.value.trim():'';if(text.length<15){alert('Hãy viết ít nhất một hai câu trước khi lưu.');return}S[id]={done:1,text};track('reflection',id,{meta:{text:text.slice(0,1500)}});render();return}
+ if(a==='read'){S.read[v]=1;track('course_read',v);render();return}
+ if(a==='more'){S.more[v]=1;track('more_read','more'+v);render();return}
+ if(!p)return;
+ if(a==='rankPick'){if(!S[id].order.includes(v))S[id].order=[...S[id].order,v];render();return}
+ if(a==='term'){S.pick[id]=S.pick[id]===v?null:v;render();return}
+ if(a==='def'){if(S.pick[id]){S[id].pairs={...S[id].pairs,[S.pick[id]]:v};S.pick[id]=null;render()}return}
+ if(a==='reset'){S[id]=fresh(p);S.pick[id]=null;render();return}
+ if(a==='check'){S[id].done=1;track('practice_check',id,{correct:correct(p)});render();return}
+ if(a==='mc'){if(!S[id]){S[id]=v;track('practice_check',id,{correct:p.ans===v})}render();return}
+ if(a==='blankPick'){S.selBlank={id,k:+b.dataset.k};render();return}
+ if(a==='bankPick'){if(S.selBlank&&S.selBlank.id===id){S[id].blanks[S.selBlank.k]=v;S.selBlank=null}
+  else{const nextK=p.ans.findIndex((_,k)=>S[id].blanks[k]===undefined);if(nextK>-1)S[id].blanks[nextK]=v}render();return}
+ if(a==='refDone'){const ta=$('ta-'+id);const text=ta?ta.value.trim():'';if(text.length<15){alert('Hãy viết ít nhất một hai câu trước khi lưu.');return}S[id]={done:1,text};track('reflection',id,{meta:{text:text.slice(0,1500)}});render();return}
 });
-$('stage').innerHTML='<p class="small">Đang tải tiến độ của bạn…</p>';
-API.get('/api/state/'+KEY).then(s=>{if(s)S={...S,...s};}).catch(()=>{}).finally(()=>{loaded=true;render()});
-API.heartbeat('course');
+
+// ?m=<module id> picks the module (the Hub opens a specific one); otherwise the first open module
+async function boot(){
+ $('stage').innerHTML='<p class="small">Đang tải khóa học…</p>';
+ let r;
+ try{r=await API.get('/api/module'+(new URLSearchParams(location.search).get('m')?'?id='+encodeURIComponent(new URLSearchParams(location.search).get('m')):''))}
+ catch(err){$('modTitle').textContent='Chưa có khóa học';$('stage').innerHTML=`<p class="small">${err.message}</p>`;$('dock').classList.add('hide');return}
+ M=r.module;PR=M.practice;TOTAL=M.reads.length+PR.length;TARGET=Math.ceil(TOTAL*0.7);KEY='course-'+M.id;
+ document.title=[M.course,M.title].filter(Boolean).join(' · ');
+ $('crumb').textContent='/ '+(M.course||'Khóa học');$('kicker').textContent=M.course||'';$('modTitle').textContent=M.title;
+ const pick=$('modPick');pick.hidden=r.modules.length<2;
+ pick.innerHTML=r.modules.map(x=>`<option value="${x.id}" ${x.id===M.id?'selected':''}>${x.title.replace(/</g,'&lt;')}</option>`).join('');
+ pick.onchange=()=>{location.search='?m='+pick.value};
+ S={tab:'read',readIdx:0,practiceIdx:0,sidebarOpen:{read:true,practice:false,more:false},read:{},more:{},pick:{},selBlank:null};
+ PR.forEach(p=>S[p.id]=fresh(p));
+ const saved=await API.get('/api/state/'+KEY).catch(()=>null);
+ if(saved){S={...S,...saved,pick:{},selBlank:null};PR.forEach(p=>{if(p.type!=='mc'&&!(S[p.id]&&typeof S[p.id]==='object'))S[p.id]=fresh(p)})}
+ S.readIdx=Math.min(S.readIdx,Math.max(0,M.reads.length-1));S.practiceIdx=Math.min(S.practiceIdx,Math.max(0,PR.length-1));
+ loaded=true;render();
+ API.heartbeat(M.id);
+}
+boot();
 }
 </script>
 </body>

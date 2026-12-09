@@ -158,125 +158,38 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 const {useState,useEffect,useRef}=React;
 const html=htm.bind(React.createElement);
 
-/* ============ 1. DỮ LIỆU KIẾN THỨC (theo F.Learning Knowledge Map) ============
-   id, t(tiêu đề), p(trụ cột), g(nhóm), c(khóa), tags (cụm từ, ngăn bằng |), s(tóm tắt), m(phút ước tính) */
-const U=(id,t,p,g,c,tags,s=null,m=6)=>({id,t,p,g,c,tags:tags.split('|'),s,m});
-const G={com:'Kỹ năng mềm · Giao tiếp',safe:'Kỹ năng mềm · An toàn & kỷ luật làm việc',prod:'Kỹ năng mềm · Hiểu sản phẩm',hard:'Kỹ năng cứng · Khóa học tương tác',lead:'Dành cho quản lý · Khóa quản lý',ss:'Mọi cấp · Cải thiện kỹ năng mềm',cs:'Mọi cấp · Chăm sóc khách hàng',bc:'Mọi cấp · Business case',aibd:'Mọi cấp · Phát triển kinh doanh với AI',sales:'Mọi cấp · Đào tạo bán hàng',mgmt:'Mọi cấp · Khóa quản lý'};
-const COURSE_UNIT='comm-inner'; // module pilot — mở trong tab Khóa học
-const UNITS=[
-U('comm-inner','Xây dựng nền tảng nội tâm','core',G.com,'Khóa Giao tiếp','tự tin|thiếu tự tin|hồi hộp|lo lắng|áp lực|bình tĩnh|căng thẳng|stress|thuyết trình|phê bình|tự ti|nhà phê bình nội tâm|phục hồi|confidence|nervous|pressure','Xây dựng sự tự tin và giữ bình tĩnh trong tình huống áp lực. Đây là Module 1 của Khóa Giao tiếp — đang mở cho pilot.',17),
-U('comm-empathy','Kết nối bằng sự thấu cảm','core',G.com,'Khóa Giao tiếp','thấu cảm|đồng cảm|cảm xúc|kết nối|thấu hiểu khách|empathy','Giao tiếp dựa trên sự thấu cảm để kết nối cảm xúc với khách hàng.'),
-U('comm-persuade','Làm chủ cuộc trò chuyện để thuyết phục và kết nối','core',G.com,'Khóa Giao tiếp','thuyết phục|đàm phán|thương lượng|xử lý phản đối|đặt câu hỏi thuyết phục|persuade|negotiate','Đặt câu hỏi thuyết phục, xử lý phản đối và chiến lược đàm phán.'),
-U('comm-teams','Giao tiếp rõ ràng giữa các team','core',G.com,'Khóa Giao tiếp','giao tiếp|team|đồng nghiệp|rõ ràng|bàn giao|nội bộ|hiểu lầm'),
-U('comm-patient','Giao tiếp với bệnh nhân','core',G.com,'Khóa Giao tiếp','bệnh nhân|y tế|bác sĩ|điều dưỡng|bệnh viện|healthcare'),
-U('safe-human','Yếu tố con người trong an toàn và phòng tránh sai sót','core',G.safe,'An toàn & kỷ luật làm việc','sai sót|lỗi|an toàn lao động|phòng tránh lỗi|kiểm tra chất lượng|nhầm lẫn'),
-U('cy-1','Tổng quan về an ninh mạng','core',G.safe,'An ninh mạng','an ninh mạng|bảo mật|an toàn trên mạng|hack|hacker|security','Tổng quan về an ninh mạng và những cách cơ bản để an toàn.'),
-U('cy-2','Nhận diện tấn công tâm lý','core',G.safe,'An ninh mạng','lừa đảo|phishing|thao túng|tấn công|scam','Nhận diện thao túng tâm lý và tự tin tự bảo vệ mình.'),
-U('cy-3','Chặn mã độc tống tiền (website, file & mã QR)','core',G.safe,'An ninh mạng','mã độc|ransomware|qr|tải file|virus|website lạ','Phát hiện sớm rủi ro tống tiền và làm theo các bước an toàn.'),
-U('cy-4','Ngăn đánh cắp thông tin đăng nhập','core',G.safe,'An ninh mạng','đăng nhập|mật khẩu|tài khoản|trang giả|password|login','Nhận ra màn hình đăng nhập giả và chọn bước tiếp theo đúng.'),
-U('cy-5','Thiết bị ngoài & Wi-Fi công cộng','core',G.safe,'An ninh mạng','usb|wifi|wi fi|quán cà phê|đi công tác|thiết bị ngoài'),
-U('cy-6','Click rủi ro & cách xử lý nhanh','core',G.safe,'An ninh mạng','đường link|link lạ|click nhầm|tệp đính kèm|rủi ro'),
-U('prod-offer','Tài liệu dịch vụ của F.Learning Studio','core',G.prod,'Hiểu sản phẩm','dịch vụ|sản phẩm của công ty|giới thiệu công ty|giải thích dịch vụ|f.learning bán gì|offering'),
-U('vd-learn','Thiết kế hình ảnh cho học tập','core',G.hard,'Khóa học tương tác','thiết kế|hình ảnh|bố cục|slide|elearning|tương tác|visual'),
-U('lead-ps','Giải quyết vấn đề','deep',G.lead,'Khóa quản lý (Lead)','giải quyết vấn đề|bế tắc|nguyên nhân gốc|ra quyết định|vấn đề khó|problem solving'),
-U('lead-okr','OKR — Trở thành “quản lý nhỏ” trong team','deep',G.lead,'Khóa quản lý (Lead)','okr|mục tiêu team|quản lý|dẫn dắt team'),
-U('ss-rapport','Tạo thiện cảm & khởi động','deep',G.ss,'Cải thiện kỹ năng mềm','thiện cảm|làm quen|small talk|cuộc gọi đầu|rapport|phá băng'),
-U('ss-q','Đặt câu hỏi tốt hơn & đào sâu nhu cầu','deep',G.ss,'Cải thiện kỹ năng mềm','đặt câu hỏi|nhu cầu|đào sâu|khám phá nhu cầu|brief'),
-U('ss-obj','Xử lý phản đối','deep',G.ss,'Cải thiện kỹ năng mềm','phản đối|chê đắt|giá cao|đắt|ngân sách|bị từ chối|objection'),
-U('ss-plan','Kế hoạch bán hàng cá nhân','deep',G.ss,'Cải thiện kỹ năng mềm','kế hoạch bán hàng|chỉ tiêu|target|bán hàng'),
-U('cs-el','eLearning chăm sóc khách hàng','deep',G.cs,'Chăm sóc khách hàng','chăm sóc khách hàng|hỗ trợ khách|khiếu nại|customer service'),
-U('bc-npd','Phát triển sản phẩm mới (2023)','deep',G.bc,'Business Case','sản phẩm mới|ý tưởng mới|phát triển sản phẩm'),
-U('bc-plan','Kế hoạch sản phẩm','deep',G.bc,'Business Case','kế hoạch sản phẩm|roadmap|lộ trình sản phẩm'),
-U('ai-bd','Dự án cải thiện prompt email BD','deep',G.aibd,'Phát triển kinh doanh với AI','email|prompt|viết email|bd|outreach'),
-U('sf-1','Bán hàng bằng sự thấu cảm và insight','deep',G.sales,'Bán hàng: Nền tảng','bán hàng|insight|sales'),
-U('sf-2','Định hình giải pháp & truyền đạt giá trị','deep',G.sales,'Bán hàng: Nền tảng','bán hàng|giá trị|pitch|đề xuất|proposal|định hình giải pháp'),
-U('sf-3','Chốt deal chiến lược & cuộc trò chuyện tăng trưởng','deep',G.sales,'Bán hàng: Nền tảng','bán hàng|chốt deal|chốt|closing|tăng trưởng'),
-U('x-silent','Vì sao khách hàng im lặng','deep',G.sales,'Bán chéo (Cross Selling)','im lặng|không trả lời|ghost|mất liên lạc|khách im'),
-U('x-need','Khách cần gì từ Account','deep',G.sales,'Bán chéo (Cross Selling)','account|kỳ vọng của khách|khách cần gì'),
-U('x-p1','Xây nền móng từ dự án đầu tiên','deep',G.sales,'Bán chéo (Cross Selling)','dự án đầu tiên|nền móng|niềm tin'),
-U('x-remote','Gắn kết khách hàng từ xa','deep',G.sales,'Bán chéo (Cross Selling)','từ xa|khách nước ngoài|online|remote'),
-U('x-sig','Nhận diện tín hiệu từ khách hàng','deep',G.sales,'Bán chéo (Cross Selling)','tín hiệu|dấu hiệu|cơ hội'),
-U('x-time','Chọn đúng thời điểm','deep',G.sales,'Bán chéo (Cross Selling)','thời điểm|khi nào nên|timing'),
-U('x-dem','Nắm bắt hoặc tạo ra nhu cầu','deep',G.sales,'Bán chéo (Cross Selling)','tạo nhu cầu|upsell|bán thêm|dự án tiếp theo'),
-U('x-mob','Huy động đúng người','deep',G.sales,'Bán chéo (Cross Selling)','stakeholder|các bên liên quan|huy động|đúng người'),
-U('sv-1','Nền tảng bán giải pháp trong thị trường học tập B2B','deep',G.sales,'Bán giải pháp cho Visual Learning','bán giải pháp|b2b|thị trường'),
-U('sv-2','Khám phá & phân tích nhu cầu','deep',G.sales,'Bán giải pháp cho Visual Learning','phân tích nhu cầu|discovery'),
-U('sv-3','Xây chiến lược bán hàng hướng giải pháp','deep',G.sales,'Bán giải pháp cho Visual Learning','chiến lược bán hàng|chiến lược'),
-U('sv-4','Trình bày & bán giá trị (không phải tính năng)','deep',G.sales,'Bán giải pháp cho Visual Learning','tính năng|trình bày|bán giá trị'),
-U('sv-5','Chốt & đảm bảo cam kết','deep',G.sales,'Bán giải pháp cho Visual Learning','cam kết|chốt'),
-U('sv-6','Chu kỳ bán phức tạp & deal nhiều bên','deep',G.sales,'Bán giải pháp cho Visual Learning','deal phức tạp|nhiều bên|chu kỳ bán'),
-U('sv-7','Bán hàng từ xa & giữ quan hệ lâu dài','deep',G.sales,'Bán giải pháp cho Visual Learning','quan hệ lâu dài|giữ khách|bán từ xa'),
-U('sv-8','Đánh giá & tốt nghiệp','deep',G.sales,'Bán giải pháp cho Visual Learning','đánh giá cuối khóa|tốt nghiệp'),
-U('okr-own','Lập kế hoạch OKR của riêng bạn','deep',G.mgmt,'Khóa quản lý (mọi cấp)','okr|kế hoạch cá nhân|mục tiêu cá nhân'),
-];
-
-/* ============ 2. NỘI DUNG AI (Trụ cột 1) — mẫu cho tới khi L&D đăng bài thật ============ */
-const A=(id,cat,t,neu,why,tasks,how,src,tags)=>({id,p:'ai',cat,t,neu,why,tasks,how,src,tags:tags.split('|'),m:3,c:'Làm việc với AI',g:cat});
-const AI=[
-A('ai-long','Tin tức AI','Trợ lý AI giờ đọc được cả brief dài trong một lần',
- 'Các trợ lý AI phổ biến nhận được tài liệu dài — RFQ, kịch bản, báo cáo nghiên cứu — trong một cuộc trò chuyện.',
- 'Brief và RFQ của mình thường dài, yêu cầu quan trọng lại nằm ở trang 14. Thời gian đọc chính là chỗ đề xuất hay bị chậm.',
- 'Đọc RFQ/RFP · review kịch bản · nghiên cứu khách hàng',
- 'Tải brief lên, yêu cầu AI liệt kê yêu cầu, hạn chót và sản phẩm bàn giao thành bảng, rồi đối chiếu từng dòng với bản gốc trước khi dùng.',
- 'sample','brief dài|rfq|rfp|đọc tài liệu|tài liệu dài|pdf|nghiên cứu'),
-A('ai-recap','AI trong công việc hằng ngày','Biến ghi chú cuộc gọi lộn xộn thành bản recap gọn gàng',
- 'Trợ lý AI rất giỏi sắp xếp ghi chú thô thành quyết định, người phụ trách và bước tiếp theo.',
- 'Khách nước ngoài dựa vào bản recap của mình; một recap rõ ràng sau mỗi cuộc gọi giúp dự án chạy đều dù lệch múi giờ.',
- 'Recap cuộc gọi với khách · bàn giao nội bộ · biên bản họp',
- 'Dán ghi chú vào, yêu cầu chia thành "quyết định / câu hỏi còn mở / bước tiếp theo kèm người phụ trách". Tự kiểm tra tên, số liệu và ngày trước khi gửi.',
- 'sample','ghi chú|recap|cuộc gọi|biên bản họp|tóm tắt|email cho khách'),
-A('ai-critic','Công cụ & quy trình AI','Nhờ AI góp ý trước khi viết',
- 'Một quy trình hai bước: trước hết hỏi AI xem đầu vào của bạn còn thiếu hoặc chưa rõ chỗ nào, sau đó mới yêu cầu viết.',
- 'Phần lớn kết quả AI yếu là do brief sơ sài. Tìm ra lỗ hổng trước giúp đỡ phải viết lại.',
- 'Bản nháp kịch bản · đề xuất · outline khóa học',
- 'Bắt đầu bằng: "Trước khi viết, hãy liệt kê những gì bạn cần biết để làm tốt việc này." Trả lời xong rồi mới xin bản nháp.',
- 'sample','prompt|góp ý|bản nháp|viết|quy trình|tốt hơn'),
-A('ax-story','Thử nghiệm AI của F.Learning','Skill Storyboard: kịch bản → Visual Brief',
- 'Một Claude skill nội bộ biến kịch bản thành Visual Brief chuẩn F.Learning cho illustrator, theo khung 4 lớp (Decompose → Analyse → Design → Evaluate).',
- 'Visual brief là chỗ ý đồ của kịch bản hay bị thất lạc giữa các team.',
- 'Dựng storyboard · visual brief cho illustrator',
- 'Dán kịch bản (hoặc một đoạn) và bổ sung thông tin người xem khi được hỏi.',
- 'skill','storyboard|kịch bản|visual brief|illustrator|frame'),
-A('ax-sbcheck','Thử nghiệm AI của F.Learning','SB Script Checker: bắt các câu bị thiếu',
- 'Một skill nội bộ so từng chữ giữa kịch bản gốc và chữ trên storyboard, đánh dấu những câu bị thiếu, bị cắt hoặc chép sai.',
- 'Một câu VO bị rơi mà đến khâu animation mới phát hiện thì tốn hơn nhiều so với phát hiện ở khâu SB.',
- 'QC storyboard · bàn giao kịch bản',
- 'Đưa hai file — kịch bản và storyboard — rồi hỏi còn thiếu gì.',
- 'skill','storyboard|kịch bản|kiểm tra|qc|thiếu câu|review'),
-A('ax-email','Thử nghiệm AI của F.Learning','BD Email Clarity Checker',
- 'Một skill nội bộ kiểm tra email prospecting xem có giả định nào mà nghiên cứu không chứng minh được, và có thông tin đã tìm mà chưa dùng.',
- 'Email lạnh thất bại khi đoán mò về người đọc.',
- 'Email prospecting · follow-up',
- 'Dán email cùng ghi chú LinkedIn về khách tiềm năng rồi yêu cầu kiểm tra độ rõ ràng.',
- 'skill','email|bd|prospecting|outreach|viết email|kiểm tra email'),
-A('ai-guide','Nguyên tắc làm việc với AI','Nguyên tắc làm việc với AI của F.Learning',
- 'Chưa ban hành.','Nguyên tắc về dữ liệu khách hàng, bảo mật và kiểm tra kết quả AI sẽ được đăng ở đây khi được duyệt.',
- '—','Trong lúc chờ, hãy hỏi lead trước khi đưa tài liệu của khách vào bất kỳ công cụ AI nào.',
- 'gap','nguyên tắc|quy định|dữ liệu|bảo mật'),
-];
-const ALL=[...AI,...UNITS];
-const byId=Object.fromEntries(ALL.map(x=>[x.id,x]));
+/* ============ 1. DỮ LIỆU — đơn vị kiến thức + bài AI do L&D quản lý (tab Quản trị), tải từ /api/content ============
+   unit: id, t(tiêu đề), p(trụ cột core|deep), g(nhóm), c(khóa), tags, s(tóm tắt), m(phút) · ai: cat, t, neu, why, tasks, how, src, tags */
+let UNITS=[],AI=[],ALL=[],byId={},TAGN={},MODS=[];
+function setContent(c){
+ UNITS=c.units;AI=c.ai.map(a=>({...a,p:'ai',m:3,c:'Làm việc với AI',g:a.cat}));ALL=[...AI,...UNITS];
+ byId=Object.fromEntries(ALL.map(x=>[x.id,x]));TAGN=Object.fromEntries(ALL.map(u=>[u.id,u.tags.map(norm).filter(Boolean)]));
+}
+const modOf=unit=>MODS.find(m=>m.unit===unit); // units that are taught by a course module open the Course tab
 const PILLARS={ai:{n:'Làm việc với AI',col:'var(--ai)',d:'Làm việc hôm nay nhanh hơn, tốt hơn — cập nhật mỗi tuần.'},core:{n:'Kiến thức nền tảng',col:'var(--core)',d:'Nền móng chung mà mọi F.er cùng đứng trên.'},deep:{n:'Học chuyên sâu',col:'var(--deep)',d:'Đi xa hơn trong vai trò của bạn: bán hàng, account, quản lý.'}};
 const DOT={ai:'AI',core:'N',deep:'S'};
+const SRC={sample:'Mẫu',skill:'Skill nội bộ',gap:'Chưa ban hành'};
+const srcBadge=a=>SRC[a.src]&&html`<span className="badge">${SRC[a.src]}</span>`;
 
 /* ============ 3. GỢI Ý CỦA PIP (mô phỏng; bản production = intent → retrieval → integration) ============
    So khớp không dấu: "khach im lang" và "khách im lặng" cho cùng kết quả. */
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
-const TAGN=Object.fromEntries(ALL.map(u=>[u.id,u.tags.map(norm).filter(Boolean)]));
 function score(q){const n=' '+norm(q)+' ';return ALL.map(u=>{let s=0;TAGN[u.id].forEach(t=>{if(n.includes(' '+t+' '))s+=t.includes(' ')?3:2});return{u,s}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s)}
 const opt=(kind,title,ids,why,extra={})=>({kind,title,ids,why,...extra});
 const mins=ids=>ids.reduce((a,i)=>a+byId[i].m,0);
-function quickPick(done){if(!done[COURSE_UNIT])return COURSE_UNIT;const ai=AI.find(a=>a.src!=='gap'&&!done[a.id]);if(ai)return ai.id;return(UNITS.find(u=>!done[u.id])||UNITS[0]).id}
+function quickPick(done){const m=MODS.find(x=>!x.done&&byId[x.unit]);if(m)return m.unit;const ai=AI.find(a=>a.src!=='gap'&&!done[a.id]);if(ai)return ai.id;return(UNITS.find(u=>!done[u.id])||ALL[0]).id}
 const kindOf=u=>u.p==='ai'?'ai':'single';
 const STARTERS=['Giúp tôi làm việc thông minh hơn với AI.','Tôi đang gặp khó khăn trong công việc.','Tôi muốn phát triển một kỹ năng mới.','Tôi không biết hôm nay nên học gì.'];
 const XSELL=['x-silent','x-sig','x-time','x-dem'],XSELL_L=['Hiểu sự im lặng của khách','Nhận ra tín hiệu liên quan','Chọn đúng thời điểm','Xác định cơ hội tiếp theo'];
 
-function recommend(text,done){
+// recommendations name specific items; drop any that L&D has hidden so nothing points at missing content
+function recommend(text,done){const r=recommendRaw(text,done);if(r.recs){r.recs=r.recs.filter(o=>o.ids.every(i=>byId[i]));if(!r.recs.length&&!r.gap)return{mood:'think',say:'Nội dung phù hợp hiện đang được L&D cập nhật. Bạn thử hỏi theo cách khác nhé.',chips:[STARTERS[3]]}}return r}
+function recommendRaw(text,done){
  const q=norm(text);
  if(q===norm(STARTERS[0]))return{mood:'happy',say:'Tuyệt. Bạn muốn AI gánh bớt phần nào trong công việc trước?',chips:['Viết email cho khách','Review kịch bản & storyboard','Đọc brief dài','Xem cập nhật AI tuần này']};
  if(q===norm(STARTERS[1]))return{mood:'think',say:'Kể mình nghe chuyện gì đang xảy ra trong một hai câu — hoặc chọn tình huống gần nhất:',chips:['Khách im lặng sau dự án','Khách vừa xong dự án với mình — tiếp theo là gì?','Tôi đang bế tắc với một vấn đề khó','Tôi hay bị khách chê đắt']};
  if(q===norm(STARTERS[2]))return{mood:'happy',say:'Ý hay đó. Bạn muốn phát triển ở hướng nào?',chips:['Tôi vừa lên Team Lead','Bán hàng giỏi hơn','Giao tiếp tự tin hơn','An toàn trên mạng']};
- if(/khong biet (hom nay )?(nen )?hoc gi|nen hoc gi|goi y bat ky|\d+ ?phut/.test(q)){const id=quickPick(done);return{mood:'happy',say:`Đây là một bài ${byId[id].m} phút hợp với lúc này${done[id]?'':' — và bạn chưa xem bài này'}:`,recs:[opt(kindOf(byId[id]),byId[id].t,[id],id===COURSE_UNIT?'Module đang mở cho pilot — mỗi hành động đều được ghi nhận.':'Đủ ngắn để xong ngay, tính vào mục tiêu hôm nay.')]}}
+ if(/khong biet (hom nay )?(nen )?hoc gi|nen hoc gi|goi y bat ky|\d+ ?phut/.test(q)){const id=quickPick(done);return{mood:'happy',say:`Đây là một bài ${byId[id].m} phút hợp với lúc này${done[id]?'':' — và bạn chưa xem bài này'}:`,recs:[opt(kindOf(byId[id]),byId[id].t,[id],modOf(id)?'Module đang mở cho pilot — mỗi hành động đều được ghi nhận.':'Đủ ngắn để xong ngay, tính vào mục tiêu hôm nay.')]}}
  if(/(du an|co hoi) (tiep theo|thu hai|moi)|ban cheo|upsell|ban them|xong du an|ket thuc du an|du an (da )?xong|cross sell/.test(q)&&!/im lang/.test(q))
   return{mood:'think',say:'Vậy là dự án đầu suôn sẻ và bạn muốn có dự án thứ hai — mà không bị ép khách. Bạn không cần học cả bốn khóa. Mình đã chọn bốn phần quan trọng nhất và xếp theo thứ tự:',
    recs:[opt('integrated','Từ dự án vừa xong đến cơ hội tiếp theo',XSELL,'Ghép riêng cho tình huống của bạn từ 4 bài trong khóa Bán chéo.',{labels:XSELL_L,practice:'Nêu tên một khách vừa kết thúc dự án. Tuần này bạn sẽ để ý tín hiệu nào, và khi nào bạn sẽ liên hệ lại?'}),
@@ -335,7 +248,7 @@ function Pip({mood='happy',size}){
 const dotFor=u=>html`<span className="dot" style=${{background:PILLARS[u.p].col}}>${DOT[u.p]}</span>`;
 const KIND={single:'Kiến thức đơn lẻ',integrated:'Học tích hợp',pathway:'Lộ trình học',ai:'Cập nhật AI'};
 const ROUTES=['home','chat','learn','library','race'];
-const openCourse=()=>parent.postMessage({tab:'course'},location.origin);
+const openCourse=id=>parent.postMessage({tab:'course',module:id},location.origin);
 
 function App(){
  const [me,setMe]=useState(null);const [ui,setUi]=useState(EMPTY_UI);const [err,setErr]=useState('');
@@ -344,14 +257,14 @@ function App(){
  const loaded=useRef(false);const meRef=useRef(null);meRef.current=me;
  const flash=t=>{setToast(t);clearTimeout(window.__t);window.__t=setTimeout(()=>setToast(null),2400)};
  // compare old/new learner snapshot → XP toast, goal + badge celebrations
- const applyMe=(n,label)=>{const o=meRef.current;setMe(n);if(!o)return;const ev=[];
+ const applyMe=(n,label)=>{const o=meRef.current;MODS=n.modules;setMe(n);if(!o)return;const ev=[];
   if(n.xp>o.xp)flash(`+${n.xp-o.xp} XP · ${label||'Tốt lắm'}`);
   if(o.todayMin<n.user.goal&&n.todayMin>=n.user.goal)ev.push({title:'Đạt mục tiêu hôm nay!',line:`${n.user.goal} phút học thật sự hôm nay. Chuỗi học của bạn là ${n.streak} ngày.`});
   n.badges.filter(b=>!o.badges.includes(b)).forEach(b=>{const x=BADGES.find(y=>y[0]===b);if(x)ev.push({title:x[1],line:x[2]})});
-  if(!o.moduleDone&&n.moduleDone)ev.push({title:'Hoàn thành Module 1!',line:`Xong ≥70% hành động của khóa. +${XP.module} XP.`});
+  n.modules.filter(m=>m.done&&!o.modules.some(x=>x.id===m.id&&x.done)).forEach(m=>ev.push({title:`Hoàn thành ${m.title.split(' · ').pop()}!`,line:`Xong ≥70% hành động của module. +${XP.module} XP.`}));
   if(ev.length)setCel(q=>[...q,...ev])};
  const refresh=()=>API.get('/api/me').then(n=>applyMe(n)).catch(e=>setErr(e.message));
- useEffect(()=>{Promise.all([API.get('/api/me'),API.get('/api/state/hub')]).then(([m,s])=>{setMe(m);setUi({...EMPTY_UI,...(s||{})});loaded.current=true}).catch(e=>setErr(e.message));
+ useEffect(()=>{Promise.all([API.get('/api/me'),API.get('/api/state/hub'),API.get('/api/content')]).then(([m,s,c])=>{setContent(c);MODS=m.modules;setMe(m);setUi({...EMPTY_UI,...(s||{})});loaded.current=true}).catch(e=>setErr(e.message));
   API.heartbeat('hub',todayMin=>{const o=meRef.current;if(o&&todayMin!==o.todayMin)applyMe({...o,todayMin})});
   const onMsg=e=>{if(e.origin===location.origin&&e.data&&e.data.refresh)refresh()};addEventListener('message',onMsg);return()=>removeEventListener('message',onMsg)},[]);
  useEffect(()=>{if(!loaded.current)return;const t=setTimeout(()=>API.put('/api/state/hub',{...ui,chat:ui.chat.slice(-40)}).catch(()=>{}),600);return()=>clearTimeout(t)},[ui]);
@@ -392,7 +305,7 @@ function Home({me,ui,go,send,open,rank,rankList,toggleSave}){
  const greet=goalDone?'Hôm nay bạn đã đạt mục tiêu. Còn điều gì bạn tò mò không?':ui.cont&&byId[ui.cont]&&!me.done[ui.cont]?`Học tiếp “${byId[ui.cont].t}” nhé? Bạn sắp xong rồi.`:`Chào ${me.user.name.split(' ').pop()}, mình là Pip. Kể mình nghe bạn đang làm gì — mình sẽ tìm phần nhỏ nhất mà hữu ích nhất để học.`;
  const lists={cont:ui.cont&&byId[ui.cont]&&!me.done[ui.cont]?[ui.cont]:[],today:[quickPick(me.done),...AI.filter(a=>a.src!=='gap'&&!me.done[a.id]).map(a=>a.id)].filter((v,i,a)=>a.indexOf(v)===i).slice(0,3),saved:ui.saved.filter(i=>byId[i]),recent:me.recent.filter(i=>byId[i])};
  const pct=Math.min(100,Math.round(me.todayMin/me.user.goal*100));
- const feat=AI[0],side=AI.slice(1,4);
+ const feat=AI[0],side=AI.slice(1,4);// AI is newest first (L&D's latest post leads)
  const openAI=a=>open({kind:'ai',title:a.t,ids:[a.id]},'home');
  const next=rankList[rank-2];
  return html`
@@ -408,21 +321,21 @@ function Home({me,ui,go,send,open,rank,rankList,toggleSave}){
  </header>
 
  <section className="band"><div className="wrap">
-  <div className="paper" style=${{display:'flex',gap:18,alignItems:'center',flexWrap:'wrap',marginBottom:30}}><span className="tape t3"></span>
-   <div style=${{flex:'1 1 280px'}}><span className="cat">Khóa đang mở cho pilot</span><h2 style=${{margin:'6px 0'}}>Khóa Giao tiếp · Module 1: Xây dựng nền tảng nội tâm</h2>
-    <p className="small" style=${{margin:0}}>${me.moduleDone?'Bạn đã hoàn thành module này ✓':`${me.courseDone.length}/${me.course.total} hành động · hoàn thành khi đạt ${me.course.target}`}</p></div>
-   <button className="btn" onClick=${openCourse}>${me.courseDone.length?'Học tiếp':'Bắt đầu học'}</button></div>
+  ${me.modules.filter(m=>!m.done||me.modules.length<3).map(m=>html`<div key=${m.id} className="paper" style=${{display:'flex',gap:18,alignItems:'center',flexWrap:'wrap',marginBottom:30}}><span className="tape t3"></span>
+   <div style=${{flex:'1 1 280px'}}><span className="cat">Khóa đang mở</span><h2 style=${{margin:'6px 0'}}>${m.title}</h2>
+    <p className="small" style=${{margin:0}}>${m.done?'Bạn đã hoàn thành module này ✓':`${m.n}/${m.total} hành động · hoàn thành khi đạt ${m.target}`}</p></div>
+   <button className="btn" onClick=${()=>openCourse(m.id)}>${m.done?'Xem lại':m.n?'Học tiếp':'Bắt đầu học'}</button></div>`)}
   <div className="row" style=${{justifyContent:'space-between'}}><div><h2>Làm việc với AI</h2><p className="small" style=${{margin:'6px 0 0'}}>Có gì mới, vì sao quan trọng với mình, và dùng thế nào trong tuần này.</p></div>
   <button className="btn ghost" onClick=${()=>go('library')}>Tất cả cập nhật AI</button></div>
-  <div className="aigrid">
+  ${feat?html`<div className="aigrid">
    <button className="aicard" onClick=${()=>openAI(feat)}><div className="paper feat"><span className="tape t4"></span>
-    <div className="row"><span className="cat">${feat.cat}</span><span className="badge">Mẫu</span>${me.done[feat.id]&&html`<span className="badge">Đã xong</span>`}</div>
+    <div className="row"><span className="cat">${feat.cat}</span>${srcBadge(feat)}${me.done[feat.id]&&html`<span className="badge">Đã xong</span>`}</div>
     <h2 style=${{margin:'10px 0'}}>${feat.t}</h2><p><b>Có gì mới:</b> ${feat.neu}</p><p><b>Vì sao quan trọng với mình:</b> ${feat.why}</p>
     <span className="btn" style=${{display:'inline-block',marginTop:6}}>Đọc trong ${feat.m} phút · +${XP.ai} XP</span></div></button>
    <div className="aiside">${side.map((a,i)=>html`<button key=${a.id} className="aicard" onClick=${()=>openAI(a)}><div className="paper"><span className=${'tape t'+(i+1)}></span>
-    <div className="row"><span className="cat">${a.cat}</span><span className="badge">${a.src==='skill'?'Skill nội bộ':'Mẫu'}</span>${me.done[a.id]&&html`<span className="badge">Đã xong</span>`}</div>
+    <div className="row"><span className="cat">${a.cat}</span>${srcBadge(a)}${me.done[a.id]&&html`<span className="badge">Đã xong</span>`}</div>
     <h3 style=${{margin:'6px 0'}}>${a.t}</h3><p className="small" style=${{margin:0}}>Giúp cho: ${a.tasks}</p></div></button>`)}</div>
-  </div>
+  </div>`:html`<p className="small">L&D chưa đăng bài nào.</p>`}
  </div></section>
 
  <section className="band" style=${{paddingTop:0}}><div className="wrap two">
@@ -469,7 +382,7 @@ function Chat({ui,setUi,send,open,typing,mood}){
 function Learn({me,ui,setUi,track,go,open,toggleSave}){
  const a=ui.active;const [note,setNote]=useState('');
  if(!a||!a.ids.every(i=>byId[i]))return html`<section className="band"><div className="wrap"><p>Chưa mở bài nào. <button className="btn" onClick=${()=>go('home')}>Về trang chủ</button></p></div></section>`;
- const id=a.ids[a.step];const u=byId[id];const multi=a.ids.length>1;const isCourse=id===COURSE_UNIT;
+ const id=a.ids[a.step];const u=byId[id];const multi=a.ids.length>1;const mod=modOf(id),isCourse=!!mod;
  const setStep=n=>setUi(x=>({...x,active:{...x.active,step:n}}));
  const complete=async()=>{if(me.done[id])return;
   const r=await track({type:u.p==='ai'?'ai_read':'unit_complete',item:id},u.p==='ai'?'Đã đọc cập nhật AI':'Đã hoàn thành kiến thức');
@@ -497,12 +410,12 @@ function Learn({me,ui,setUi,track,go,open,toggleSave}){
       ${u.src==='sample'&&html`<p className="note">Bài mẫu cho pilot. L&D sẽ thay bằng các bài chọn lọc thật của tuần.</p>`}`
     :html`${multi&&a.labels&&html`<p style=${{fontWeight:700,color:'var(--coral)'}}>${a.labels[a.step]}</p>`}
       <p>${u.s||'Tóm tắt sẽ được chủ khóa học bổ sung.'}</p>
-      ${isCourse?html`<div className="note"><b>Module này đang mở cho pilot.</b> Học ở tab Khóa học — mỗi lần đọc, làm bài và phản tư đều được ghi nhận. Module tính là hoàn thành khi bạn làm ≥70% hành động.</div>
-        <button className="btn" style=${{marginTop:12}} onClick=${openCourse}>${me.done[id]?'Xem lại khóa học ↗':'Mở khóa học ↗'}</button>`
+      ${isCourse?html`<div className="note"><b>Module này đang mở.</b> Học ở tab Khóa học — mỗi lần đọc, làm bài và phản tư đều được ghi nhận. Module tính là hoàn thành khi bạn làm ≥70% hành động.</div>
+        <button className="btn" style=${{marginTop:12}} onClick=${()=>openCourse(mod.id)}>${me.done[id]?'Xem lại khóa học ↗':'Mở khóa học ↗'}</button>`
       :html`<div className="note"><b>Không gian bài học mẫu.</b> Khi nội dung khóa được tải lên, ô này sẽ mở đúng bài học bên trong khóa tương tác (theo Knowledge ID).</div>
         <button className="btn ghost" style=${{marginTop:12}} disabled title="Sẽ liên kết khi nội dung khóa được tải lên">Mở bài học đầy đủ ↗</button>`}`}
     <div className="row" style=${{marginTop:20}}>
-     ${me.done[id]?html`<span className="badge" style=${{padding:'8px 14px'}}>✓ Đã hoàn thành</span>`:isCourse?html`<span className="small">Hoàn thành khi xong ${me.course.target}/${me.course.total} hành động trong khóa (bạn đang ở ${me.courseDone.length}).</span>`:html`<button className="btn" onClick=${complete}>Đánh dấu hoàn thành · +${u.p==='ai'?XP.ai:XP.unit} XP</button>`}
+     ${me.done[id]?html`<span className="badge" style=${{padding:'8px 14px'}}>✓ Đã hoàn thành</span>`:isCourse?html`<span className="small">Hoàn thành khi xong ${mod.target}/${mod.total} hành động trong khóa (bạn đang ở ${mod.n}).</span>`:html`<button className="btn" onClick=${complete}>Đánh dấu hoàn thành · +${u.p==='ai'?XP.ai:XP.unit} XP</button>`}
      <button className="btn ghost" onClick=${()=>toggleSave(id)}>${ui.saved.includes(id)?'★ Đã lưu':'☆ Lưu để học sau'}</button>
      ${multi&&!lastStep&&html`<button className="btn ghost" onClick=${()=>setStep(a.step+1)}>Phần tiếp →</button>`}
     </div>
@@ -566,8 +479,8 @@ function Race({me,setMe,flash,rankList,rank}){
   <div className="two" style=${{marginTop:26}}>
    <div className="paper"><span className="tape t2"></span><h3>Mới hoàn thành</h3>
     ${me.recent.filter(i=>byId[i]).map(i=>html`<div key=${i} className="item">${dotFor(byId[i])}<span><b>${byId[i].t}</b><span className="small">${byId[i].c}</span></span></div>`)}
-    ${me.moduleDone&&html`<div className="item">${dotFor(byId[COURSE_UNIT])}<span><b>Khóa Giao tiếp · Module 1</b><span className="small">Đã hoàn thành</span></span></div>`}
-    ${!me.recent.length&&!me.moduleDone&&html`<p className="small">Chưa hoàn thành nội dung nào.</p>`}</div>
+    ${me.modules.filter(m=>m.done).map(m=>html`<div key=${m.id} className="item">${dotFor(byId[m.unit]||{p:'core'})}<span><b>${m.title}</b><span className="small">Đã hoàn thành</span></span></div>`)}
+    ${!me.recent.length&&!me.modules.some(m=>m.done)&&html`<p className="small">Chưa hoàn thành nội dung nào.</p>`}</div>
    <div className="paper"><span className="tape t3"></span><h3>Chia sẻ một phát hiện hữu ích</h3><p className="small">Một mẹo AI hay tài liệu đã giúp bạn. L&D duyệt trước khi đăng (+15 XP).</p>
     <form onSubmit=${submit}><textarea value=${share} onInput=${e=>setShare(e.target.value)} placeholder="Đó là gì, và nó giúp bạn làm việc nào?" aria-label="Chia sẻ phát hiện"></textarea><button className="btn soft" style=${{marginTop:8}}>Gửi để duyệt</button></form>
     ${me.shares.map(x=>html`<div key=${x.id} className="item"><span style=${{flex:1}}>${x.text}<br/><span className="small">${ST[x.status]}</span></span></div>`)}

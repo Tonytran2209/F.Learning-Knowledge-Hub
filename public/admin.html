@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản trị L&amp;D · Knowledge Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rethink+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Same world as the report: dusk header, cream paper. A working desk for L&D — accounts, weekly AI posts, catalog, course modules, data. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3eee5,#171c2b);--paper:light-dark(#fbf8f2,#232a3e);--ink:light-dark(#1f2a44,#eef0f6);--mute:light-dark(#5d6680,#a9b0c4);
+--line:light-dark(#e2dacb,#343c55);--soft:light-dark(#f3eee5,#1b2133);--sky1:#22314f;--sky2:#4b5f88;--sky3:#c9a493;--peach:#fde3d8;--coral:#f07a5a;--bad:light-dark(#c4504a,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;font-family:'Rethink Sans',Inter,system-ui,sans-serif}
+h1{font-size:clamp(26px,4vw,36px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:20px;font-weight:800;margin-bottom:10px}
+p{margin:0 0 10px}
+.small{font-size:13px;color:var(--mute)}
+.top{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%,var(--sky3));color:#fff;padding:20px max(5vw,16px) 18px}
+.top .in{max-width:960px;margin:0 auto}
+.top .meta{opacity:.85;font-size:14px;font-weight:600;margin-bottom:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px;margin-top:14px}
+.seg button{border:0;background:none;color:#fff;font:700 14px Inter,sans-serif;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.seg button.on{background:var(--peach);color:#1f2a44}
+main{max-width:960px;margin:0 auto;padding:30px max(4vw,14px) 60px;display:grid;gap:26px}
+.paper{position:relative;background:var(--paper);border-radius:8px;padding:clamp(18px,3vw,28px);box-shadow:0 1px 0 var(--line),0 10px 24px rgba(31,42,68,.08)}
+.tape{position:absolute;top:-11px;left:50%;width:84px;height:22px;transform:translateX(-50%) rotate(-2deg);opacity:.85;border-radius:2px}
+.t1{background:#e9b7bd}.t2{background:#b9c7dc}.t3{background:#c3cdb5}.t4{background:#e5d3b8}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:700}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.tag.off{color:var(--bad)}
+.btn{display:inline-flex;align-items:center;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:10px 20px;font:700 14px Inter,sans-serif;cursor:pointer;min-height:42px;text-decoration:none}
+.mini{border:1.5px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:5px 12px;font:700 13px Inter,sans-serif;cursor:pointer;min-height:34px;text-decoration:none;display:inline-flex;align-items:center}
+.mini.warn{color:var(--bad)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}
+label .small{font-weight:500}
+input,select,textarea{width:100%;font:500 15px Inter,sans-serif;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;min-height:42px}
+textarea{min-height:84px;resize:vertical;line-height:1.5}
+textarea.code{font:13px/1.45 ui-monospace,Menlo,monospace;min-height:520px;white-space:pre;tab-size:1}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+@media(max-width:640px){.grid2{grid-template-columns:minmax(0,1fr)}table{font-size:13px}}
+.check{display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px;margin-top:14px}.check input{width:20px;min-height:20px}
+.msg{font-weight:600;font-size:14px;margin-top:10px;min-height:1em}.msg.err{color:var(--bad)}
+.list .it{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.list .it:first-child{border-top:0}
+.empty{color:var(--mute);font-size:14px;margin:0}
+.edit td{background:var(--soft)}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+ <div class="meta">Knowledge Hub · Quản trị L&amp;D</div><h1 id="title">Học viên</h1>
+ <div class="seg" role="tablist" aria-label="Khu vực quản trị">
+  <button data-s="users">Học viên</button><button data-s="ai">Bài AI hằng tuần</button><button data-s="units">Danh mục kiến thức</button><button data-s="modules">Module khóa học</button><button data-s="data">Dữ liệu &amp; sao lưu</button>
+ </div>
+</div></header>
+<main id="main"><p class="empty">Đang tải…</p></main>
+
+<script src="api.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const paper=(tape,inner)=>`<section class="paper"><span class="tape t${tape}"></span>${inner}</section>`;
+const fmtT=t=>t?new Date(t).toLocaleDateString('vi-VN'):'—';
+const TITLES={users:'Học viên',ai:'Bài AI hằng tuần',units:'Danh mục kiến thức',modules:'Module khóa học',data:'Dữ liệu & sao lưu'};
+let sec=['users','ai','units','modules','data'].includes(location.hash.slice(1))?location.hash.slice(1):'users';
+let TEAMS=[],content={ai:[],units:[]},users=[],mods=[],editing=null,filter='';
+const tellParent=()=>parent.postMessage({refresh:1},location.origin);
+
+/* ---------- học viên ---------- */
+function renderUsers(){
+ const opts=t=>`<option value="">Chưa phân team</option>`+TEAMS.map(x=>`<option ${x===t?'selected':''}>${esc(x)}</option>`).join('');
+ const un=users.filter(u=>!u.team).length;
+ const row=u=>editing===u.id?`<tr class="edit"><td colspan="5"><div class="grid2">
+   <div><label for="eName">Nickname</label><input id="eName" value="${esc(u.name)}" maxlength="40"></div>
+   <div><label for="eEmail">Email</label><input id="eEmail" type="email" value="${esc(u.email)}"></div></div>
+   <p class="small" style="margin-top:8px">Đổi email hoặc nickname sẽ đăng xuất người này khỏi mọi thiết bị.</p>
+   <label for="eMerge">Hoặc gộp tài khoản này vào <span class="small">(khi một người đăng ký hai lần — XP, thời gian học, tiến độ được chuyển sang, tài khoản này bị xóa)</span></label>
+   <select id="eMerge"><option value="">— không gộp —</option>${users.filter(x=>x.id!==u.id).map(x=>`<option value="${x.id}">${esc(x.name)} · ${esc(x.email)}</option>`).join('')}</select>
+   <div class="acts" style="margin-top:12px"><button class="btn" data-u="save" data-id="${u.id}">Lưu</button><button class="mini" data-u="cancel">Hủy</button><button class="mini warn" data-u="del" data-id="${u.id}">Xóa tài khoản</button></div>
+   <div class="msg err" id="uMsg" role="alert"></div></td></tr>`
+  :`<tr><td>${esc(u.name)}${u.role==='lead'?' <span class="tag">Team Lead</span>':''}</td><td>${esc(u.email)}</td>
+   <td><select class="mini" data-team="${u.id}" aria-label="Team của ${esc(u.name)}">${opts(u.team)}</select></td><td class="n">${u.xp}</td>
+   <td class="n">${esc(u.last||'—')} <button class="mini" data-u="edit" data-id="${u.id}">Sửa</button></td></tr>`;
+ return paper(3,`<h2>${users.length} học viên đã đăng ký</h2><p class="small">${un?`<b>${un} chưa phân team</b> (chưa xuất hiện trong báo cáo team). `:''}Học viên chọn team khi đăng ký; L&amp;D đổi team, sửa nickname/email, gộp hoặc xóa tài khoản ở đây. Tài khoản quản trị được tạo qua biến ADMIN_ACCOUNTS trên Railway.</p>
+  ${users.length?`<table><thead><tr><th>Nickname</th><th>Email</th><th>Team</th><th class="n">XP</th><th class="n">Học gần nhất</th></tr></thead><tbody>${users.map(row).join('')}</tbody></table>`:'<p class="empty">Chưa có học viên nào.</p>'}`);
+}
+
+/* ---------- bài AI ---------- */
+const SRC={official:'Bài chính thức',sample:'Bài mẫu',skill:'Skill nội bộ',gap:'Chưa ban hành'};
+function aiForm(a){
+ a=a||{cat:'Tin tức AI',src:'official',tags:[]};
+ return paper(1,`<h2>${a.id?'Sửa bài':'Bài mới'}</h2><p class="small">Mỗi bài trả lời 4 câu hỏi. Bài mới hiện ở đầu trang Hub (bài trên cùng là bài nổi bật).</p>
+  <form id="aiForm"><div class="grid2"><div><label for="fT">Tiêu đề</label><input id="fT" name="t" value="${esc(a.t)}" required maxlength="200"></div>
+  <div><label for="fCat">Chuyên mục</label><input id="fCat" name="cat" value="${esc(a.cat)}" list="cats"><datalist id="cats">${[...new Set(content.ai.map(x=>x.cat))].map(c=>`<option>${esc(c)}</option>`).join('')}</datalist></div></div>
+  <label for="fNeu">1 · Có gì mới?</label><textarea id="fNeu" name="neu" required>${esc(a.neu)}</textarea>
+  <label for="fWhy">2 · Vì sao quan trọng với F.Learning?</label><textarea id="fWhy" name="why" required>${esc(a.why)}</textarea>
+  <label for="fTasks">3 · Việc nào được lợi? <span class="small">(ngăn bằng ·)</span></label><input id="fTasks" name="tasks" value="${esc(a.tasks)}">
+  <label for="fHow">4 · Áp dụng thế nào?</label><textarea id="fHow" name="how" required>${esc(a.how)}</textarea>
+  <div class="grid2"><div><label for="fSrc">Loại bài</label><select id="fSrc" name="src">${Object.entries(SRC).map(([k,v])=>`<option value="${k}" ${k===a.src?'selected':''}>${v}</option>`).join('')}</select></div>
+  <div><label for="fTags">Từ khóa để Pip tìm ra bài <span class="small">(ngăn bằng |, có dấu hay không đều được)</span></label><input id="fTags" name="tags" value="${esc((a.tags||[]).join('|'))}" placeholder="email|prompt|viết email"></div></div>
+  <label class="check"><input type="checkbox" name="hidden" ${a.hidden?'checked':''}> Ẩn khỏi Hub</label>
+  <div class="acts" style="margin-top:14px"><button class="btn">Lưu bài</button><button type="button" class="mini" data-c="close">Đóng</button></div>
+  <div class="msg" id="cMsg" role="alert"></div></form>`);
+}
+function renderAI(){
+ const cur=editing&&editing!=='new'?content.ai.find(x=>x.id===editing):null;
+ return (editing?aiForm(cur):'')+paper(2,`<div class="row"><h2 style="margin:0">${content.ai.length} bài</h2><button class="btn" data-c="new-ai">Viết bài mới</button></div>
+  <div class="list">${content.ai.map(a=>`<div class="it"><div><b>${esc(a.t)}</b><br><span class="small">${esc(a.cat)} · ${SRC[a.src]||a.src} · sửa ${fmtT(a.updated_at)}</span> ${a.hidden?'<span class="tag off">Đang ẩn</span>':''}</div>
+   <div class="acts"><button class="mini" data-c="edit" data-id="${esc(a.id)}">Sửa</button><button class="mini" data-c="toggle" data-id="${esc(a.id)}" data-h="${a.hidden?0:1}">${a.hidden?'Hiện':'Ẩn'}</button></div></div>`).join('')}</div>`);
+}
+
+/* ---------- danh mục ---------- */
+function unitForm(u){
+ u=u||{p:'core',m:6,tags:[]};
+ const groups=[...new Set(content.units.map(x=>x.g))],courses=[...new Set(content.units.map(x=>x.c))];
+ const mod=mods.find(m=>m.data.unit===u.id);
+ return paper(1,`<h2>${u.id?'Sửa đơn vị kiến thức':'Đơn vị kiến thức mới'}</h2>${mod?`<p class="small">Đơn vị này được dạy bằng module <b>${esc(mod.data.title)}</b> — học viên hoàn thành qua tab Khóa học.</p>`:''}
+  <form id="unitForm"><label for="uT">Tiêu đề</label><input id="uT" name="t" value="${esc(u.t)}" required maxlength="200">
+  <div class="grid2"><div><label for="uP">Trụ cột</label><select id="uP" name="p"><option value="core" ${u.p==='core'?'selected':''}>Kiến thức nền tảng</option><option value="deep" ${u.p==='deep'?'selected':''}>Học chuyên sâu</option></select></div>
+  <div><label for="uM">Số phút ước tính</label><input id="uM" name="m" type="number" min="1" max="120" value="${u.m||6}"></div>
+  <div><label for="uG">Nhóm</label><input id="uG" name="g" value="${esc(u.g)}" list="groups"><datalist id="groups">${groups.map(g=>`<option>${esc(g)}</option>`).join('')}</datalist></div>
+  <div><label for="uC">Khóa</label><input id="uC" name="c" value="${esc(u.c)}" list="courses" required><datalist id="courses">${courses.map(c=>`<option>${esc(c)}</option>`).join('')}</datalist></div></div>
+  <label for="uS">Tóm tắt <span class="small">(học viên thấy khi mở bài; để trống sẽ hiện "Tóm tắt sẽ được chủ khóa học bổ sung")</span></label><textarea id="uS" name="s">${esc(u.s)}</textarea>
+  <label for="uTags">Từ khóa để Pip tìm ra bài <span class="small">(ngăn bằng |)</span></label><input id="uTags" name="tags" value="${esc((u.tags||[]).join('|'))}">
+  <label class="check"><input type="checkbox" name="hidden" ${u.hidden?'checked':''}> Ẩn khỏi Hub</label>
+  <div class="acts" style="margin-top:14px"><button class="btn">Lưu</button><button type="button" class="mini" data-c="close">Đóng</button></div>
+  <div class="msg" id="cMsg" role="alert"></div></form>`);
+}
+function renderUnits(){
+ const cur=editing&&editing!=='new'?content.units.find(x=>x.id===editing):null;
+ const f=filter.toLowerCase(),list=content.units.filter(u=>!f||(u.t+' '+u.c+' '+u.g).toLowerCase().includes(f));
+ const noSum=content.units.filter(u=>!u.s).length;
+ return (editing?unitForm(cur):'')+paper(3,`<div class="row"><h2 style="margin:0">${content.units.length} đơn vị · ${noSum} chưa có tóm tắt</h2><button class="btn" data-c="new-unit">Thêm đơn vị</button></div>
+  <input id="uFilter" placeholder="Lọc theo tên, khóa, nhóm…" value="${esc(filter)}" aria-label="Lọc danh mục">
+  <table style="margin-top:10px"><thead><tr><th>Đơn vị</th><th>Khóa</th><th class="n"></th></tr></thead><tbody>${list.map(u=>`<tr><td><b>${esc(u.t)}</b>${u.s?'':' <span class="tag">chưa có tóm tắt</span>'}${u.hidden?' <span class="tag off">Đang ẩn</span>':''}<br><span class="small">${u.p==='core'?'Nền tảng':'Chuyên sâu'} · ${esc(u.g)}</span></td><td>${esc(u.c)}</td>
+   <td class="n"><button class="mini" data-c="edit" data-id="${esc(u.id)}">Sửa</button></td></tr>`).join('')}</tbody></table>`);
+}
+
+/* ---------- module ---------- */
+const TEMPLATE=id=>({id,unit:'',course:'Tên khóa',title:'Module mới',
+ reads:[{id:'r1',title:'Tình huống 1',src:'Nguồn tài liệu',scenario:'Mô tả tình huống thực tế…',insights:['Ý chính 1','Ý chính 2'],reframe:{from:'"Suy nghĩ cũ"',to:'"Suy nghĩ mới"'},takeaway:'Điều cần nhớ.'}],
+ practice:[
+  {type:'mc',id:'mc1',label:'Trắc nghiệm 1',report:'Trắc nghiệm: chủ đề',hint:'Đáp án đúng nói gì.',q:'Câu hỏi?',opts:[['a','Lựa chọn A'],['b','Lựa chọn B']],ans:'a'},
+  {type:'rank',id:'rank',label:'Sắp xếp thứ tự',report:'Sắp xếp các bước',hint:'Thứ tự đúng.',q:'Sắp xếp các bước theo đúng thứ tự:',items:{a:'Bước A',b:'Bước B'},order:['a','b']},
+  {type:'match',id:'match1',label:'Nối cặp',report:'Nối khái niệm',hint:'',q:'Nối khái niệm với mô tả:',terms:[['t1','Khái niệm 1'],['t2','Khái niệm 2']],defs:[['A','Mô tả A'],['B','Mô tả B']],answer:{t1:'A',t2:'B'}},
+  {type:'fill',id:'fill1',label:'Điền chỗ trống',report:'Điền chỗ trống',hint:'',tpl:'Câu có {0} và {1}.',bank:['từ 1','từ 2'],ans:['từ 1','từ 2']},
+  {type:'reflect',id:'ref1',label:'Phản tư',title:'Bài phản tư',prompt:'Câu hỏi để học viên viết suy nghĩ…'}],
+ more:[{t:'Tên tài liệu',s:'Nguồn',d:'Mô tả ngắn'}]});
+let modSel='';
+function renderModules(){
+ const m=mods.find(x=>x.id===modSel)||mods[0];if(m)modSel=m.id;
+ const units=content.units.map(u=>u.id);
+ return paper(2,`<div class="row"><h2 style="margin:0">Module khóa học</h2><div class="acts">
+   <select id="modSel" class="mini" aria-label="Chọn module">${mods.map(x=>`<option value="${esc(x.id)}" ${x.id===modSel?'selected':''}>${esc(x.data.course?x.data.course+' · ':'')}${esc(x.data.title)}${x.published?'':' (nháp)'}</option>`).join('')}</select>
+   <button class="mini" data-m="new">Module mới</button>${m?`<a class="mini" href="course.html?m=${encodeURIComponent(m.id)}" target="_blank" rel="noopener">Xem thử ↗</a>`:''}</div></div>
+  <p class="small">Nội dung module viết dạng JSON. Mỗi hoạt động có <code>id</code> riêng — tiến độ của học viên gắn với id nên đừng đổi id của mục đã có người làm. Các loại bài thực hành: <code>mc</code> (trắc nghiệm), <code>rank</code> (sắp xếp), <code>match</code> (nối cặp), <code>fill</code> (điền chỗ trống), <code>reflect</code> (phản tư). <code>unit</code> là id đơn vị kiến thức trong danh mục mà module này hoàn thành${m&&m.data.unit&&!units.includes(m.data.unit)?` — <b>id "${esc(m.data.unit)}" chưa có trong danh mục</b>`:''}. Module hoàn thành khi học viên làm ≥70% hoạt động (đọc + thực hành).</p>
+  ${m?`<form id="modForm"><textarea class="code" id="modJson" spellcheck="false" aria-label="Nội dung module (JSON)">${esc(JSON.stringify(m.data,null,1))}</textarea>
+  <label class="check"><input type="checkbox" id="modPub" ${m.published?'checked':''}> Mở cho học viên</label>
+  <div class="acts" style="margin-top:14px"><button class="btn">Lưu module</button></div><div class="msg" id="mMsg" role="alert"></div></form>`:'<p class="empty">Chưa có module.</p>'}`);
+}
+
+/* ---------- dữ liệu ---------- */
+function renderData(){
+ return paper(4,`<h2>Sao lưu</h2><p>Server tự lưu một bản sao toàn bộ dữ liệu mỗi ngày (giữ 14 ngày gần nhất) trên ổ dữ liệu của Railway. Tải bản sao về máy định kỳ để có thêm một bản nằm ngoài Railway.</p>
+  <a class="btn" href="/api/admin/backup">Tải bản sao lưu (.db)</a>
+  <p class="small" style="margin-top:10px">File SQLite — mở bằng DB Browser for SQLite, hoặc gửi kỹ thuật để khôi phục.</p>`)+
+  paper(2,`<h2>Xuất CSV (mở bằng Excel / Google Sheets)</h2><div class="list">
+  <div class="it"><div><b>Học viên</b><br><span class="small">Nickname, email, team, tổng XP, phút học, module đã xong, ngày học gần nhất</span></div><a class="mini" href="/api/admin/export/users">Tải CSV</a></div>
+  <div class="it"><div><b>Sự kiện học</b><br><span class="small">Mỗi lần đọc, làm bài, phản tư, hỏi Pip — kèm đúng/sai và nội dung phản tư</span></div><a class="mini" href="/api/admin/export/events">Tải CSV</a></div>
+  <div class="it"><div><b>Thời gian học</b><br><span class="small">Phút học thật mỗi người, mỗi ngày, theo trang</span></div><a class="mini" href="/api/admin/export/activity">Tải CSV</a></div></div>`);
+}
+
+async function load(){
+ document.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.s===sec);b.setAttribute('aria-selected',b.dataset.s===sec)});
+ $('title').textContent=TITLES[sec];
+ try{
+  if(sec==='users')users=await API.get('/api/admin/users');
+  if(sec==='ai'||sec==='units'||sec==='modules')content=await API.get('/api/admin/content');
+  if(sec==='modules'||sec==='units')mods=await API.get('/api/admin/modules');
+  draw();
+ }catch(e){$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}
+}
+function draw(){
+ $('main').innerHTML=({users:renderUsers,ai:renderAI,units:renderUnits,modules:renderModules,data:renderData})[sec]();
+ const f=$('uFilter');if(f)f.oninput=()=>{filter=f.value;const pos=f.selectionStart;draw();const g=$('uFilter');g.focus();g.setSelectionRange(pos,pos)};
+ const ms=$('modSel');if(ms)ms.onchange=()=>{modSel=ms.value;draw()};
+}
+document.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(b){sec=b.dataset.s;location.hash=sec;editing=null;load()}};
+
+document.addEventListener('change',async e=>{const s=e.target.closest('[data-team]');if(!s)return;s.disabled=true;
+ try{await API.post(`/api/admin/users/${s.dataset.team}`,{team:s.value});tellParent();load()}catch(err){alert(err.message);s.disabled=false}});
+
+document.addEventListener('click',async e=>{
+ const u=e.target.closest('[data-u]'),c=e.target.closest('[data-c]'),m=e.target.closest('[data-m]');
+ if(u){const a=u.dataset.u,id=+u.dataset.id;
+  if(a==='edit'){editing=id;draw();return}
+  if(a==='cancel'){editing=null;draw();return}
+  const who=users.find(x=>x.id===id);
+  try{
+   if(a==='del'){if(!confirm(`Xóa vĩnh viễn tài khoản ${who.name} (${who.email}) cùng toàn bộ XP, thời gian học và tiến độ? Không hoàn tác được.`))return;
+    await API.call('DELETE',`/api/admin/users/${id}`)}
+   if(a==='save'){const into=$('eMerge').value;
+    if(into){const t=users.find(x=>x.id===+into);if(!confirm(`Gộp ${who.name} (${who.email}) vào ${t.name} (${t.email})? Tài khoản ${who.email} sẽ bị xóa sau khi chuyển dữ liệu.`))return;
+     await API.post(`/api/admin/users/${id}/merge`,{into:+into})}
+    else await API.post(`/api/admin/users/${id}`,{name:$('eName').value,email:$('eEmail').value})}
+   editing=null;tellParent();load();
+  }catch(err){const msg=$('uMsg');if(msg)msg.textContent=err.message;else alert(err.message)}
+  return}
+ if(c){const a=c.dataset.c;
+  if(a==='new-ai'||a==='new-unit'){editing='new';draw();scrollTo({top:0,behavior:'smooth'});return}
+  if(a==='edit'){editing=c.dataset.id;draw();scrollTo({top:0,behavior:'smooth'});return}
+  if(a==='close'){editing=null;draw();return}
+  if(a==='toggle'){c.disabled=true;try{await API.put(`/api/admin/content/${c.dataset.id}`,{hidden:c.dataset.h==='1'});tellParent();load()}catch(err){alert(err.message);c.disabled=false}return}
+ }
+ if(m&&m.dataset.m==='new'){const id=prompt('id cho module mới (chữ thường không dấu, số, gạch ngang — ví dụ comm-m2):','comm-m2');if(!id)return;
+  if(mods.some(x=>x.id===id)){alert('id này đã có');return}
+  mods.push({id,published:false,data:TEMPLATE(id)});modSel=id;draw();
+  const msg=$('mMsg');msg.className='msg';msg.textContent='Module mới chưa được lưu — sửa nội dung rồi bấm "Lưu module".'}
+});
+
+document.addEventListener('submit',async e=>{
+ const f=e.target;e.preventDefault();
+ if(f.id==='aiForm'||f.id==='unitForm'){
+  const d=Object.fromEntries(new FormData(f));d.hidden=!!d.hidden;d.kind=f.id==='aiForm'?'ai':'unit';const msg=$('cMsg');msg.className='msg';msg.textContent='Đang lưu…';
+  try{const r=editing==='new'?await API.post('/api/admin/content',d):await API.put(`/api/admin/content/${editing}`,d);editing=r.id;tellParent();await load();
+   const m2=$('cMsg');if(m2)m2.textContent='Đã lưu ✓ — học viên thấy thay đổi khi tải lại Hub.'}
+  catch(err){msg.className='msg err';msg.textContent=err.message}
+ }
+ if(f.id==='modForm'){
+  const msg=$('mMsg');msg.className='msg err';let data;
+  try{data=JSON.parse($('modJson').value)}catch(err){msg.textContent='JSON chưa hợp lệ: '+err.message;return}
+  const body={data,published:$('modPub').checked};
+  try{await API.put(`/api/admin/modules/${encodeURIComponent(modSel)}`,body)}
+  catch(err){
+   if(!/mất tiến độ/.test(err.message)){msg.textContent=err.message;return}
+   if(!confirm(err.message))return;
+   try{await API.put(`/api/admin/modules/${encodeURIComponent(modSel)}`,{...body,force:true})}catch(e2){msg.textContent=e2.message;return}
+  }
+  tellParent();await load();const m2=$('mMsg');m2.className='msg';m2.textContent='Đã lưu module ✓';
+ }
+});
+
+API.get('/api/config').then(c=>{TEAMS=c.teams;load()});
+}
+</script>
+</body>
+</html>

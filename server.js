@@ -5,7 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
-import { COURSE, CHECK_LABELS, XP_RULES, TRACK_ONLY, vnDay, periodRange, daysBetween, isDay, GOAL_DAYS, streak, longestStreak, badgesFor, BADGES } from './lib.js';
+import { XP_RULES, TRACK_ONLY, vnDay, periodRange, daysBetween, isDay, GOAL_DAYS, streak, longestStreak, badgesFor, BADGES, moduleError, moduleInfo } from './lib.js';
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || './data';
@@ -15,6 +15,18 @@ const LEADS = list(process.env.LEAD_EMAILS);
 const TEAMS = (process.env.TEAMS || 'Account,BD,Production,L&D,Khác').split(',').map(s => s.trim()).filter(Boolean);
 const SHOW_MEMBERS = process.env.SHOW_MEMBERS !== '0'; // brief decision #1: member table in the lead report
 const PUBLIC = path.resolve('public');
+const SEED = path.resolve('seed');
+const SESSION_DAYS = 90;
+// Magic-link sign-in turns on when an email service is configured (Resend: RESEND_API_KEY + MAIL_FROM).
+const APP_URL = (process.env.APP_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '')).replace(/\/$/, '');
+export const mail = {
+  enabled: !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM && APP_URL),
+  async send({ to, subject, html, text }) {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: process.env.MAIL_FROM, to: [to], subject, html, text }) });
+    if (!r.ok) throw new Error(`Resend ${r.status}: ${await r.text()}`);
+  },
+};
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 export const db = new DatabaseSync(path.join(DATA_DIR, 'hub.db'));
@@ -30,11 +42,34 @@ CREATE TABLE IF NOT EXISTS activity(user_id INTEGER NOT NULL REFERENCES users(id
   seconds INTEGER NOT NULL DEFAULT 0, last_ts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id, day, page));
 CREATE TABLE IF NOT EXISTS state(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY(user_id, key));
 CREATE TABLE IF NOT EXISTS shares(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, text TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL);`);
+  status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS content(id TEXT PRIMARY KEY, kind TEXT NOT NULL, sort INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, json TEXT NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS modules(id TEXT PRIMARY KEY, sort INTEGER NOT NULL DEFAULT 0, published INTEGER NOT NULL DEFAULT 0, json TEXT NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS login_tokens(hash TEXT PRIMARY KEY, email TEXT NOT NULL, payload TEXT, expires INTEGER NOT NULL);`);
 
 const q = (sql, ...a) => db.prepare(sql).all(...a);
 const one = (sql, ...a) => db.prepare(sql).get(...a);
 const run = (sql, ...a) => db.prepare(sql).run(...a);
+
+/* ---------- content + course modules (DB, seeded once from seed/) ---------- */
+if (!one('SELECT 1 v FROM content LIMIT 1'))
+  JSON.parse(fs.readFileSync(path.join(SEED, 'content.json'), 'utf8')).forEach(c =>
+    run('INSERT INTO content(id,kind,sort,json,updated_at) VALUES(?,?,?,?,?)', c.id, c.kind, c.sort, JSON.stringify(c.data), Date.now()));
+if (!one('SELECT 1 v FROM modules LIMIT 1'))
+  fs.readdirSync(path.join(SEED, 'modules')).sort().forEach((f, i) => {
+    const m = JSON.parse(fs.readFileSync(path.join(SEED, 'modules', f), 'utf8'));
+    run('INSERT INTO modules(id,sort,published,json,updated_at) VALUES(?,?,1,?,?)', m.id, i, JSON.stringify(m), Date.now());
+  });
+// One-time migration: Module 1 events were stored without the module prefix before modules became data.
+run(`UPDATE events SET item='comm-m1:'||item WHERE type IN ('course_read','practice_check','reflection','more_read') AND instr(item,':')=0`);
+run(`UPDATE state SET key='course-comm-m1' WHERE key='course-m1' AND NOT EXISTS (SELECT 1 FROM state s2 WHERE s2.user_id=state.user_id AND s2.key='course-comm-m1')`);
+
+let MODS = [];
+const loadModules = () => { MODS = q('SELECT id, published, json FROM modules ORDER BY sort, id').map(r => ({ ...moduleInfo(JSON.parse(r.json)), published: !!r.published })); };
+loadModules();
+const modById = id => MODS.find(m => m.id === id);
+const published = () => MODS.filter(m => m.published);
+const COURSE_TYPES = `'course_read','practice_check','reflection'`;
 
 /* ---------- auth ---------- */
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
@@ -63,33 +98,84 @@ export function seedAdmins(spec = '') {
 }
 
 // Learners: email + nickname (+ team on first sign-up). A new email creates the account; a known email signs in when the nickname matches.
-// shortcut: no password — the nickname is the only check, fine for an internal pilot; add email magic links if it goes wider.
+// Without an email service the nickname is the only check (rate-limited); with one, magicStart() sends a sign-in link instead.
+const NO_MATCH = 'Email hoặc nickname chưa khớp với tài khoản đã đăng ký';
 export function learnerAuth({ email, nickname, code, team } = {}) {
   email = str(email, 120).toLowerCase(); nickname = str(nickname, 40);
   if (!EMAIL_RE.test(email)) return { status: 400, error: 'Email chưa hợp lệ' };
   if (nickname.length < 2) return { status: 400, error: 'Nickname cần ít nhất 2 ký tự' };
   const u = one('SELECT * FROM users WHERE email=?', email);
   if (u) {
-    if (u.role === 'admin') return { status: 403, error: 'Email này là tài khoản quản trị — dùng "Đăng nhập quản trị"' };
-    if (normNick(u.name) !== normNick(nickname)) return { status: 401, error: 'Email này đã đăng ký với nickname khác' };
+    if (u.role === 'admin' || normNick(u.name) !== normNick(nickname)) return { status: 401, error: NO_MATCH };
     const role = learnerRole(email); if (role !== u.role) run('UPDATE users SET role=? WHERE id=?', role, u.id);
     return { id: u.id };
   }
-  if (PILOT_CODE && code !== PILOT_CODE) return { status: 403, error: 'Mã tham gia pilot không đúng' };
-  team = str(team, 40);
-  if (!TEAMS.includes(team)) return { status: 400, error: 'Hãy chọn team của bạn để đăng ký' };
-  const r = run(`INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,?,?,'','',?)`, email, nickname, team, learnerRole(email), Date.now());
-  return { id: Number(r.lastInsertRowid), created: true };
+  const bad = signupError({ nickname, code, team });
+  if (bad) return bad;
+  return { id: createLearner(email, nickname, str(team, 40)), created: true };
 }
+function signupError({ nickname, code, team }) {
+  if (str(nickname, 40).length < 2) return { status: 400, error: 'Email này chưa đăng ký — hãy đặt nickname (ít nhất 2 ký tự)' };
+  if (PILOT_CODE && code !== PILOT_CODE) return { status: 403, error: 'Mã tham gia pilot không đúng' };
+  if (!TEAMS.includes(str(team, 40))) return { status: 400, error: 'Hãy chọn team của bạn để đăng ký' };
+  return null;
+}
+const createLearner = (email, nickname, team) =>
+  Number(run(`INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,?,?,'','',?)`, email, str(nickname, 40), team, learnerRole(email), Date.now()).lastInsertRowid);
+
+// Magic link: a one-time token (15 min) mailed to the address. New emails carry their sign-up details in the token,
+// so the account is only created once the person proves they own the inbox. Admin emails get nothing (same reply).
+const sha = t => crypto.createHash('sha256').update(t).digest('hex');
+export async function magicStart({ email, nickname, code, team } = {}) {
+  email = str(email, 120).toLowerCase();
+  if (!EMAIL_RE.test(email)) return { status: 400, error: 'Email chưa hợp lệ' };
+  const u = one('SELECT role FROM users WHERE email=?', email);
+  if (u?.role === 'admin') return { sent: true };
+  let payload = null;
+  if (!u) {
+    const bad = signupError({ nickname, code, team });
+    if (bad) return bad;
+    payload = JSON.stringify({ nickname: str(nickname, 40), team: str(team, 40) });
+  }
+  const token = crypto.randomBytes(32).toString('hex');
+  run('DELETE FROM login_tokens WHERE expires<?', Date.now());
+  run('INSERT INTO login_tokens VALUES(?,?,?,?)', sha(token), email, payload, Date.now() + 15 * 60e3);
+  const link = `${APP_URL}/api/magic?t=${token}`;
+  await mail.send({ to: email, subject: 'Link đăng nhập F.Learning Knowledge Hub',
+    text: `Bấm vào link sau để vào học (hiệu lực 15 phút, dùng một lần):\n${link}\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.`,
+    html: `<p>Bấm nút dưới để vào F.Learning Knowledge Hub. Link có hiệu lực 15 phút và chỉ dùng được một lần.</p><p><a href="${link}" style="display:inline-block;background:#1f2a44;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700">Vào học</a></p><p style="color:#5d6680;font-size:13px">Nếu bạn không yêu cầu, hãy bỏ qua email này.</p>` });
+  return { sent: true };
+}
+export function magicFinish(token) {
+  if (!/^[a-f0-9]{64}$/.test(token || '')) return null;
+  const t = one('DELETE FROM login_tokens WHERE hash=? RETURNING *', sha(token));
+  if (!t || t.expires < Date.now()) return null;
+  const u = one('SELECT id, role FROM users WHERE email=?', t.email);
+  if (u) return u.role === 'admin' ? null : u.id;
+  const p = JSON.parse(t.payload || 'null');
+  return p && createLearner(t.email, p.nickname, p.team);
+}
+
+// shortcut: in-memory sliding-window limiter, fine for a single Railway replica; move to the DB if we ever run several.
+const hits = new Map();
+export function limited(key, max, windowMs = 15 * 60e3) {
+  const now = Date.now(), arr = (hits.get(key) || []).filter(t => now - t < windowMs);
+  arr.push(now); hits.set(key, arr);
+  if (hits.size > 5000) for (const [k, v] of hits) if (now - v[v.length - 1] > windowMs) hits.delete(k);
+  return arr.length > max;
+}
+// per-IP limits are loose because a whole office shares one public IP; the per-email limit is the real guard
+const ipOf = req => (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+const TOO_MANY = { error: 'Bạn thử quá nhiều lần. Hãy đợi 15 phút rồi thử lại.' };
 function newSession(res, req, userId) {
   const token = crypto.randomBytes(32).toString('hex');
   run('INSERT INTO sessions VALUES(?,?,?)', token, userId, Date.now());
   const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
-  res.setHeader('Set-Cookie', `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${90 * 86400}${secure}`);
+  res.setHeader('Set-Cookie', `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}${secure}`);
 }
 function currentUser(req) {
   const m = /(?:^|;\s*)sid=([a-f0-9]{64})/.exec(req.headers.cookie || '');
-  return m && one('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?', m[1]);
+  return m && one('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.created_at>?', m[1], Date.now() - SESSION_DAYS * 86400e3);
 }
 const pub = u => ({ id: u.id, name: u.name, email: u.email, team: u.team, role: u.role, goal: u.goal });
 
@@ -106,9 +192,11 @@ export function buildMe(u) {
   const days = learnDays(u.id), cur = streak(days, today);
   const done = {};
   q(`SELECT item, MIN(ts) ts FROM events WHERE user_id=? AND type IN (${DONE_TYPES}) GROUP BY item`, u.id).forEach(r => done[r.item] = r.ts);
-  const modules = one(`SELECT COUNT(*) v FROM events WHERE user_id=? AND type='module_complete'`, u.id).v;
-  if (modules) done[COURSE.unit] = 1;
-  const courseDone = q(`SELECT DISTINCT item FROM events WHERE user_id=? AND type IN ('course_read','practice_check','reflection')`, u.id).map(r => r.item);
+  const completed = new Set(q(`SELECT item FROM events WHERE user_id=? AND type='module_complete'`, u.id).map(r => r.item));
+  const modules = completed.size;
+  MODS.forEach(m => { if (completed.has(m.id) && m.unit) done[m.unit] = 1; });
+  const counts = {};
+  q(`SELECT DISTINCT item FROM events WHERE user_id=? AND type IN (${COURSE_TYPES})`, u.id).forEach(r => { const k = r.item.split(':')[0]; counts[k] = (counts[k] || 0) + 1; });
   const stats = {
     days: days.length, curStreak: cur, modules,
     aiReads: one(`SELECT COUNT(DISTINCT item) v FROM events WHERE user_id=? AND type='ai_read'`, u.id).v,
@@ -120,24 +208,27 @@ export function buildMe(u) {
   return {
     user: pub(u), xp, weekXp, days, streak: cur, longest: longestStreak(days),
     todayMin: Math.floor(one('SELECT COALESCE(SUM(seconds),0) v FROM activity WHERE user_id=? AND day=?', u.id, today).v / 60),
-    done, courseDone, moduleDone: !!modules, badges: badgesFor(stats),
+    done, badges: badgesFor(stats),
+    modules: MODS.filter(m => m.published || completed.has(m.id)).map(m => ({ id: m.id, unit: m.unit, title: m.title, total: m.total, target: m.target, n: counts[m.id] || 0, done: completed.has(m.id) })),
     recent: q(`SELECT item FROM events WHERE user_id=? AND type IN ('ai_read','unit_complete') GROUP BY item ORDER BY MAX(ts) DESC LIMIT 8`, u.id).map(r => r.item),
     shares: q('SELECT id, text, status, created_at FROM shares WHERE user_id=? ORDER BY id DESC', u.id),
     gaps: q(`SELECT meta, day FROM events WHERE user_id=? AND type='ask_gap' ORDER BY id DESC LIMIT 20`, u.id).map(r => ({ t: JSON.parse(r.meta || '{}').text || '', d: r.day })),
-    peers, course: { total: COURSE.total, target: COURSE.target },
+    peers,
   };
 }
 
 /* ---------- events ---------- */
-const COURSE_ITEMS = { course_read: COURSE.reads, practice_check: COURSE.checks, reflection: COURSE.reflections };
+const COURSE_LIST = { course_read: 'reads', practice_check: 'checks', reflection: 'reflections' };
 const ITEM_RE = /^[\w:.\-]{1,80}$/;
 export function recordEvent(u, { type, item = '', meta = null, correct = null }) {
   if (!(type in XP_RULES) && !TRACK_ONLY.has(type)) return { error: 'Loại sự kiện không hợp lệ' };
   if (type === 'share_validated' || type === 'module_complete') return { error: 'Sự kiện này do hệ thống tạo' };
   item = String(item || '').slice(0, 80);
   if (item && !ITEM_RE.test(item)) return { error: 'Mã nội dung không hợp lệ' };
-  if (COURSE_ITEMS[type] && !COURSE_ITEMS[type].includes(item)) return { error: 'Không thuộc khóa học' };
-  if (type === 'unit_complete' && item === COURSE.unit) return { error: 'Đơn vị này hoàn thành qua khóa học' };
+  // course items are "<module id>:<item id>"
+  const mod = COURSE_LIST[type] && modById(item.split(':')[0]);
+  if (COURSE_LIST[type] && !(mod && mod[COURSE_LIST[type]].includes(item.slice(mod.id.length + 1)))) return { error: 'Không thuộc khóa học' };
+  if (type === 'unit_complete' && MODS.some(m => m.unit === item)) return { error: 'Đơn vị này hoàn thành qua khóa học' };
   const metaStr = meta == null ? null : JSON.stringify(meta).slice(0, 2000);
   if (type === 'path_complete') {
     const ids = Array.isArray(meta?.ids) ? meta.ids : [];
@@ -149,17 +240,17 @@ export function recordEvent(u, { type, item = '', meta = null, correct = null })
   const now = Date.now(), day = vnDay(now);
   run('INSERT INTO events(user_id,type,item,xp,correct,meta,day,ts) VALUES(?,?,?,?,?,?,?,?)', u.id, type, item, xp,
     correct == null ? null : correct ? 1 : 0, metaStr, day, now);
-  if (COURSE_ITEMS[type]) {
-    const n = one(`SELECT COUNT(DISTINCT item) v FROM events WHERE user_id=? AND type IN ('course_read','practice_check','reflection')`, u.id).v;
-    if (n >= COURSE.target && !one(`SELECT 1 v FROM events WHERE user_id=? AND type='module_complete' AND item=?`, u.id, COURSE.id))
-      run('INSERT INTO events(user_id,type,item,xp,meta,day,ts) VALUES(?,?,?,?,?,?,?)', u.id, 'module_complete', COURSE.id, XP_RULES.module_complete, null, day, now);
+  if (mod) {
+    const n = one(`SELECT COUNT(DISTINCT item) v FROM events WHERE user_id=? AND type IN (${COURSE_TYPES}) AND item LIKE ?`, u.id, mod.id + ':%').v;
+    if (n >= mod.target && !one(`SELECT 1 v FROM events WHERE user_id=? AND type='module_complete' AND item=?`, u.id, mod.id))
+      run('INSERT INTO events(user_id,type,item,xp,meta,day,ts) VALUES(?,?,?,?,?,?,?)', u.id, 'module_complete', mod.id, XP_RULES.module_complete, null, day, now);
   }
   return { ok: true };
 }
 
 const lastBeat = new Map(); // shortcut: in-memory rate limit, fine for a single Railway replica
 export function beat(u, page) {
-  page = page === 'course' ? COURSE.id : 'hub';
+  page = modById(page) ? page : 'hub'; // course pages beat with their module id
   const now = Date.now();
   if (now - (lastBeat.get(u.id) || 0) < 25e3) return;
   lastBeat.set(u.id, now);
@@ -168,7 +259,8 @@ export function beat(u, page) {
 }
 
 /* ---------- report (aggregated from real events + activity) ---------- */
-export function buildReport(viewer, { period = 'week', date = vnDay(), team } = {}) {
+export function buildReport(viewer, { period = 'week', date = vnDay(), team, module } = {}) {
+  const C = modById(module) || published()[0] || MODS[0];
   if (!['day', 'week', 'month'].includes(period)) period = 'week';
   if (!isDay(date)) date = vnDay();
   team = viewer.role === 'admin' ? (team || 'all') : viewer.team;
@@ -188,18 +280,18 @@ export function buildReport(viewer, { period = 'week', date = vnDay(), team } = 
 
   // course progress is cumulative up to the end of the period
   const cev = none ? [] : q(`SELECT user_id, type, item, MIN(day) day FROM events WHERE user_id IN ${IN} AND day<=?
-     AND type IN ('course_read','practice_check','reflection','module_complete') GROUP BY user_id, type, item`, to);
+     AND (item LIKE ? AND type IN (${COURSE_TYPES}) OR type='module_complete' AND item=?) GROUP BY user_id, type, item`, to, C.id + ':%', C.id);
   const progress = {}, completedBy = {};
   cev.forEach(e => { if (e.type === 'module_complete') completedBy[e.user_id] = e.day; else (progress[e.user_id] = progress[e.user_id] || new Set()).add(e.item); });
   const completedIds = Object.keys(completedBy).map(Number);
-  const courseSec = completedIds.length ? q(`SELECT SUM(a.seconds) s FROM activity a WHERE a.page=? AND a.user_id IN (${completedIds.join(',')})`, COURSE.id)[0].s || 0 : 0;
+  const courseSec = completedIds.length ? q(`SELECT SUM(a.seconds) s FROM activity a WHERE a.page=? AND a.user_id IN (${completedIds.join(',')})`, C.id)[0].s || 0 : 0;
 
   // first attempt per user per check within the period
   const first = {};
   ev.filter(e => e.type === 'practice_check').forEach(e => { const k = e.user_id + ':' + e.item; if (!(k in first)) first[k] = e; });
-  const checks = COURSE.checks.map(c => {
-    const at = Object.values(first).filter(e => e.item === c);
-    return { id: c, label: CHECK_LABELS[c][0], hint: CHECK_LABELS[c][1], tried: at.length, ok: at.filter(e => e.correct === 1).length };
+  const checks = C.checks.map(c => {
+    const at = Object.values(first).filter(e => e.item === C.id + ':' + c);
+    return { id: c, label: C.labels[c][0], hint: C.labels[c][1], tried: at.length, ok: at.filter(e => e.correct === 1).length };
   }).filter(c => c.tried).sort((a, b) => a.ok / a.tried - b.ok / b.tried).slice(0, 3);
 
   const aiReads = ev.filter(e => e.type === 'ai_read');
@@ -215,11 +307,11 @@ export function buildReport(viewer, { period = 'week', date = vnDay(), team } = 
   const suggestion = worst && worst.ok / worst.tried < 0.7
     ? { text: `Dành 10 phút trong buổi họp team để cùng ôn lại: ${worst.label.replace(/^.*?: /, '')} (${worst.hint})`, why: `Chỉ ${worst.ok}/${worst.tried} người làm đúng ngay lần đầu — đây là phần team đang vướng nhiều nhất.` }
     : users.length && active.size < users.length
-      ? { text: `Nhắc ${users.length - active.size} bạn chưa học trong kỳ này dành 10 phút mở Module 1.`, why: `${active.size}/${users.length} người đã học trong kỳ.` }
+      ? { text: `Nhắc ${users.length - active.size} bạn chưa học trong kỳ này dành 10 phút mở khóa học.`, why: `${active.size}/${users.length} người đã học trong kỳ.` }
       : null;
 
   return {
-    period, date, from, to, team, teams: viewer.role === 'admin' ? TEAMS : [viewer.team], course: COURSE.title,
+    period, date, from, to, team, teams: viewer.role === 'admin' ? TEAMS : [viewer.team], course: C.title, module: C.id, modules: published().map(m => ({ id: m.id, title: m.title })),
     members: users.length, active: active.size,
     totalMin: Math.round(Object.values(minByUser).reduce((a, b) => a + b, 0)),
     goalUsers: Object.values(goalDays).filter(n => n >= GOAL_DAYS[period]).length, goalDaysNeeded: GOAL_DAYS[period],
@@ -229,9 +321,150 @@ export function buildReport(viewer, { period = 'week', date = vnDay(), team } = 
     checks, ai: { reads: aiReads.length, top: topAi ? { item: topAi[0], users: topAi[1].size } : null, shares: sharesN },
     gaps: Object.entries(gapCount).sort((a, b) => b[1] - a[1]).slice(0, 8),
     suggestion,
-    memberRows: SHOW_MEMBERS ? users.map(u => ({ name: u.name, status: completedBy[u.id] ? 'Xong' : progress[u.id] ? `Đang học (${progress[u.id].size}/${COURSE.total})` : 'Chưa bắt đầu',
+    memberRows: SHOW_MEMBERS ? users.map(u => ({ name: u.name, status: completedBy[u.id] ? 'Xong' : progress[u.id] ? `Đang học (${progress[u.id].size}/${C.total})` : 'Chưa bắt đầu',
       min: Math.round(minByUser[u.id] || 0), last: lastDay[u.id] || null })) : null,
   };
+}
+
+/* ---------- L&D admin ---------- */
+function listContent(all) {
+  const rows = q(`SELECT id, kind, sort, hidden, json, updated_at FROM content ${all ? '' : 'WHERE hidden=0'} ORDER BY sort, id`)
+    .map(r => ({ id: r.id, kind: r.kind, ...JSON.parse(r.json), ...(all ? { hidden: !!r.hidden, updated_at: r.updated_at } : {}) }));
+  return { ai: rows.filter(r => r.kind === 'ai'), units: rows.filter(r => r.kind === 'unit') };
+}
+const TAGS = v => (Array.isArray(v) ? v : String(v || '').split('|')).map(t => String(t).trim()).filter(Boolean).slice(0, 40);
+function cleanContent(kind, b) {
+  const t = str(b.t, 200);
+  if (t.length < 3) return { error: 'Tiêu đề cần ít nhất 3 ký tự' };
+  if (kind === 'ai') {
+    const d = { cat: str(b.cat, 80) || 'Tin tức AI', t, neu: str(b.neu, 2000), why: str(b.why, 2000), tasks: str(b.tasks, 500), how: str(b.how, 2000),
+      src: ['official', 'sample', 'skill', 'gap'].includes(b.src) ? b.src : 'official', tags: TAGS(b.tags) };
+    if (!d.neu || !d.why || !d.how) return { error: 'Cần trả lời đủ: Có gì mới, Vì sao quan trọng, Áp dụng thế nào' };
+    return { d };
+  }
+  const d = { t, p: b.p === 'deep' ? 'deep' : 'core', g: str(b.g, 120), c: str(b.c, 120), tags: TAGS(b.tags), s: str(b.s, 1500) || null, m: Math.min(120, Math.max(1, Math.round(+b.m) || 6)) };
+  if (!d.c) return { error: 'Cần tên khóa (c)' };
+  return { d };
+}
+const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+const csv = rows => '\ufeff' + rows.map(r => r.map(v => v == null ? '' : /[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v)).join(',')).join('\r\n');
+const iso = t => new Date(t).toISOString();
+
+// Moves everything from one learner into another (e.g. someone registered twice), keeping "XP once per item".
+export function mergeUsers(fromId, intoId) {
+  db.exec('BEGIN');
+  try {
+    run(`UPDATE events SET user_id=? WHERE user_id=? AND (type IN ('ask','ask_gap','more_read')
+         OR NOT EXISTS (SELECT 1 FROM events e2 WHERE e2.user_id=? AND e2.type=events.type AND e2.item=events.item))`, intoId, fromId, intoId);
+    run(`INSERT INTO activity(user_id,day,page,seconds,last_ts) SELECT ?,day,page,seconds,last_ts FROM activity WHERE user_id=? AND true
+         ON CONFLICT(user_id,day,page) DO UPDATE SET seconds=seconds+excluded.seconds, last_ts=MAX(last_ts,excluded.last_ts)`, intoId, fromId);
+    run(`INSERT OR IGNORE INTO state(user_id,key,json) SELECT ?,key,json FROM state WHERE user_id=?`, intoId, fromId);
+    run('UPDATE shares SET user_id=? WHERE user_id=?', intoId, fromId);
+    run('DELETE FROM users WHERE id=?', fromId);
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+}
+
+export function backupTo(file) { fs.rmSync(file, { force: true }); db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); return file; }
+
+async function admin(req, res, url, me) {
+  const p = url.pathname, m = req.method;
+  if (p === '/api/admin/users' && m === 'GET')
+    return send(res, 200, q(`SELECT u.id, u.name, u.email, u.team, u.role, u.created_at, COALESCE(SUM(e.xp),0) xp, MAX(e.day) last
+      FROM users u LEFT JOIN events e ON e.user_id=u.id WHERE u.role!='admin' GROUP BY u.id ORDER BY u.team='' DESC, u.team, u.name`));
+  const um = /^\/api\/admin\/users\/(\d+)(\/merge)?$/.exec(p);
+  if (um) {
+    const target = one(`SELECT * FROM users WHERE id=? AND role!='admin'`, +um[1]);
+    if (!target) return send(res, 404, { error: 'Không tìm thấy học viên' });
+    if (m === 'DELETE') { run('DELETE FROM users WHERE id=?', target.id); return send(res, 200, { ok: true }); }
+    const b = await readBody(req);
+    if (um[2]) {
+      const into = one(`SELECT id FROM users WHERE id=? AND role!='admin'`, +b.into);
+      if (!into || into.id === target.id) return send(res, 400, { error: 'Chọn tài khoản giữ lại khác tài khoản này' });
+      mergeUsers(target.id, into.id); return send(res, 200, { ok: true });
+    }
+    const upd = { team: target.team, name: target.name, email: target.email };
+    if ('team' in b) { upd.team = str(b.team, 40); if (upd.team && !TEAMS.includes(upd.team)) return send(res, 400, { error: 'Team không có trong danh sách' }); }
+    if ('name' in b) { upd.name = str(b.name, 40); if (upd.name.length < 2) return send(res, 400, { error: 'Nickname cần ít nhất 2 ký tự' }); }
+    if ('email' in b) {
+      upd.email = str(b.email, 120).toLowerCase();
+      if (!EMAIL_RE.test(upd.email)) return send(res, 400, { error: 'Email chưa hợp lệ' });
+      if (one('SELECT 1 v FROM users WHERE email=? AND id!=?', upd.email, target.id)) return send(res, 409, { error: 'Email này đã có tài khoản khác — dùng "Gộp" nếu là cùng một người' });
+    }
+    run('UPDATE users SET team=?, name=?, email=?, role=? WHERE id=?', upd.team, upd.name, upd.email, learnerRole(upd.email), target.id);
+    if (upd.email !== target.email || upd.name !== target.name) run('DELETE FROM sessions WHERE user_id=?', target.id); // sign them out everywhere
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/admin/shares' && m === 'GET')
+    return send(res, 200, q(`SELECT s.id, s.text, s.status, s.created_at, u.name, u.team FROM shares s JOIN users u ON u.id=s.user_id ORDER BY s.status='pending' DESC, s.id DESC LIMIT 100`));
+  const vm = /^\/api\/admin\/shares\/(\d+)\/(validate|reject)$/.exec(p);
+  if (vm && m === 'POST') {
+    const s = one('SELECT * FROM shares WHERE id=?', +vm[1]); if (!s || s.status !== 'pending') return send(res, 404, { error: 'Không tìm thấy' });
+    run('UPDATE shares SET status=? WHERE id=?', vm[2] === 'validate' ? 'validated' : 'rejected', s.id);
+    if (vm[2] === 'validate') { const now = Date.now(); run('INSERT INTO events(user_id,type,item,xp,day,ts) VALUES(?,?,?,?,?,?)', s.user_id, 'share_validated', 'share:' + s.id, XP_RULES.share_validated, vnDay(now), now); }
+    return send(res, 200, { ok: true });
+  }
+  // content: weekly AI posts + knowledge units
+  if (p === '/api/admin/content' && m === 'GET') return send(res, 200, listContent(true));
+  const cm = /^\/api\/admin\/content(?:\/([\w-]{1,60}))?$/.exec(p);
+  if (cm && (m === 'POST' || m === 'PUT')) {
+    const b = await readBody(req), cur = cm[1] && one('SELECT * FROM content WHERE id=?', cm[1]);
+    if (m === 'PUT' && !cur) return send(res, 404, { error: 'Không tìm thấy nội dung' });
+    const kind = cur ? cur.kind : b.kind === 'unit' ? 'unit' : 'ai';
+    if (cur && 'hidden' in b && Object.keys(b).length === 1) { run('UPDATE content SET hidden=?, updated_at=? WHERE id=?', b.hidden ? 1 : 0, Date.now(), cur.id); return send(res, 200, { ok: true }); }
+    const c = cleanContent(kind, b);
+    if (c.error) return send(res, 400, { error: c.error });
+    if (cur) { run('UPDATE content SET json=?, hidden=?, updated_at=? WHERE id=?', JSON.stringify(c.d), b.hidden ? 1 : 0, Date.now(), cur.id); return send(res, 200, { id: cur.id }); }
+    let id = (kind === 'ai' ? 'ai-' : 'u-') + (slug(c.d.t) || 'bai');
+    while (one('SELECT 1 v FROM content WHERE id=?', id)) id += '-' + crypto.randomBytes(2).toString('hex');
+    // new AI posts go on top (newest first); new units go to the end of the catalog
+    const sort = kind === 'ai' ? one(`SELECT COALESCE(MIN(sort),0)-1 v FROM content WHERE kind='ai'`).v : one(`SELECT COALESCE(MAX(sort),0)+1 v FROM content WHERE kind='unit'`).v;
+    run('INSERT INTO content(id,kind,sort,hidden,json,updated_at) VALUES(?,?,?,?,?,?)', id, kind, sort, b.hidden ? 1 : 0, JSON.stringify(c.d), Date.now());
+    return send(res, 200, { id });
+  }
+  // course modules (JSON written by L&D, validated here)
+  if (p === '/api/admin/modules' && m === 'GET')
+    return send(res, 200, q('SELECT id, sort, published, json, updated_at FROM modules ORDER BY sort, id').map(r => ({ id: r.id, published: !!r.published, updated_at: r.updated_at, data: JSON.parse(r.json) })));
+  const mm = /^\/api\/admin\/modules\/([a-z0-9-]{2,23})$/.exec(p);
+  if (mm && m === 'PUT') {
+    const b = await readBody(req), d = b.data;
+    const err = moduleError(d); if (err) return send(res, 400, { error: err });
+    if (d.id !== mm[1]) return send(res, 400, { error: 'Không đổi được id của module đã có' });
+    const old = modById(d.id);
+    if (old && !b.force) { // removing an item learners already did would silently drop their progress
+      const info = moduleInfo(d), keep = new Set([...info.reads, ...info.checks, ...info.reflections]);
+      const lost = q(`SELECT DISTINCT item FROM events WHERE type IN (${COURSE_TYPES}) AND item LIKE ?`, d.id + ':%').map(r => r.item.slice(d.id.length + 1)).filter(i => !keep.has(i));
+      if (lost.length) return send(res, 409, { error: `Học viên đã làm các mục ${lost.join(', ')} — bỏ chúng đi sẽ mất tiến độ của họ. Lưu lần nữa để vẫn tiếp tục.`, lost });
+    }
+    const sort = old ? one('SELECT sort v FROM modules WHERE id=?', d.id).v : one('SELECT COALESCE(MAX(sort),0)+1 v FROM modules').v;
+    run(`INSERT INTO modules(id,sort,published,json,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET published=excluded.published, json=excluded.json, updated_at=excluded.updated_at`,
+      d.id, sort, b.published ? 1 : 0, JSON.stringify(d), Date.now());
+    loadModules();
+    return send(res, 200, { ok: true });
+  }
+  // data: full SQLite copy + CSV exports for Excel
+  if (p === '/api/admin/backup' && m === 'GET') {
+    const f = backupTo(path.join(DATA_DIR, `download-${Date.now()}.db`));
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="hub-${vnDay()}.db"` });
+    return fs.createReadStream(f).on('close', () => fs.rmSync(f, { force: true })).pipe(res);
+  }
+  const em = /^\/api\/admin\/export\/(users|events|activity)$/.exec(p);
+  if (em && m === 'GET') {
+    let rows;
+    if (em[1] === 'users') rows = [['id', 'nickname', 'email', 'team', 'vai trò', 'ngày đăng ký', 'tổng XP', 'phút học', 'module đã xong', 'học gần nhất'],
+      ...q(`SELECT u.id, u.name, u.email, u.team, u.role, u.created_at, (SELECT COALESCE(SUM(xp),0) FROM events WHERE user_id=u.id) xp,
+              (SELECT COALESCE(SUM(seconds),0) FROM activity WHERE user_id=u.id) sec, (SELECT GROUP_CONCAT(item,' ') FROM events WHERE user_id=u.id AND type='module_complete') mods,
+              (SELECT MAX(day) FROM events WHERE user_id=u.id) last FROM users u WHERE u.role!='admin' ORDER BY u.team, u.name`)
+        .map(r => [r.id, r.name, r.email, r.team, r.role, vnDay(r.created_at), r.xp, Math.round(r.sec / 60), r.mods, r.last])];
+    else if (em[1] === 'events') rows = [['ngày', 'thời điểm (UTC)', 'email', 'nickname', 'team', 'loại', 'nội dung', 'XP', 'đúng?', 'ghi chú'],
+      ...q(`SELECT e.*, u.email, u.name, u.team FROM events e JOIN users u ON u.id=e.user_id ORDER BY e.ts`)
+        .map(r => [r.day, iso(r.ts), r.email, r.name, r.team, r.type, r.item, r.xp, r.correct == null ? '' : r.correct ? 'đúng' : 'sai', r.meta ? (JSON.parse(r.meta).text || r.meta) : ''])];
+    else rows = [['ngày', 'email', 'nickname', 'team', 'trang', 'phút'],
+      ...q(`SELECT a.*, u.email, u.name, u.team FROM activity a JOIN users u ON u.id=a.user_id ORDER BY a.day, u.email`).map(r => [r.day, r.email, r.name, r.team, r.page, Math.round(r.seconds / 60 * 10) / 10])];
+    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${em[1]}-${vnDay()}.csv"`, 'Cache-Control': 'no-store' });
+    return res.end(csv(rows));
+  }
+  send(res, 404, { error: 'Không tìm thấy' });
 }
 
 /* ---------- http ---------- */
@@ -248,15 +481,27 @@ const str = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 async function api(req, res, url) {
   const p = url.pathname, m = req.method;
   if (p === '/api/health') return send(res, 200, { ok: true });
-  if (p === '/api/config') return send(res, 200, { teams: TEAMS, needCode: !!PILOT_CODE });
+  if (p === '/api/config') return send(res, 200, { teams: TEAMS, needCode: !!PILOT_CODE, mail: mail.enabled });
   if (p === '/api/learner' && m === 'POST') {
-    const r = learnerAuth(await readBody(req));
+    const b = await readBody(req), email = str(b.email, 120).toLowerCase();
+    if (limited('ip:' + ipOf(req), 100) || limited('learner:' + email, 6)) return send(res, 429, TOO_MANY);
+    if (mail.enabled) {
+      const r = await magicStart(b).catch(e => { console.error(e); return { status: 502, error: 'Chưa gửi được email. Hãy thử lại sau ít phút.' }; });
+      return r.error ? send(res, r.status, { error: r.error }) : send(res, 200, { sent: true });
+    }
+    const r = learnerAuth(b);
     if (r.error) return send(res, r.status, { error: r.error });
     newSession(res, req, r.id);
     return send(res, 200, { ok: true, created: !!r.created });
   }
+  if (p === '/api/magic' && m === 'GET') {
+    const id = magicFinish(url.searchParams.get('t'));
+    if (id) newSession(res, req, id);
+    res.writeHead(302, { Location: id ? '/' : '/#link-het-han' }); return res.end();
+  }
   if (p === '/api/login' && m === 'POST') { // admin only
     const b = await readBody(req);
+    if (limited('ip:' + ipOf(req), 100) || limited('admin:' + str(b.email, 120).toLowerCase(), 5)) return send(res, 429, TOO_MANY);
     const u = one(`SELECT * FROM users WHERE email=? AND role='admin'`, str(b.email, 120).toLowerCase());
     const pw = typeof b.password === 'string' ? b.password : '';
     if (!u || !u.hash || !crypto.timingSafeEqual(Buffer.from(hashPw(pw, u.salt), 'hex'), Buffer.from(u.hash, 'hex'))) return send(res, 401, { error: 'Email hoặc mật khẩu quản trị không đúng' });
@@ -270,6 +515,13 @@ async function api(req, res, url) {
     res.setHeader('Set-Cookie', 'sid=; Path=/; Max-Age=0'); return send(res, 200, { ok: true });
   }
   if (p === '/api/me' && m === 'GET') return send(res, 200, buildMe(u));
+  if (p === '/api/content' && m === 'GET') return send(res, 200, listContent(false));
+  if (p === '/api/module' && m === 'GET') {
+    const id = url.searchParams.get('id'), list = published();
+    const mod = (id && (u.role === 'admin' ? modById(id) : list.find(x => x.id === id))) || list[0];
+    if (!mod) return send(res, 404, { error: 'Chưa có module nào được mở' });
+    return send(res, 200, { module: JSON.parse(one('SELECT json FROM modules WHERE id=?', mod.id).json), modules: list.map(x => ({ id: x.id, title: x.title })) });
+  }
   if (p === '/api/goal' && m === 'POST') {
     const g = +(await readBody(req)).goal; if (![5, 10, 15].includes(g)) return send(res, 400, { error: 'Mục tiêu không hợp lệ' });
     run('UPDATE users SET goal=? WHERE id=?', g, u.id); return send(res, 200, buildMe({ ...u, goal: g }));
@@ -298,30 +550,9 @@ async function api(req, res, url) {
     if (u.role === 'learner') return send(res, 403, { error: 'Báo cáo chỉ dành cho Team Lead và L&D' });
     return send(res, 200, buildReport(u, Object.fromEntries(url.searchParams)));
   }
-  if (p === '/api/admin/shares' && m === 'GET') {
+  if (p.startsWith('/api/admin/')) {
     if (u.role !== 'admin') return send(res, 403, { error: 'Chỉ dành cho L&D' });
-    return send(res, 200, q(`SELECT s.id, s.text, s.status, s.created_at, u.name, u.team FROM shares s JOIN users u ON u.id=s.user_id ORDER BY s.status='pending' DESC, s.id DESC LIMIT 100`));
-  }
-  const vm = /^\/api\/admin\/shares\/(\d+)\/(validate|reject)$/.exec(p);
-  if (vm && m === 'POST') {
-    if (u.role !== 'admin') return send(res, 403, { error: 'Chỉ dành cho L&D' });
-    const s = one('SELECT * FROM shares WHERE id=?', +vm[1]); if (!s || s.status !== 'pending') return send(res, 404, { error: 'Không tìm thấy' });
-    run('UPDATE shares SET status=? WHERE id=?', vm[2] === 'validate' ? 'validated' : 'rejected', s.id);
-    if (vm[2] === 'validate') { const now = Date.now(); run('INSERT INTO events(user_id,type,item,xp,day,ts) VALUES(?,?,?,?,?,?)', s.user_id, 'share_validated', 'share:' + s.id, XP_RULES.share_validated, vnDay(now), now); }
-    return send(res, 200, { ok: true });
-  }
-  if (p === '/api/admin/users' && m === 'GET') {
-    if (u.role !== 'admin') return send(res, 403, { error: 'Chỉ dành cho L&D' });
-    return send(res, 200, q(`SELECT u.id, u.name, u.email, u.team, u.role, u.created_at, COALESCE(SUM(e.xp),0) xp, MAX(e.day) last
-      FROM users u LEFT JOIN events e ON e.user_id=u.id WHERE u.role!='admin' GROUP BY u.id ORDER BY u.team='' DESC, u.team, u.name`));
-  }
-  const um = /^\/api\/admin\/users\/(\d+)$/.exec(p);
-  if (um && m === 'POST') {
-    if (u.role !== 'admin') return send(res, 403, { error: 'Chỉ dành cho L&D' });
-    const team = str((await readBody(req)).team, 40);
-    if (team && !TEAMS.includes(team)) return send(res, 400, { error: 'Team không có trong danh sách' });
-    const r = run(`UPDATE users SET team=? WHERE id=? AND role!='admin'`, team, +um[1]);
-    return r.changes ? send(res, 200, { ok: true }) : send(res, 404, { error: 'Không tìm thấy học viên' });
+    return admin(req, res, url, u);
   }
   if (p === '/api/badges') return send(res, 200, BADGES);
   send(res, 404, { error: 'Không tìm thấy' });
@@ -352,6 +583,19 @@ export const server = http.createServer(async (req, res) => {
 });
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   server.listen(PORT, () => console.log(`Knowledge Hub on :${PORT}`));
+  // Housekeeping every hour: drop expired sessions/links, and keep one SQLite snapshot per day (last 14) in DATA_DIR/backups.
+  // These protect against app/data mistakes; losing the whole volume needs Railway's volume backups too.
+  const daily = () => {
+    run('DELETE FROM sessions WHERE created_at<?', Date.now() - SESSION_DAYS * 86400e3);
+    run('DELETE FROM login_tokens WHERE expires<?', Date.now());
+    const dir = path.join(DATA_DIR, 'backups'), f = path.join(dir, `hub-${vnDay()}.db`);
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      if (!fs.existsSync(f)) { backupTo(f); console.log('backup', f); }
+      fs.readdirSync(dir).filter(x => /^hub-.*\.db$/.test(x)).sort().slice(0, -14).forEach(x => fs.rmSync(path.join(dir, x)));
+    } catch (e) { console.error('backup failed', e); }
+  };
+  daily(); setInterval(daily, 3600e3).unref();
   // Railway stops the old container with SIGTERM on every deploy: finish open requests, close SQLite cleanly, exit 0
   // (dying on the signal made the replaced deployment show as "Crashed" / "Deployment failed").
   const stop = sig => {

@@ -1,0 +1,324 @@
+{
+ "id": "comm-m1",
+ "unit": "comm-inner",
+ "course": "Khóa Giao tiếp",
+ "title": "Module 1: Xây dựng nền tảng nội tâm",
+ "reads": [
+  {
+   "id": "r1",
+   "title": "Làm dịu nhà phê bình nội tâm",
+   "src": "\"How to Quiet Your Inner Critic\" (GQ)",
+   "scenario": "Bạn đang chuẩn bị cho một buổi thuyết trình quan trọng, nhưng giọng nói bên trong cứ nhắc: \"Cậu chưa sẵn sàng đâu.\" Làm sao để vượt qua sự hoài nghi bản thân và lấy lại tập trung?",
+   "insights": [
+    "Thực hành Mindfulness để nhận ra những suy nghĩ tiêu cực đang tự nói với bản thân.",
+    "Dùng Cognitive Restructuring để thách thức và nhìn lại những suy nghĩ đó theo một hướng khác.",
+    "Kiên trì thay nhà phê bình nội tâm bằng những affirmations (lời tự khẳng định) mang tính xây dựng."
+   ],
+   "reframe": {
+    "from": "\"Cậu chưa sẵn sàng đâu.\"",
+    "to": "\"Cậu đã chuẩn bị đủ để tạo dấu ấn rồi. Giờ chỉ cần tập trung vào những điểm cậu nắm chắc nhất.\""
+   },
+   "concept": {
+    "name": "Confidence Cycle",
+    "svg": "<svg class=\"modelSvg\" viewBox=\"0 0 640 190\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Vòng Tròn Tự Tin: Niềm tin, Hành động, Năng lực, Tự tin\">\n <defs><marker id=\"arrowC\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"#5d6680\"/></marker></defs>\n <rect x=\"10\" y=\"20\" width=\"120\" height=\"56\" rx=\"12\" fill=\"#e9dff5\" stroke=\"#9b8ec4\" stroke-width=\"2\"/><text x=\"70\" y=\"53\" text-anchor=\"middle\" font-family=\"Inter\" font-size=\"15\" font-weight=\"700\" fill=\"#1f2a44\">Niềm tin</text>\n <rect x=\"175\" y=\"20\" width=\"120\" height=\"56\" rx=\"12\" fill=\"#fde3d8\" stroke=\"#f07a5a\" stroke-width=\"2\"/><text x=\"235\" y=\"53\" text-anchor=\"middle\" font-family=\"Inter\" font-size=\"15\" font-weight=\"700\" fill=\"#1f2a44\">Hành động</text>\n <rect x=\"340\" y=\"20\" width=\"120\" height=\"56\" rx=\"12\" fill=\"#e3ead8\" stroke=\"#6f9a88\" stroke-width=\"2\"/><text x=\"400\" y=\"53\" text-anchor=\"middle\" font-family=\"Inter\" font-size=\"15\" font-weight=\"700\" fill=\"#1f2a44\">Năng lực</text>\n <rect x=\"505\" y=\"20\" width=\"120\" height=\"56\" rx=\"12\" fill=\"#fde3d8\" stroke=\"#f07a5a\" stroke-width=\"2\"/><text x=\"565\" y=\"53\" text-anchor=\"middle\" font-family=\"Inter\" font-size=\"15\" font-weight=\"700\" fill=\"#1f2a44\">Tự tin</text>\n <g stroke=\"#5d6680\" stroke-width=\"2.5\" fill=\"none\" marker-end=\"url(#arrowC)\"><path d=\"M130 48 H172\"/><path d=\"M295 48 H337\"/><path d=\"M460 48 H502\"/></g>\n <path d=\"M565 76 C 565 150, 70 150, 70 76\" stroke=\"#5d6680\" stroke-width=\"2.5\" fill=\"none\" marker-end=\"url(#arrowC)\"/>\n</svg>",
+    "caption": "Niềm tin dẫn tới hành động, hành động tạo ra năng lực, năng lực lại củng cố sự tự tin — và vòng lặp cứ thế tiếp diễn."
+   },
+   "takeaway": "Luyện tập kiên trì sẽ làm dịu nhà phê bình nội tâm và xây dựng sự tự tin."
+  },
+  {
+   "id": "r2",
+   "title": "Nhìn lại những thất bại",
+   "src": "\"Be Resilient and Overcome Setbacks by 'Reframing' Them\" (Investors)",
+   "scenario": "Giữa buổi thuyết trình, sếp bạn ngắt lời: \"Cái này lạc đề rồi.\" Làm sao để biến lời nhận xét đó thành một cơ hội học hỏi?",
+   "insights": [
+    "Nhìn nhận vấn đề mà không quy nó thành chuyện cá nhân.",
+    "Biến trở ngại thành cơ hội để cải thiện.",
+    "Tìm thêm góc nhìn từ bên ngoài để điều chỉnh và phát triển.",
+    "Prosilience: chuẩn bị tinh thần trước cho trở ngại để đối mặt một cách bình tĩnh."
+   ],
+   "reframe": {
+    "from": "\"Nhận xét này có nghĩa là mình đã thất bại. Ý tưởng của mình chưa đủ tốt.\"",
+    "to": "\"Nhận xét này giúp mình thấy rõ chỗ cần cải thiện. Đây là cơ hội để làm rõ và củng cố bài thuyết trình của mình.\""
+   },
+   "concept": {
+    "name": "Emotional Resilience (\"Bounce Back\")",
+    "svg": "<svg class=\"modelSvg\" viewBox=\"0 0 480 280\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Mô hình bật lại sau vấp ngã\">\n <g stroke=\"#c9c0ae\" stroke-width=\"2\"><line x1=\"240\" y1=\"140\" x2=\"240\" y2=\"52\"/><line x1=\"240\" y1=\"140\" x2=\"400\" y2=\"82\"/><line x1=\"240\" y1=\"140\" x2=\"400\" y2=\"192\"/><line x1=\"240\" y1=\"140\" x2=\"240\" y2=\"242\"/><line x1=\"240\" y1=\"140\" x2=\"65\" y2=\"192\"/><line x1=\"240\" y1=\"140\" x2=\"65\" y2=\"82\"/></g>\n <circle cx=\"240\" cy=\"140\" r=\"52\" fill=\"#f07a5a\"/><text x=\"240\" y=\"135\" text-anchor=\"middle\" font-family=\"Inter\" font-size=\"13\" font-weight=\"800\" fill=\"#fff\">BOUNCE</text><text x=\"240\" y=\"153\" text-anchor=\"middle\" font-family=\"Inter\" font-size=\"13\" font-weight=\"800\" fill=\"#fff\">BACK</text>\n <g font-family=\"Inter\" font-size=\"12\" font-weight=\"700\" fill=\"#1f2a44\">\n  <rect x=\"190\" y=\"14\" width=\"100\" height=\"40\" rx=\"10\" fill=\"#fbf8f2\" stroke=\"#e2dacb\"/><text x=\"240\" y=\"32\" text-anchor=\"middle\">Khó khăn</text><text x=\"240\" y=\"46\" text-anchor=\"middle\">rồi sẽ qua</text>\n  <rect x=\"330\" y=\"54\" width=\"130\" height=\"40\" rx=\"10\" fill=\"#fbf8f2\" stroke=\"#e2dacb\"/><text x=\"395\" y=\"72\" text-anchor=\"middle\">Không ai</text><text x=\"395\" y=\"86\" text-anchor=\"middle\">hoàn hảo</text>\n  <rect x=\"330\" y=\"164\" width=\"130\" height=\"40\" rx=\"10\" fill=\"#fbf8f2\" stroke=\"#e2dacb\"/><text x=\"395\" y=\"182\" text-anchor=\"middle\">Đừng phóng</text><text x=\"395\" y=\"196\" text-anchor=\"middle\">đại vấn đề</text>\n  <rect x=\"190\" y=\"204\" width=\"100\" height=\"40\" rx=\"10\" fill=\"#fbf8f2\" stroke=\"#e2dacb\"/><text x=\"240\" y=\"222\" text-anchor=\"middle\">Nhìn đúng</text><text x=\"240\" y=\"236\" text-anchor=\"middle\">tỉ lệ</text>\n  <rect x=\"5\" y=\"164\" width=\"120\" height=\"40\" rx=\"10\" fill=\"#fbf8f2\" stroke=\"#e2dacb\"/><text x=\"65\" y=\"182\" text-anchor=\"middle\">Người khác</text><text x=\"65\" y=\"196\" text-anchor=\"middle\">có thể giúp</text>\n  <rect x=\"5\" y=\"54\" width=\"120\" height=\"40\" rx=\"10\" fill=\"#fbf8f2\" stroke=\"#e2dacb\"/><text x=\"65\" y=\"72\" text-anchor=\"middle\">Tập trung</text><text x=\"65\" y=\"86\" text-anchor=\"middle\">vào điểm tốt</text>\n </g>\n</svg>",
+    "caption": "Khả năng phục hồi cảm xúc giúp bạn tách lời phê bình ra khỏi giá trị bản thân, để tập trung vào điều có thể hành động."
+   },
+   "takeaway": "Nhìn lại vấn đề biến lời phê bình thành một bước đi cụ thể tiếp theo, chứ không phải bản án về giá trị của bạn."
+  },
+  {
+   "id": "r3",
+   "title": "Khả năng phục hồi và lòng tự trọng",
+   "src": "\"Building Resilience and Self-Esteem: A Powerful Combination\" (Fearless)",
+   "scenario": "Bạn liên tục bị khách hàng từ chối và bắt đầu hoài nghi chính mình. Làm sao để xây dựng lại sự tự tin?",
+   "insights": [
+    "Khả năng phục hồi và lòng tự trọng gắn liền với nhau — củng cố cái này sẽ giúp cái kia vững hơn.",
+    "Tập trung vào những thành công nhỏ để lấy lại đà.",
+    "Xây dựng thói quen củng cố sức mạnh thể chất, cảm xúc và tinh thần."
+   ],
+   "reframe": {
+    "from": "\"Mình cứ bị từ chối hoài — chắc mình không giỏi việc này.\"",
+    "to": "\"Bị từ chối không phản ánh giá trị của mình, mà là cơ hội để thích nghi và cải thiện.\""
+   },
+   "concept": {
+    "name": "Three Pillars of Resilience",
+    "svg": "<svg class=\"modelSvg\" viewBox=\"0 0 480 240\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Ba trụ cột của khả năng phục hồi: Thể chất, Cảm xúc, Tinh thần\">\n <rect x=\"20\" y=\"40\" width=\"440\" height=\"16\" rx=\"8\" fill=\"#1f2a44\"/><text x=\"240\" y=\"33\" text-anchor=\"middle\" font-family=\"Inter\" font-size=\"12\" font-weight=\"800\" fill=\"#1f2a44\" letter-spacing=\"1\">RESILIENCE</text>\n <rect x=\"45\" y=\"56\" width=\"90\" height=\"120\" fill=\"#fde3d8\"/><rect x=\"35\" y=\"56\" width=\"110\" height=\"12\" rx=\"4\" fill=\"#f07a5a\"/><rect x=\"35\" y=\"176\" width=\"110\" height=\"12\" rx=\"4\" fill=\"#f07a5a\"/>\n <text x=\"90\" y=\"125\" text-anchor=\"middle\" font-family=\"Inter\" font-size=\"15\" font-weight=\"700\" fill=\"#1f2a44\">Thể chất</text><text x=\"90\" y=\"210\" text-anchor=\"middle\" font-family=\"Inter\" font-size=\"12\" fill=\"#5d6680\">Năng lượng &amp; tập trung</text>\n <rect x=\"195\" y=\"56\" width=\"90\" height=\"120\" fill=\"#e9dff5\"/><rect x=\"185\" y=\"56\" width=\"110\" height=\"12\" rx=\"4\" fill=\"#9b8ec4\"/><rect x=\"185\" y=\"176\" width=\"110\" height=\"12\" rx=\"4\" fill=\"#9b8ec4\"/>\n <text x=\"240\" y=\"125\" text-anchor=\"middle\" font-family=\"Inter\" font-size=\"15\" font-weight=\"700\" fill=\"#1f2a44\">Cảm xúc</text><text x=\"240\" y=\"210\" text-anchor=\"middle\" font-family=\"Inter\" font-size=\"12\" fill=\"#5d6680\">Xử lý sự từ chối</text>\n <rect x=\"345\" y=\"56\" width=\"90\" height=\"120\" fill=\"#e3ead8\"/><rect x=\"335\" y=\"56\" width=\"110\" height=\"12\" rx=\"4\" fill=\"#6f9a88\"/><rect x=\"335\" y=\"176\" width=\"110\" height=\"12\" rx=\"4\" fill=\"#6f9a88\"/>\n <text x=\"390\" y=\"125\" text-anchor=\"middle\" font-family=\"Inter\" font-size=\"15\" font-weight=\"700\" fill=\"#1f2a44\">Tinh thần</text><text x=\"390\" y=\"210\" text-anchor=\"middle\" font-family=\"Inter\" font-size=\"12\" fill=\"#5d6680\">Tỉnh táo khi áp lực</text>\n</svg>",
+    "caption": "Ba trụ cột cùng nâng đỡ khả năng phục hồi — thiếu một trụ, cả hệ vẫn đứng nhưng chông chênh hơn."
+   },
+   "takeaway": "Khả năng phục hồi được xây dựng qua nỗ lực bền bỉ và từng bước nhỏ nhưng có ý nghĩa."
+  }
+ ],
+ "practice": [
+  {
+   "type": "rank",
+   "id": "rank",
+   "q": "Sắp xếp các bước sau theo đúng thứ tự để xử lý nhà phê bình nội tâm:",
+   "items": {
+    "a": "Thực hiện một hoạt động giúp bình tĩnh lại",
+    "b": "Nhận diện suy nghĩ tiêu cực",
+    "c": "Nhìn lại suy nghĩ tiêu cực theo một hướng khác"
+   },
+   "order": [
+    "b",
+    "c",
+    "a"
+   ],
+   "report": "Sắp xếp các bước xử lý nhà phê bình nội tâm",
+   "hint": "Nhận diện → nhìn lại theo hướng khác → làm một hoạt động giúp bình tĩnh.",
+   "label": "Sắp xếp thứ tự"
+  },
+  {
+   "type": "match",
+   "id": "match1",
+   "q": "Nối chiến lược với mô tả tương ứng:",
+   "terms": [
+    [
+     "t1",
+     "Mindfulness"
+    ],
+    [
+     "t2",
+     "Cognitive Restructuring"
+    ],
+    [
+     "t3",
+     "Affirmations"
+    ]
+   ],
+   "defs": [
+    [
+     "A",
+     "Thay thế suy nghĩ tiêu cực bằng suy nghĩ tích cực."
+    ],
+    [
+     "B",
+     "Chú tâm quan sát suy nghĩ của mình mà không phán xét."
+    ],
+    [
+     "C",
+     "Thách thức và nhìn lại suy nghĩ tiêu cực theo một hướng khác."
+    ]
+   ],
+   "answer": {
+    "t1": "B",
+    "t2": "C",
+    "t3": "A"
+   },
+   "report": "Nối chiến lược với mô tả",
+   "hint": "Mindfulness · Cognitive Restructuring · Affirmations.",
+   "label": "Nối cặp: chiến lược"
+  },
+  {
+   "type": "match",
+   "id": "match2",
+   "q": "Nối từng thành phần của Confidence Cycle với mô tả tương ứng:",
+   "terms": [
+    [
+     "t1",
+     "Belief"
+    ],
+    [
+     "t2",
+     "Action"
+    ],
+    [
+     "t3",
+     "Competence"
+    ]
+   ],
+   "defs": [
+    [
+     "A",
+     "Kết quả có được sau khi hành động và tích luỹ kinh nghiệm."
+    ],
+    [
+     "B",
+     "Tia lửa khởi đầu — niềm tin vào năng lực của chính mình."
+    ],
+    [
+     "C",
+     "Bước bạn thực sự bắt tay làm để đạt kết quả."
+    ]
+   ],
+   "answer": {
+    "t1": "B",
+    "t2": "C",
+    "t3": "A"
+   },
+   "report": "Nối thành phần của Confidence Cycle",
+   "hint": "Belief → Action → Competence.",
+   "label": "Nối cặp: Confidence Cycle"
+  },
+  {
+   "type": "mc",
+   "id": "mc1",
+   "q": "Sau một cuộc trò chuyện căng thẳng với khách hàng, bạn bắt đầu thấy bực bội và dễ cáu. Lựa chọn nào dưới đây minh hoạ rõ nhất việc yếu tố Behavior (Hành vi) trong Cognitive Triangle có thể ảnh hưởng đến tương tác tiếp theo của bạn?",
+   "opts": [
+    [
+     "a",
+     "Bạn bắt đầu xem lại mình có thể làm tốt hơn ở điểm nào trong cuộc trò chuyện đó."
+    ],
+    [
+     "b",
+     "Bạn quyết định đi dạo một chút để đầu óc thoải mái hơn trước khi trả lời email."
+    ],
+    [
+     "c",
+     "Bạn bất giác nghĩ: \"Chắc mình không hợp để xử lý mấy khách hàng khó tính.\""
+    ],
+    [
+     "d",
+     "Bạn thấy hơi ngán khi thấy tên khách hàng đó xuất hiện trong hộp thư."
+    ]
+   ],
+   "ans": "b",
+   "report": "Trắc nghiệm: Behavior trong Cognitive Triangle",
+   "hint": "Hành vi ảnh hưởng tới tương tác tiếp theo thế nào.",
+   "label": "Trắc nghiệm 1"
+  },
+  {
+   "type": "mc",
+   "id": "mc2",
+   "q": "Bạn sắp dẫn dắt một buổi họp nhóm để trình bày đề xuất dự án mới. Hành động nào dưới đây thể hiện rõ nhất tinh thần prosilience?",
+   "opts": [
+    [
+     "a",
+     "Tập luyện bài thuyết trình nhiều lần cho đến khi thật hoàn hảo, để giảm tối đa khả năng bị hỏi bất ngờ."
+    ],
+    [
+     "b",
+     "Chuẩn bị sẵn câu trả lời cho những câu hỏi có thể gặp, và luyện cách xử lý khi có ý kiến phản bác hay không đồng tình."
+    ],
+    [
+     "c",
+     "Chỉ tập trung vào mặt tích cực của dự án và mặc định cả nhóm sẽ dễ dàng đón nhận ý tưởng của bạn."
+    ],
+    [
+     "d",
+     "Dời buổi họp lại đến khi nào bạn cảm thấy hoàn toàn tự tin và chắc chắn về kết quả tốt."
+    ]
+   ],
+   "ans": "b",
+   "report": "Trắc nghiệm: tinh thần prosilience",
+   "hint": "Chuẩn bị trước cho phản bác thay vì cố hoàn hảo.",
+   "label": "Trắc nghiệm 2"
+  },
+  {
+   "type": "mc",
+   "id": "mc3",
+   "q": "Một đồng nghiệp bất ngờ đưa ra nhận xét khá gay gắt về dự án bạn đang làm. Bạn thấy thất vọng và bắt đầu hoài nghi bản thân. Phản ứng nào dưới đây thể hiện rõ nhất emotional resilience?",
+   "opts": [
+    [
+     "a",
+     "Cảm ơn đồng nghiệp rồi sửa dự án ngay theo góp ý của họ, dù có vài điểm bạn không thực sự đồng ý."
+    ],
+    [
+     "b",
+     "Ghi nhận góp ý, dành thời gian để bình tâm lại, sau đó trao đổi thẳng thắn về từng điểm cụ thể và làm rõ kỳ vọng."
+    ],
+    [
+     "c",
+     "Rút hẳn khỏi dự án để bảo vệ lòng tự trọng và tránh nhận thêm phản hồi tiêu cực."
+    ],
+    [
+     "d",
+     "Giải thích với đồng nghiệp rằng nhận xét đó không công bằng, bảo vệ công sức của mình và nhấn mạnh những điểm tốt."
+    ]
+   ],
+   "ans": "b",
+   "report": "Trắc nghiệm: emotional resilience",
+   "hint": "Ghi nhận, bình tâm, rồi trao đổi thẳng thắn.",
+   "label": "Trắc nghiệm 3"
+  },
+  {
+   "type": "fill",
+   "id": "fill1",
+   "tpl": "Theo Cognitive Triangle, sự thay đổi trong {0} có thể ảnh hưởng đến cả {1} lẫn {2} của bạn.",
+   "bank": [
+    "Thoughts",
+    "Feelings",
+    "Behaviors"
+   ],
+   "ans": [
+    "Thoughts",
+    "Feelings",
+    "Behaviors"
+   ],
+   "report": "Điền chỗ trống: Cognitive Triangle",
+   "hint": "Thoughts · Feelings · Behaviors.",
+   "label": "Điền chỗ trống 1"
+  },
+  {
+   "type": "fill",
+   "id": "fill2",
+   "tpl": "Confidence Cycle là một vòng lặp phản hồi: belief (niềm tin) thúc đẩy {0}, giúp cải thiện {1}, từ đó củng cố thêm {2}, và cuối cùng tạo động lực cho {3}.",
+   "bank": [
+    "Action",
+    "Competence",
+    "Self-belief",
+    "Confidence"
+   ],
+   "ans": [
+    "Action",
+    "Competence",
+    "Self-belief",
+    "Confidence"
+   ],
+   "report": "Điền chỗ trống: Confidence Cycle",
+   "hint": "Action → Competence → Self-belief → Confidence.",
+   "label": "Điền chỗ trống 2"
+  },
+  {
+   "type": "reflect",
+   "id": "ref1",
+   "title": "Bài tập phản tư: Làm dịu nhà phê bình nội tâm",
+   "prompt": "Nhớ lại một tình huống gần đây mà suy nghĩ tiêu cực về bản thân đã cản trở sự tự tin của bạn. Viết ra: nhà phê bình nội tâm đã nói gì, bạn có thể nhìn lại những suy nghĩ đó theo hướng nào, và những affirmations (lời tự khẳng định) mang tính xây dựng nào có thể thay thế cho chúng.",
+   "label": "Phản tư 1"
+  },
+  {
+   "type": "reflect",
+   "id": "ref2",
+   "title": "Nhìn lại thất bại: Biến thử thách thành cơ hội",
+   "prompt": "Hãy tưởng tượng bạn đang pitch ý tưởng cho khách hàng, và họ nói: \"Cái này chưa đáp ứng được nhu cầu của chúng tôi.\" Viết một câu trả lời vừa ghi nhận mối lo ngại đó, vừa chuyển hướng sang tinh thần hợp tác.",
+   "label": "Phản tư 2"
+  }
+ ],
+ "more": [
+  {
+   "t": "\"How to Quiet Your Inner Critic\"",
+   "s": "GQ",
+   "d": "Các chiến lược để đối phó với suy nghĩ tiêu cực về bản thân và xây dựng nhận thức về chính mình."
+  },
+  {
+   "t": "\"Be Resilient and Overcome Setbacks by 'Reframing' Them\"",
+   "s": "Investors",
+   "d": "Biến thử thách thành cơ hội và xây dựng growth mindset (tư duy phát triển)."
+  },
+  {
+   "t": "\"Building Resilience and Self-Esteem: A Powerful Combination\"",
+   "s": "Fearless",
+   "d": "Khám phá cách khả năng phục hồi và lòng tự trọng củng cố lẫn nhau."
+  }
+ ]
+}

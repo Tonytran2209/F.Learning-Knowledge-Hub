@@ -1,0 +1,1022 @@
+[
+ {
+  "id": "ai-long",
+  "kind": "ai",
+  "sort": 0,
+  "data": {
+   "cat": "Tin tức AI",
+   "t": "Trợ lý AI giờ đọc được cả brief dài trong một lần",
+   "neu": "Các trợ lý AI phổ biến nhận được tài liệu dài — RFQ, kịch bản, báo cáo nghiên cứu — trong một cuộc trò chuyện.",
+   "why": "Brief và RFQ của mình thường dài, yêu cầu quan trọng lại nằm ở trang 14. Thời gian đọc chính là chỗ đề xuất hay bị chậm.",
+   "tasks": "Đọc RFQ/RFP · review kịch bản · nghiên cứu khách hàng",
+   "how": "Tải brief lên, yêu cầu AI liệt kê yêu cầu, hạn chót và sản phẩm bàn giao thành bảng, rồi đối chiếu từng dòng với bản gốc trước khi dùng.",
+   "src": "sample",
+   "tags": [
+    "brief dài",
+    "rfq",
+    "rfp",
+    "đọc tài liệu",
+    "tài liệu dài",
+    "pdf",
+    "nghiên cứu"
+   ]
+  }
+ },
+ {
+  "id": "ai-recap",
+  "kind": "ai",
+  "sort": 1,
+  "data": {
+   "cat": "AI trong công việc hằng ngày",
+   "t": "Biến ghi chú cuộc gọi lộn xộn thành bản recap gọn gàng",
+   "neu": "Trợ lý AI rất giỏi sắp xếp ghi chú thô thành quyết định, người phụ trách và bước tiếp theo.",
+   "why": "Khách nước ngoài dựa vào bản recap của mình; một recap rõ ràng sau mỗi cuộc gọi giúp dự án chạy đều dù lệch múi giờ.",
+   "tasks": "Recap cuộc gọi với khách · bàn giao nội bộ · biên bản họp",
+   "how": "Dán ghi chú vào, yêu cầu chia thành \"quyết định / câu hỏi còn mở / bước tiếp theo kèm người phụ trách\". Tự kiểm tra tên, số liệu và ngày trước khi gửi.",
+   "src": "sample",
+   "tags": [
+    "ghi chú",
+    "recap",
+    "cuộc gọi",
+    "biên bản họp",
+    "tóm tắt",
+    "email cho khách"
+   ]
+  }
+ },
+ {
+  "id": "ai-critic",
+  "kind": "ai",
+  "sort": 2,
+  "data": {
+   "cat": "Công cụ & quy trình AI",
+   "t": "Nhờ AI góp ý trước khi viết",
+   "neu": "Một quy trình hai bước: trước hết hỏi AI xem đầu vào của bạn còn thiếu hoặc chưa rõ chỗ nào, sau đó mới yêu cầu viết.",
+   "why": "Phần lớn kết quả AI yếu là do brief sơ sài. Tìm ra lỗ hổng trước giúp đỡ phải viết lại.",
+   "tasks": "Bản nháp kịch bản · đề xuất · outline khóa học",
+   "how": "Bắt đầu bằng: \"Trước khi viết, hãy liệt kê những gì bạn cần biết để làm tốt việc này.\" Trả lời xong rồi mới xin bản nháp.",
+   "src": "sample",
+   "tags": [
+    "prompt",
+    "góp ý",
+    "bản nháp",
+    "viết",
+    "quy trình",
+    "tốt hơn"
+   ]
+  }
+ },
+ {
+  "id": "ax-story",
+  "kind": "ai",
+  "sort": 3,
+  "data": {
+   "cat": "Thử nghiệm AI của F.Learning",
+   "t": "Skill Storyboard: kịch bản → Visual Brief",
+   "neu": "Một Claude skill nội bộ biến kịch bản thành Visual Brief chuẩn F.Learning cho illustrator, theo khung 4 lớp (Decompose → Analyse → Design → Evaluate).",
+   "why": "Visual brief là chỗ ý đồ của kịch bản hay bị thất lạc giữa các team.",
+   "tasks": "Dựng storyboard · visual brief cho illustrator",
+   "how": "Dán kịch bản (hoặc một đoạn) và bổ sung thông tin người xem khi được hỏi.",
+   "src": "skill",
+   "tags": [
+    "storyboard",
+    "kịch bản",
+    "visual brief",
+    "illustrator",
+    "frame"
+   ]
+  }
+ },
+ {
+  "id": "ax-sbcheck",
+  "kind": "ai",
+  "sort": 4,
+  "data": {
+   "cat": "Thử nghiệm AI của F.Learning",
+   "t": "SB Script Checker: bắt các câu bị thiếu",
+   "neu": "Một skill nội bộ so từng chữ giữa kịch bản gốc và chữ trên storyboard, đánh dấu những câu bị thiếu, bị cắt hoặc chép sai.",
+   "why": "Một câu VO bị rơi mà đến khâu animation mới phát hiện thì tốn hơn nhiều so với phát hiện ở khâu SB.",
+   "tasks": "QC storyboard · bàn giao kịch bản",
+   "how": "Đưa hai file — kịch bản và storyboard — rồi hỏi còn thiếu gì.",
+   "src": "skill",
+   "tags": [
+    "storyboard",
+    "kịch bản",
+    "kiểm tra",
+    "qc",
+    "thiếu câu",
+    "review"
+   ]
+  }
+ },
+ {
+  "id": "ax-email",
+  "kind": "ai",
+  "sort": 5,
+  "data": {
+   "cat": "Thử nghiệm AI của F.Learning",
+   "t": "BD Email Clarity Checker",
+   "neu": "Một skill nội bộ kiểm tra email prospecting xem có giả định nào mà nghiên cứu không chứng minh được, và có thông tin đã tìm mà chưa dùng.",
+   "why": "Email lạnh thất bại khi đoán mò về người đọc.",
+   "tasks": "Email prospecting · follow-up",
+   "how": "Dán email cùng ghi chú LinkedIn về khách tiềm năng rồi yêu cầu kiểm tra độ rõ ràng.",
+   "src": "skill",
+   "tags": [
+    "email",
+    "bd",
+    "prospecting",
+    "outreach",
+    "viết email",
+    "kiểm tra email"
+   ]
+  }
+ },
+ {
+  "id": "ai-guide",
+  "kind": "ai",
+  "sort": 6,
+  "data": {
+   "cat": "Nguyên tắc làm việc với AI",
+   "t": "Nguyên tắc làm việc với AI của F.Learning",
+   "neu": "Chưa ban hành.",
+   "why": "Nguyên tắc về dữ liệu khách hàng, bảo mật và kiểm tra kết quả AI sẽ được đăng ở đây khi được duyệt.",
+   "tasks": "—",
+   "how": "Trong lúc chờ, hãy hỏi lead trước khi đưa tài liệu của khách vào bất kỳ công cụ AI nào.",
+   "src": "gap",
+   "tags": [
+    "nguyên tắc",
+    "quy định",
+    "dữ liệu",
+    "bảo mật"
+   ]
+  }
+ },
+ {
+  "id": "comm-inner",
+  "kind": "unit",
+  "sort": 0,
+  "data": {
+   "t": "Xây dựng nền tảng nội tâm",
+   "p": "core",
+   "g": "Kỹ năng mềm · Giao tiếp",
+   "c": "Khóa Giao tiếp",
+   "tags": [
+    "tự tin",
+    "thiếu tự tin",
+    "hồi hộp",
+    "lo lắng",
+    "áp lực",
+    "bình tĩnh",
+    "căng thẳng",
+    "stress",
+    "thuyết trình",
+    "phê bình",
+    "tự ti",
+    "nhà phê bình nội tâm",
+    "phục hồi",
+    "confidence",
+    "nervous",
+    "pressure"
+   ],
+   "s": "Xây dựng sự tự tin và giữ bình tĩnh trong tình huống áp lực. Đây là Module 1 của Khóa Giao tiếp — đang mở cho pilot.",
+   "m": 17
+  }
+ },
+ {
+  "id": "comm-empathy",
+  "kind": "unit",
+  "sort": 1,
+  "data": {
+   "t": "Kết nối bằng sự thấu cảm",
+   "p": "core",
+   "g": "Kỹ năng mềm · Giao tiếp",
+   "c": "Khóa Giao tiếp",
+   "tags": [
+    "thấu cảm",
+    "đồng cảm",
+    "cảm xúc",
+    "kết nối",
+    "thấu hiểu khách",
+    "empathy"
+   ],
+   "s": "Giao tiếp dựa trên sự thấu cảm để kết nối cảm xúc với khách hàng.",
+   "m": 6
+  }
+ },
+ {
+  "id": "comm-persuade",
+  "kind": "unit",
+  "sort": 2,
+  "data": {
+   "t": "Làm chủ cuộc trò chuyện để thuyết phục và kết nối",
+   "p": "core",
+   "g": "Kỹ năng mềm · Giao tiếp",
+   "c": "Khóa Giao tiếp",
+   "tags": [
+    "thuyết phục",
+    "đàm phán",
+    "thương lượng",
+    "xử lý phản đối",
+    "đặt câu hỏi thuyết phục",
+    "persuade",
+    "negotiate"
+   ],
+   "s": "Đặt câu hỏi thuyết phục, xử lý phản đối và chiến lược đàm phán.",
+   "m": 6
+  }
+ },
+ {
+  "id": "comm-teams",
+  "kind": "unit",
+  "sort": 3,
+  "data": {
+   "t": "Giao tiếp rõ ràng giữa các team",
+   "p": "core",
+   "g": "Kỹ năng mềm · Giao tiếp",
+   "c": "Khóa Giao tiếp",
+   "tags": [
+    "giao tiếp",
+    "team",
+    "đồng nghiệp",
+    "rõ ràng",
+    "bàn giao",
+    "nội bộ",
+    "hiểu lầm"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "comm-patient",
+  "kind": "unit",
+  "sort": 4,
+  "data": {
+   "t": "Giao tiếp với bệnh nhân",
+   "p": "core",
+   "g": "Kỹ năng mềm · Giao tiếp",
+   "c": "Khóa Giao tiếp",
+   "tags": [
+    "bệnh nhân",
+    "y tế",
+    "bác sĩ",
+    "điều dưỡng",
+    "bệnh viện",
+    "healthcare"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "safe-human",
+  "kind": "unit",
+  "sort": 5,
+  "data": {
+   "t": "Yếu tố con người trong an toàn và phòng tránh sai sót",
+   "p": "core",
+   "g": "Kỹ năng mềm · An toàn & kỷ luật làm việc",
+   "c": "An toàn & kỷ luật làm việc",
+   "tags": [
+    "sai sót",
+    "lỗi",
+    "an toàn lao động",
+    "phòng tránh lỗi",
+    "kiểm tra chất lượng",
+    "nhầm lẫn"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "cy-1",
+  "kind": "unit",
+  "sort": 6,
+  "data": {
+   "t": "Tổng quan về an ninh mạng",
+   "p": "core",
+   "g": "Kỹ năng mềm · An toàn & kỷ luật làm việc",
+   "c": "An ninh mạng",
+   "tags": [
+    "an ninh mạng",
+    "bảo mật",
+    "an toàn trên mạng",
+    "hack",
+    "hacker",
+    "security"
+   ],
+   "s": "Tổng quan về an ninh mạng và những cách cơ bản để an toàn.",
+   "m": 6
+  }
+ },
+ {
+  "id": "cy-2",
+  "kind": "unit",
+  "sort": 7,
+  "data": {
+   "t": "Nhận diện tấn công tâm lý",
+   "p": "core",
+   "g": "Kỹ năng mềm · An toàn & kỷ luật làm việc",
+   "c": "An ninh mạng",
+   "tags": [
+    "lừa đảo",
+    "phishing",
+    "thao túng",
+    "tấn công",
+    "scam"
+   ],
+   "s": "Nhận diện thao túng tâm lý và tự tin tự bảo vệ mình.",
+   "m": 6
+  }
+ },
+ {
+  "id": "cy-3",
+  "kind": "unit",
+  "sort": 8,
+  "data": {
+   "t": "Chặn mã độc tống tiền (website, file & mã QR)",
+   "p": "core",
+   "g": "Kỹ năng mềm · An toàn & kỷ luật làm việc",
+   "c": "An ninh mạng",
+   "tags": [
+    "mã độc",
+    "ransomware",
+    "qr",
+    "tải file",
+    "virus",
+    "website lạ"
+   ],
+   "s": "Phát hiện sớm rủi ro tống tiền và làm theo các bước an toàn.",
+   "m": 6
+  }
+ },
+ {
+  "id": "cy-4",
+  "kind": "unit",
+  "sort": 9,
+  "data": {
+   "t": "Ngăn đánh cắp thông tin đăng nhập",
+   "p": "core",
+   "g": "Kỹ năng mềm · An toàn & kỷ luật làm việc",
+   "c": "An ninh mạng",
+   "tags": [
+    "đăng nhập",
+    "mật khẩu",
+    "tài khoản",
+    "trang giả",
+    "password",
+    "login"
+   ],
+   "s": "Nhận ra màn hình đăng nhập giả và chọn bước tiếp theo đúng.",
+   "m": 6
+  }
+ },
+ {
+  "id": "cy-5",
+  "kind": "unit",
+  "sort": 10,
+  "data": {
+   "t": "Thiết bị ngoài & Wi-Fi công cộng",
+   "p": "core",
+   "g": "Kỹ năng mềm · An toàn & kỷ luật làm việc",
+   "c": "An ninh mạng",
+   "tags": [
+    "usb",
+    "wifi",
+    "wi fi",
+    "quán cà phê",
+    "đi công tác",
+    "thiết bị ngoài"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "cy-6",
+  "kind": "unit",
+  "sort": 11,
+  "data": {
+   "t": "Click rủi ro & cách xử lý nhanh",
+   "p": "core",
+   "g": "Kỹ năng mềm · An toàn & kỷ luật làm việc",
+   "c": "An ninh mạng",
+   "tags": [
+    "đường link",
+    "link lạ",
+    "click nhầm",
+    "tệp đính kèm",
+    "rủi ro"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "prod-offer",
+  "kind": "unit",
+  "sort": 12,
+  "data": {
+   "t": "Tài liệu dịch vụ của F.Learning Studio",
+   "p": "core",
+   "g": "Kỹ năng mềm · Hiểu sản phẩm",
+   "c": "Hiểu sản phẩm",
+   "tags": [
+    "dịch vụ",
+    "sản phẩm của công ty",
+    "giới thiệu công ty",
+    "giải thích dịch vụ",
+    "f.learning bán gì",
+    "offering"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "vd-learn",
+  "kind": "unit",
+  "sort": 13,
+  "data": {
+   "t": "Thiết kế hình ảnh cho học tập",
+   "p": "core",
+   "g": "Kỹ năng cứng · Khóa học tương tác",
+   "c": "Khóa học tương tác",
+   "tags": [
+    "thiết kế",
+    "hình ảnh",
+    "bố cục",
+    "slide",
+    "elearning",
+    "tương tác",
+    "visual"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "lead-ps",
+  "kind": "unit",
+  "sort": 14,
+  "data": {
+   "t": "Giải quyết vấn đề",
+   "p": "deep",
+   "g": "Dành cho quản lý · Khóa quản lý",
+   "c": "Khóa quản lý (Lead)",
+   "tags": [
+    "giải quyết vấn đề",
+    "bế tắc",
+    "nguyên nhân gốc",
+    "ra quyết định",
+    "vấn đề khó",
+    "problem solving"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "lead-okr",
+  "kind": "unit",
+  "sort": 15,
+  "data": {
+   "t": "OKR — Trở thành “quản lý nhỏ” trong team",
+   "p": "deep",
+   "g": "Dành cho quản lý · Khóa quản lý",
+   "c": "Khóa quản lý (Lead)",
+   "tags": [
+    "okr",
+    "mục tiêu team",
+    "quản lý",
+    "dẫn dắt team"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "ss-rapport",
+  "kind": "unit",
+  "sort": 16,
+  "data": {
+   "t": "Tạo thiện cảm & khởi động",
+   "p": "deep",
+   "g": "Mọi cấp · Cải thiện kỹ năng mềm",
+   "c": "Cải thiện kỹ năng mềm",
+   "tags": [
+    "thiện cảm",
+    "làm quen",
+    "small talk",
+    "cuộc gọi đầu",
+    "rapport",
+    "phá băng"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "ss-q",
+  "kind": "unit",
+  "sort": 17,
+  "data": {
+   "t": "Đặt câu hỏi tốt hơn & đào sâu nhu cầu",
+   "p": "deep",
+   "g": "Mọi cấp · Cải thiện kỹ năng mềm",
+   "c": "Cải thiện kỹ năng mềm",
+   "tags": [
+    "đặt câu hỏi",
+    "nhu cầu",
+    "đào sâu",
+    "khám phá nhu cầu",
+    "brief"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "ss-obj",
+  "kind": "unit",
+  "sort": 18,
+  "data": {
+   "t": "Xử lý phản đối",
+   "p": "deep",
+   "g": "Mọi cấp · Cải thiện kỹ năng mềm",
+   "c": "Cải thiện kỹ năng mềm",
+   "tags": [
+    "phản đối",
+    "chê đắt",
+    "giá cao",
+    "đắt",
+    "ngân sách",
+    "bị từ chối",
+    "objection"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "ss-plan",
+  "kind": "unit",
+  "sort": 19,
+  "data": {
+   "t": "Kế hoạch bán hàng cá nhân",
+   "p": "deep",
+   "g": "Mọi cấp · Cải thiện kỹ năng mềm",
+   "c": "Cải thiện kỹ năng mềm",
+   "tags": [
+    "kế hoạch bán hàng",
+    "chỉ tiêu",
+    "target",
+    "bán hàng"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "cs-el",
+  "kind": "unit",
+  "sort": 20,
+  "data": {
+   "t": "eLearning chăm sóc khách hàng",
+   "p": "deep",
+   "g": "Mọi cấp · Chăm sóc khách hàng",
+   "c": "Chăm sóc khách hàng",
+   "tags": [
+    "chăm sóc khách hàng",
+    "hỗ trợ khách",
+    "khiếu nại",
+    "customer service"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "bc-npd",
+  "kind": "unit",
+  "sort": 21,
+  "data": {
+   "t": "Phát triển sản phẩm mới (2023)",
+   "p": "deep",
+   "g": "Mọi cấp · Business case",
+   "c": "Business Case",
+   "tags": [
+    "sản phẩm mới",
+    "ý tưởng mới",
+    "phát triển sản phẩm"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "bc-plan",
+  "kind": "unit",
+  "sort": 22,
+  "data": {
+   "t": "Kế hoạch sản phẩm",
+   "p": "deep",
+   "g": "Mọi cấp · Business case",
+   "c": "Business Case",
+   "tags": [
+    "kế hoạch sản phẩm",
+    "roadmap",
+    "lộ trình sản phẩm"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "ai-bd",
+  "kind": "unit",
+  "sort": 23,
+  "data": {
+   "t": "Dự án cải thiện prompt email BD",
+   "p": "deep",
+   "g": "Mọi cấp · Phát triển kinh doanh với AI",
+   "c": "Phát triển kinh doanh với AI",
+   "tags": [
+    "email",
+    "prompt",
+    "viết email",
+    "bd",
+    "outreach"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "sf-1",
+  "kind": "unit",
+  "sort": 24,
+  "data": {
+   "t": "Bán hàng bằng sự thấu cảm và insight",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán hàng: Nền tảng",
+   "tags": [
+    "bán hàng",
+    "insight",
+    "sales"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "sf-2",
+  "kind": "unit",
+  "sort": 25,
+  "data": {
+   "t": "Định hình giải pháp & truyền đạt giá trị",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán hàng: Nền tảng",
+   "tags": [
+    "bán hàng",
+    "giá trị",
+    "pitch",
+    "đề xuất",
+    "proposal",
+    "định hình giải pháp"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "sf-3",
+  "kind": "unit",
+  "sort": 26,
+  "data": {
+   "t": "Chốt deal chiến lược & cuộc trò chuyện tăng trưởng",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán hàng: Nền tảng",
+   "tags": [
+    "bán hàng",
+    "chốt deal",
+    "chốt",
+    "closing",
+    "tăng trưởng"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "x-silent",
+  "kind": "unit",
+  "sort": 27,
+  "data": {
+   "t": "Vì sao khách hàng im lặng",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán chéo (Cross Selling)",
+   "tags": [
+    "im lặng",
+    "không trả lời",
+    "ghost",
+    "mất liên lạc",
+    "khách im"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "x-need",
+  "kind": "unit",
+  "sort": 28,
+  "data": {
+   "t": "Khách cần gì từ Account",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán chéo (Cross Selling)",
+   "tags": [
+    "account",
+    "kỳ vọng của khách",
+    "khách cần gì"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "x-p1",
+  "kind": "unit",
+  "sort": 29,
+  "data": {
+   "t": "Xây nền móng từ dự án đầu tiên",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán chéo (Cross Selling)",
+   "tags": [
+    "dự án đầu tiên",
+    "nền móng",
+    "niềm tin"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "x-remote",
+  "kind": "unit",
+  "sort": 30,
+  "data": {
+   "t": "Gắn kết khách hàng từ xa",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán chéo (Cross Selling)",
+   "tags": [
+    "từ xa",
+    "khách nước ngoài",
+    "online",
+    "remote"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "x-sig",
+  "kind": "unit",
+  "sort": 31,
+  "data": {
+   "t": "Nhận diện tín hiệu từ khách hàng",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán chéo (Cross Selling)",
+   "tags": [
+    "tín hiệu",
+    "dấu hiệu",
+    "cơ hội"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "x-time",
+  "kind": "unit",
+  "sort": 32,
+  "data": {
+   "t": "Chọn đúng thời điểm",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán chéo (Cross Selling)",
+   "tags": [
+    "thời điểm",
+    "khi nào nên",
+    "timing"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "x-dem",
+  "kind": "unit",
+  "sort": 33,
+  "data": {
+   "t": "Nắm bắt hoặc tạo ra nhu cầu",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán chéo (Cross Selling)",
+   "tags": [
+    "tạo nhu cầu",
+    "upsell",
+    "bán thêm",
+    "dự án tiếp theo"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "x-mob",
+  "kind": "unit",
+  "sort": 34,
+  "data": {
+   "t": "Huy động đúng người",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán chéo (Cross Selling)",
+   "tags": [
+    "stakeholder",
+    "các bên liên quan",
+    "huy động",
+    "đúng người"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "sv-1",
+  "kind": "unit",
+  "sort": 35,
+  "data": {
+   "t": "Nền tảng bán giải pháp trong thị trường học tập B2B",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán giải pháp cho Visual Learning",
+   "tags": [
+    "bán giải pháp",
+    "b2b",
+    "thị trường"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "sv-2",
+  "kind": "unit",
+  "sort": 36,
+  "data": {
+   "t": "Khám phá & phân tích nhu cầu",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán giải pháp cho Visual Learning",
+   "tags": [
+    "phân tích nhu cầu",
+    "discovery"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "sv-3",
+  "kind": "unit",
+  "sort": 37,
+  "data": {
+   "t": "Xây chiến lược bán hàng hướng giải pháp",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán giải pháp cho Visual Learning",
+   "tags": [
+    "chiến lược bán hàng",
+    "chiến lược"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "sv-4",
+  "kind": "unit",
+  "sort": 38,
+  "data": {
+   "t": "Trình bày & bán giá trị (không phải tính năng)",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán giải pháp cho Visual Learning",
+   "tags": [
+    "tính năng",
+    "trình bày",
+    "bán giá trị"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "sv-5",
+  "kind": "unit",
+  "sort": 39,
+  "data": {
+   "t": "Chốt & đảm bảo cam kết",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán giải pháp cho Visual Learning",
+   "tags": [
+    "cam kết",
+    "chốt"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "sv-6",
+  "kind": "unit",
+  "sort": 40,
+  "data": {
+   "t": "Chu kỳ bán phức tạp & deal nhiều bên",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán giải pháp cho Visual Learning",
+   "tags": [
+    "deal phức tạp",
+    "nhiều bên",
+    "chu kỳ bán"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "sv-7",
+  "kind": "unit",
+  "sort": 41,
+  "data": {
+   "t": "Bán hàng từ xa & giữ quan hệ lâu dài",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán giải pháp cho Visual Learning",
+   "tags": [
+    "quan hệ lâu dài",
+    "giữ khách",
+    "bán từ xa"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "sv-8",
+  "kind": "unit",
+  "sort": 42,
+  "data": {
+   "t": "Đánh giá & tốt nghiệp",
+   "p": "deep",
+   "g": "Mọi cấp · Đào tạo bán hàng",
+   "c": "Bán giải pháp cho Visual Learning",
+   "tags": [
+    "đánh giá cuối khóa",
+    "tốt nghiệp"
+   ],
+   "s": null,
+   "m": 6
+  }
+ },
+ {
+  "id": "okr-own",
+  "kind": "unit",
+  "sort": 43,
+  "data": {
+   "t": "Lập kế hoạch OKR của riêng bạn",
+   "p": "deep",
+   "g": "Mọi cấp · Khóa quản lý",
+   "c": "Khóa quản lý (mọi cấp)",
+   "tags": [
+    "okr",
+    "kế hoạch cá nhân",
+    "mục tiêu cá nhân"
+   ],
+   "s": null,
+   "m": 6
+  }
+ }
+]

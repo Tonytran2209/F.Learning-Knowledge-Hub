@@ -42,15 +42,16 @@ nav .out{flex:0 0 auto;padding:0 12px;font-size:13px}
 <div class="authwrap" id="auth" hidden>
  <form class="auth" id="authForm" novalidate>
   <span class="tape"></span>
+  <div id="sentBox" hidden style="text-align:center"><h1>Kiểm tra email</h1><p id="sentText"></p><button type="button" class="switch" id="sentBack">← Nhập lại email</button></div>
   <svg viewBox="0 0 200 165" aria-hidden="true"><path d="M100 26 C102 14 104 8 110 4" stroke="#5d8f63" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M110 4 C122 0 128 8 124 16 C114 18 108 12 110 4Z" fill="#8fbf8a"/><path d="M8 165 C8 80 52 26 100 26 C148 26 192 80 192 165Z" fill="#f6957f"/><circle cx="78" cy="84" r="5.5" fill="#1f2a44"/><circle cx="122" cy="84" r="5.5" fill="#1f2a44"/><path d="M92 100 q8 7 16 0" stroke="#1f2a44" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
   <h1 id="authTitle">Vào học</h1>
   <p id="authSub">Lần đầu: nhập email, đặt nickname và chọn team. Lần sau: chỉ cần đúng email và nickname đó.</p>
   <label for="fEmail">Email</label><input id="fEmail" type="email" autocomplete="email" required>
   <div id="learnFields">
-   <label for="fNick">Nickname</label><input id="fNick" autocomplete="nickname" maxlength="40" required>
+   <label for="fNick">Nickname</label><input id="fNick" autocomplete="nickname" maxlength="40">
    <label for="fTeam">Team</label><select id="fTeam"><option value="">Chọn team của bạn</option></select>
    <div id="codeWrap" hidden><label for="fCode">Mã tham gia pilot</label><input id="fCode" autocomplete="off"></div>
-   <p style="margin:6px 0 0;font-size:12px">Team và mã tham gia chỉ cần khi đăng ký lần đầu.</p>
+   <p style="margin:6px 0 0;font-size:12px" id="firstNote">Team và mã tham gia chỉ cần khi đăng ký lần đầu.</p>
   </div>
   <div id="adminFields" hidden><label for="fPw">Mật khẩu quản trị</label><input id="fPw" type="password" autocomplete="current-password"></div>
   <div class="err" id="authErr" role="alert"></div>
@@ -62,13 +63,15 @@ nav .out{flex:0 0 auto;padding:0 12px;font-size:13px}
 <div id="app" hidden>
 <div class="stage">
  <iframe id="f-hub" title="Knowledge Hub" data-src="hub.html"></iframe>
- <iframe id="f-course" title="Khóa Giao tiếp · Module 1: Xây dựng nền tảng nội tâm" data-src="course.html"></iframe>
+ <iframe id="f-course" title="Khóa học" data-src="course.html"></iframe>
  <iframe id="f-report" title="Báo cáo học tập" data-src="report.html"></iframe>
+ <iframe id="f-admin" title="Quản trị L&amp;D" data-src="admin.html"></iframe>
 </div>
 <nav aria-label="Điều hướng">
  <button data-t="hub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Knowledge Hub</button>
  <button data-t="course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="M18 8h2v12"/><path d="M8 9h6M8 13h6"/></svg>Khóa học</button>
  <button data-t="report" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Báo cáo</button>
+ <button data-t="admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/></svg>Quản trị</button>
  <button class="out" id="logout" title="Đăng xuất">Đăng xuất</button>
 </nav>
 </div>
@@ -84,36 +87,45 @@ function show(t){
 }
 // pages ask the shell to switch tab (e.g. Hub → "Mở khóa học"), and to refresh after progress elsewhere
 addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};
+ if(d.tab==='course'&&d.module){const f=$('f-course'),src='course.html?m='+encodeURIComponent(d.module);if(f.getAttribute('src')!==src){f.dataset.src=src;f.removeAttribute('src')}}
  if(d.tab){location.hash=d.tab;show(d.tab)}
  if(d.refresh)tabs.forEach(k=>{const f=$('f-'+k);if(f.src&&f.contentWindow!==e.source)f.contentWindow.postMessage({refresh:1},location.origin)})});
 function startApp(me){
  $('auth').hidden=true;$('app').hidden=false;document.body.classList.add('app');
  if(me.user.role!=='learner'){tabs.push('report');document.querySelector('[data-t=report]').hidden=false}
+ if(me.user.role==='admin'){tabs.push('admin');document.querySelector('[data-t=admin]').hidden=false}
  document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){location.hash=b.dataset.t;show(b.dataset.t)}});
  addEventListener('hashchange',()=>show(location.hash.slice(1)));
  show(location.hash.slice(1));
 }
 $('logout').onclick=async()=>{await API.post('/api/logout').catch(()=>{});location.hash='';location.reload()};
 
-let admin=false;
+let admin=false,cfg={};
+const LEARN_SUB=()=>cfg.mail?'Lần đầu: nhập email, đặt nickname và chọn team. Lần sau: chỉ cần email — chúng tôi gửi link đăng nhập vào hộp thư của bạn.':'Lần đầu: nhập email, đặt nickname và chọn team. Lần sau: chỉ cần đúng email và nickname đó.';
 function setMode(a){admin=a;$('learnFields').hidden=a;$('adminFields').hidden=!a;
  $('authTitle').textContent=a?'Đăng nhập quản trị':'Vào học';
- $('authSub').textContent=a?'Dành cho tài khoản L&D đã được tạo sẵn.':'Lần đầu: nhập email, đặt nickname và chọn team. Lần sau: chỉ cần đúng email và nickname đó.';
+ $('authSub').textContent=a?'Dành cho tài khoản L&D đã được tạo sẵn.':LEARN_SUB();
  $('authGo').textContent=a?'Đăng nhập':'Vào học';$('authSwitch').textContent=a?'← Tôi là học viên':'Đăng nhập quản trị (L&D)';$('authErr').textContent=''}
 $('authSwitch').onclick=()=>setMode(!admin);
 $('authForm').onsubmit=async e=>{e.preventDefault();$('authErr').textContent='';$('authGo').disabled=true;
  try{
   if(admin)await API.post('/api/login',{email:$('fEmail').value,password:$('fPw').value});
-  else await API.post('/api/learner',{email:$('fEmail').value,nickname:$('fNick').value,code:$('fCode').value,team:$('fTeam').value});
+  else{const r=await API.post('/api/learner',{email:$('fEmail').value,nickname:$('fNick').value,code:$('fCode').value,team:$('fTeam').value});
+   if(r.sent){showSent($('fEmail').value);return}}
   startApp(await API.get('/api/me'));
  }catch(err){$('authErr').textContent=err.message}finally{$('authGo').disabled=false}};
 
+function showSent(email){[...$('authForm').children].forEach(c=>{if(c.id!=='sentBox'&&!c.classList.contains('tape'))c.dataset.hid=c.hidden?'1':'',c.hidden=true});
+ $('sentBox').hidden=false;$('sentText').textContent=`Nếu ${email} hợp lệ, link đăng nhập đã được gửi tới hộp thư. Link có hiệu lực 15 phút và chỉ dùng được một lần — hãy kiểm tra cả mục Spam.`}
+$('sentBack').onclick=()=>{[...$('authForm').children].forEach(c=>{if(c.id!=='sentBox'&&!c.classList.contains('tape'))c.hidden=c.dataset.hid==='1'});$('sentBox').hidden=true};
 (async()=>{
- const cfg=await fetch('/api/config').then(r=>r.json());
+ cfg=await fetch('/api/config').then(r=>r.json());
+ if(cfg.mail)$('firstNote').textContent='Nickname, team và mã tham gia chỉ cần khi đăng ký lần đầu.';
  $('fTeam').insertAdjacentHTML('beforeend',cfg.teams.map(t=>`<option>${t.replace(/&/g,'&amp;')}</option>`).join(''));
  $('codeWrap').hidden=!cfg.needCode;
  const r=await fetch('/api/me',{credentials:'same-origin'});
- if(r.ok)startApp(await r.json());else{$('auth').hidden=false;setMode(false)}
+ if(r.ok)startApp(await r.json());else{$('auth').hidden=false;setMode(false);
+  if(location.hash==='#link-het-han'){$('authErr').textContent='Link đăng nhập đã hết hạn hoặc đã được dùng. Hãy nhập email để nhận link mới.';history.replaceState(null,'','/')}}
 })();
 }
 </script>
