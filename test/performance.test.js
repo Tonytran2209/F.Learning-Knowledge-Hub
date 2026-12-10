@@ -7,11 +7,11 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 
 // Run the actual shell navigation code with small DOM stand-ins.
-function shell(role = 'learner', hash = '') {
+function shell(role = 'learner', hash = '', reducedMotion = true) {
   const listeners = {}, frames = {}, buttons = {}, origin = 'http://hub.test';
   const element = () => {
-    const classes = new Set(), attrs = {};
-    return { dataset: {}, hidden: true, classList: {
+    const classes = new Set(), attrs = {}, animations = [];
+    return { dataset: {}, hidden: true, animations, animate() { const a = { cancel() { this.cancelled = true; } }; animations.push(a); return a; }, classList: {
       remove: c => classes.delete(c), contains: c => classes.has(c),
       toggle(c, on = !classes.has(c)) { if (on) classes.add(c); else classes.delete(c); },
       add: c => classes.add(c),
@@ -36,6 +36,7 @@ function shell(role = 'learner', hash = '') {
         : buttons[s.match(/data-t=(\w+)/)[1]],
       querySelectorAll: () => Object.values(buttons) },
     location: { hash, origin }, setAccount() {},
+    matchMedia: () => ({ matches: reducedMotion }), getComputedStyle: () => ({ opacity: '1', transform: 'none' }),
     addEventListener: (k, fn) => { listeners[k] = fn; },
   });
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
@@ -93,6 +94,25 @@ test('navigation disclosure closes after a page interaction and ignores hidden/f
   assert.equal(nav.hidden, true);
   assert.equal(toggle.getAttribute('aria-expanded'), 'false');
   assert.equal(frames.course.src, 'course.html');
+});
+
+test('closing makes tabs inert immediately and an interrupted close cannot hide a reopened menu', () => {
+  const { nav, setNavigation } = shell('learner', '', false);
+  setNavigation(true);
+  assert.equal(nav.hidden, false);
+  setNavigation(false);
+  const closing = nav.animations.at(-1);
+  assert.equal(nav.inert, true);
+  assert.equal(nav.hidden, false); // kept visible until its exit animation finishes
+  setNavigation(true);
+  assert.equal(closing.cancelled, true);
+  closing.onfinish(); // a stale completion must not hide the reopened menu
+  assert.equal(nav.hidden, false);
+  assert.equal(nav.inert, false);
+  nav.animations.at(-1).onfinish();
+  setNavigation(false);
+  nav.animations.at(-1).onfinish();
+  assert.equal(nav.hidden, true);
 });
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-http-'));
