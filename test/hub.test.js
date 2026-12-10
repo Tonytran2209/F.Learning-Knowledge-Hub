@@ -54,30 +54,30 @@ test('XP once per item, module auto-completes at 70%, report aggregates', () => 
   assert.equal(buildReport({ role: 'admin' }, { period: 'month', team: 'all' }).members, 3);
 });
 
-test('without email: sign up with nickname + team + PIN, sign in with email + PIN, reset with nickname', () => {
+test('without email: sign up with nickname + team + PIN, sign in with email + PIN, reset with nickname', async () => {
   mail.enabled = false;
-  assert.equal(verifyCode({ email: 'hoc@f.vn', nickname: 'Mèo Con', team: 'BD', pin: '482917' }).status, undefined);
-  assert.equal(pinLogin({ email: 'Hoc@F.vn', pin: '482917' }).id > 0, true);
-  assert.equal(pinLogin({ email: 'hoc@f.vn', pin: '111111' }).status, 401);
-  assert.equal(pinLogin({ email: 'khongco@f.vn', pin: '482917' }).error, pinLogin({ email: 'hoc@f.vn', pin: '000001' }).error); // same reply
-  assert.equal(verifyCode({ email: 'hoc@f.vn', nickname: 'Cún', pin: '593017' }).status, 401); // wrong nickname cannot reset
-  assert.ok(verifyCode({ email: 'hoc@f.vn', nickname: 'mèo con', pin: '593017' }).id);
-  assert.equal(pinLogin({ email: 'hoc@f.vn', pin: '482917' }).status, 401);
-  assert.ok(pinLogin({ email: 'hoc@f.vn', pin: '593017' }).id);
-  assert.equal(verifyCode({ email: 'moi2@f.vn', nickname: 'A B', team: 'Không có', pin: '593017' }).status, 400);
+  assert.equal((await verifyCode({ email: 'hoc@f.vn', nickname: 'Mèo Con', team: 'BD', pin: '482917' })).status, undefined);
+  assert.equal((await pinLogin({ email: 'Hoc@F.vn', pin: '482917' })).id > 0, true);
+  assert.equal((await pinLogin({ email: 'hoc@f.vn', pin: '111111' })).status, 401);
+  assert.equal((await pinLogin({ email: 'khongco@f.vn', pin: '482917' })).error, (await pinLogin({ email: 'hoc@f.vn', pin: '000001' })).error); // same reply
+  assert.equal((await verifyCode({ email: 'hoc@f.vn', nickname: 'Cún', pin: '593017' })).status, 401); // wrong nickname cannot reset
+  assert.ok((await verifyCode({ email: 'hoc@f.vn', nickname: 'mèo con', pin: '593017' })).id);
+  assert.equal((await pinLogin({ email: 'hoc@f.vn', pin: '482917' })).status, 401);
+  assert.ok((await pinLogin({ email: 'hoc@f.vn', pin: '593017' })).id);
+  assert.equal((await verifyCode({ email: 'moi2@f.vn', nickname: 'A B', team: 'Không có', pin: '593017' })).status, 400);
   assert.ok(pinError('123456') && pinError('777777') && pinError('12345') && !pinError('593017'));
-  const id = pinLogin({ email: 'hoc@f.vn', pin: '593017' }).id;
+  const id = (await pinLogin({ email: 'hoc@f.vn', pin: '593017' })).id;
   db.prepare(`UPDATE users SET team='' WHERE id=?`).run(id); // simulate an account created before teams were asked
 });
 
-test('admins are pre-seeded, cannot use the learner flow, and are dropped when removed from the list', () => {
-  assert.equal(seedAdmins('ld@f.vn|L&D Hà|matkhau123; bad|x|1'), 1);
+test('admins are pre-seeded, cannot use the learner flow, and are dropped when removed from the list', async () => {
+  assert.equal(await seedAdmins('ld@f.vn|L&D Hà|matkhau123; bad|x|1'), 1);
   assert.equal(db.prepare(`SELECT role FROM users WHERE email='ld@f.vn'`).get().role, 'admin');
-  assert.equal(pinLogin({ email: 'ld@f.vn', pin: '593017' }).status, 401); // admins cannot use the learner sign-in
+  assert.equal((await pinLogin({ email: 'ld@f.vn', pin: '593017' })).status, 401); // admins cannot use the learner sign-in
   const adminView = buildReport({ role: 'admin' }, { team: 'all' });
   assert.ok(!adminView.memberRows.some(m => m.name === 'L&D Hà')); // admins are not learners in reports
   assert.equal(buildReport({ role: 'admin' }, { team: 'none' }).members, 1); // the unassigned learner above
-  seedAdmins('');
+  await seedAdmins('');
   assert.equal(db.prepare(`SELECT role FROM users WHERE email='ld@f.vn'`).get().role, 'learner');
 });
 
@@ -87,19 +87,19 @@ test('with email: a 6-digit code confirms sign-up and PIN reset; admins get no c
   assert.equal((await sendCode({ email: 'moi@f.vn', purpose: 'signup' })).status, 400); // nickname + team needed
   assert.ok((await sendCode({ email: 'moi@f.vn', purpose: 'signup', nickname: 'Mới', team: 'BD' })).sent);
   assert.equal(db.prepare(`SELECT COUNT(*) c FROM users WHERE email='moi@f.vn'`).get().c, 0); // not created until the code is used
-  assert.equal(verifyCode({ email: 'moi@f.vn', otp: '000000', pin: '593017' }).status, 401);
+  assert.equal((await verifyCode({ email: 'moi@f.vn', otp: '000000', pin: '593017' })).status, 401);
   const code1 = otp();
-  const r = verifyCode({ email: 'moi@f.vn', otp: code1, pin: '593017' });
+  const r = (await verifyCode({ email: 'moi@f.vn', otp: code1, pin: '593017' }));
   assert.ok(r.created);
   assert.equal(db.prepare('SELECT team FROM users WHERE id=?').get(r.id).team, 'BD');
-  assert.equal(verifyCode({ email: 'moi@f.vn', otp: code1, pin: '204816' }).status, 401); // single use
-  assert.equal(pinLogin({ email: 'moi@f.vn', pin: '593017' }).id, r.id);
+  assert.equal((await verifyCode({ email: 'moi@f.vn', otp: code1, pin: '204816' })).status, 401); // single use
+  assert.equal((await pinLogin({ email: 'moi@f.vn', pin: '593017' })).id, r.id);
   assert.ok((await sendCode({ email: 'moi@f.vn', purpose: 'reset' })).sent); // forgot PIN
-  assert.equal(verifyCode({ email: 'moi@f.vn', otp: otp(), pin: '204816' }).id, r.id);
-  assert.equal(pinLogin({ email: 'moi@f.vn', pin: '204816' }).id, r.id);
+  assert.equal((await verifyCode({ email: 'moi@f.vn', otp: otp(), pin: '204816' })).id, r.id);
+  assert.equal((await pinLogin({ email: 'moi@f.vn', pin: '204816' })).id, r.id);
   const n = outbox.length;
   assert.ok((await sendCode({ email: 'khongco@f.vn', purpose: 'reset' })).sent); // same reply, no mail
-  seedAdmins('boss@f.vn|Boss|matkhau123');
+  await seedAdmins('boss@f.vn|Boss|matkhau123');
   assert.ok((await sendCode({ email: 'boss@f.vn', purpose: 'reset' })).sent);
   assert.equal(outbox.length, n);
   mail.enabled = false;
@@ -136,7 +136,7 @@ test('Pip AI: only visible catalogue ids survive, no pick means a recorded learn
 
 test('report digests: Monday 9:00 weekly and the 1st monthly, leads get their team, admins all, never twice', async () => {
   const outbox = []; mail.enabled = true; mail.send = async m => outbox.push(m);
-  seedAdmins('ld2@f.vn|L&D Hai|matkhau123');
+  await seedAdmins('ld2@f.vn|L&D Hai|matkhau123');
   db.prepare(`UPDATE users SET role='lead' WHERE email='lead@f.vn'`).run(); // Account team lead from the first test
   const t = d => Date.parse(d + '+07:00');
   assert.deepEqual(await runDigests(t('2026-12-14T08:59:00')), []); // Monday, before 9:00

@@ -1,10 +1,12 @@
 // F.Learning Knowledge Hub — pilot server. Zero dependencies: node:http + node:sqlite (Node ≥ 24).
 import http from 'node:http';
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import { promisify } from 'node:util';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, backup } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { XP_RULES, TRACK_ONLY, vnDay, addDays, periodRange, daysBetween, isDay, GOAL_DAYS, streak, longestStreak, badgesFor, BADGES, moduleError, moduleInfo } from './lib.js';
 
@@ -39,6 +41,7 @@ CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, user_id INTEGER NOT NU
   item TEXT NOT NULL DEFAULT '', xp INTEGER NOT NULL DEFAULT 0, correct INTEGER, meta TEXT, day TEXT NOT NULL, ts INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS ev_user ON events(user_id, type, item);
 CREATE INDEX IF NOT EXISTS ev_day ON events(day);
+CREATE INDEX IF NOT EXISTS ev_user_day ON events(user_id, day);
 CREATE TABLE IF NOT EXISTS activity(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL, page TEXT NOT NULL,
   seconds INTEGER NOT NULL DEFAULT 0, last_ts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id, day, page));
 CREATE TABLE IF NOT EXISTS state(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY(user_id, key));
@@ -149,20 +152,21 @@ const published = () => MODS.filter(m => m.published);
 const COURSE_TYPES = `'course_read','practice_check','reflection'`;
 
 /* ---------- auth ---------- */
-const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
+const scrypt = promisify(crypto.scrypt), gzip = promisify(zlib.gzip);
+const hashPw = async (pw, salt) => (await scrypt(pw, salt, 32)).toString('hex');
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const learnerRole = email => LEADS.includes(email) ? 'lead' : 'learner';
 const normNick = s => s.normalize('NFC').trim().toLowerCase();
 
 // Admin accounts are created ahead of time from ADMIN_ACCOUNTS ("email|Tên|mật khẩu", separated by ";" or new lines).
 // Re-applied on every boot: changing a password in Railway updates it; removing a line demotes that admin to learner.
-export function seedAdmins(spec = '') {
+export async function seedAdmins(spec = '') {
   const rows = spec.split(/[;\n]/).map(l => l.split('|').map(x => x.trim())).filter(r => r[0]);
   const keep = [];
   for (const [rawEmail, name, pw] of rows) {
     const email = rawEmail.toLowerCase();
     if (!EMAIL_RE.test(email) || !pw || pw.length < 8) { console.warn(`ADMIN_ACCOUNTS: bỏ qua "${rawEmail}" (email không hợp lệ hoặc mật khẩu < 8 ký tự)`); continue; }
-    const salt = crypto.randomBytes(16).toString('hex'), hash = hashPw(pw, salt);
+    const salt = crypto.randomBytes(16).toString('hex'), hash = await hashPw(pw, salt);
     run(`INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,'L&D','admin',?,?,?)
          ON CONFLICT(email) DO UPDATE SET role='admin', name=excluded.name, salt=excluded.salt, hash=excluded.hash`, email, name || email.split('@')[0], salt, hash, Date.now());
     keep.push(email);
@@ -182,8 +186,9 @@ const NO_MATCH = 'Email hoặc mã PIN chưa đúng';
 const PIN_RE = /^\d{6}$/;
 export const pinError = pin => !PIN_RE.test(pin || '') ? 'Mã PIN gồm đúng 6 chữ số'
   : /^(\d)\1{5}$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin) ? 'Mã PIN dễ đoán quá, hãy chọn 6 số khác' : null;
-const setPin = (id, pin) => { const salt = crypto.randomBytes(16).toString('hex'); run('UPDATE users SET salt=?, hash=? WHERE id=?', salt, hashPw(pin, salt), id); };
-const pinOk = (u, pin) => !!(u && u.hash && PIN_RE.test(pin || '') && crypto.timingSafeEqual(Buffer.from(hashPw(pin, u.salt), 'hex'), Buffer.from(u.hash, 'hex')));
+const pinOk = async (u, pin) => !!(u && u.hash && PIN_RE.test(pin || '') && crypto.timingSafeEqual(Buffer.from(await hashPw(pin, u.salt), 'hex'), Buffer.from(u.hash, 'hex')));
+// A reset/removal while scrypt runs must invalidate an in-flight sign-in.
+const credentialsCurrent = u => one('SELECT 1 v FROM users WHERE id=? AND email=? AND role=? AND salt=? AND hash=?', u.id, u.email, u.role, u.salt, u.hash);
 function signupError({ nickname, code, team }) {
   if (str(nickname, 40).length < 2) return { status: 400, error: 'Nickname cần ít nhất 2 ký tự' };
   if (PILOT_CODE && code !== PILOT_CODE) return { status: 403, error: 'Mã tham gia không đúng' };
@@ -194,10 +199,10 @@ const createLearner = (email, nickname, team) =>
   Number(run(`INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,?,?,'','',?)`, email, str(nickname, 40), team, learnerRole(email), Date.now()).lastInsertRowid);
 const learnerByEmail = email => one(`SELECT * FROM users WHERE email=? AND role!='admin'`, email);
 
-export function pinLogin({ email, pin } = {}) {
+export async function pinLogin({ email, pin } = {}) {
   email = str(email, 120).toLowerCase();
   const u = learnerByEmail(email);
-  if (!pinOk(u, pin)) return { status: 401, error: NO_MATCH };
+  if (!await pinOk(u, pin) || !credentialsCurrent(u)) return { status: 401, error: NO_MATCH };
   const role = learnerRole(email); if (role !== u.role) run('UPDATE users SET role=? WHERE id=?', role, u.id);
   return { id: u.id };
 }
@@ -227,9 +232,11 @@ export async function sendCode({ email, purpose, nickname, team, code } = {}) {
 }
 
 // Step 2: code (or nickname without email) + new PIN → account created or PIN set, signed in.
-export function verifyCode({ email, otp, pin, nickname, team, code } = {}) {
+export async function verifyCode({ email, otp, pin, nickname, team, code } = {}) {
   email = str(email, 120).toLowerCase();
   const pe = pinError(pin); if (pe) return { status: 400, error: pe };
+  // Hash before reading/consuming the code: validation and the DB updates below stay atomic.
+  const salt = crypto.randomBytes(16).toString('hex'), hash = await hashPw(pin, salt);
   let u = one('SELECT * FROM users WHERE email=?', email);
   if (u?.role === 'admin') return { status: 401, error: 'Mã xác nhận chưa đúng hoặc đã hết hạn' };
   if (mail.enabled) {
@@ -243,7 +250,7 @@ export function verifyCode({ email, otp, pin, nickname, team, code } = {}) {
     const bad = signupError({ nickname, code, team }); if (bad) return bad;
     u = { id: createLearner(email, nickname, str(team, 40)), created: true };
   }
-  setPin(u.id, pin);
+  run('UPDATE users SET salt=?, hash=? WHERE id=?', salt, hash, u.id);
   run('DELETE FROM sessions WHERE user_id=?', u.id); // a new PIN signs out other devices
   return { id: u.id, created: !!u.created };
 }
@@ -512,7 +519,14 @@ export function mergeUsers(fromId, intoId) {
   } catch (e) { db.exec('ROLLBACK'); throw e; }
 }
 
-export function backupTo(file) { fs.rmSync(file, { force: true }); db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); return file; }
+const backupJobs = new Set();
+export async function backupTo(file) {
+  // Publish only a complete snapshot; a failed/interrupted backup cannot replace the last good copy.
+  const temp = file + '.' + crypto.randomUUID() + '.tmp';
+  const job = backup(db, temp).then(() => fsp.rename(temp, file)).finally(() => fsp.rm(temp, { force: true }));
+  backupJobs.add(job);
+  try { await job; return file; } finally { backupJobs.delete(job); }
+}
 
 async function admin(req, res, url, me) {
   const p = url.pathname, m = req.method;
@@ -603,9 +617,12 @@ async function admin(req, res, url, me) {
   }
   // data: full SQLite copy + CSV exports for Excel
   if (p === '/api/admin/backup' && m === 'GET') {
-    const f = backupTo(path.join(DATA_DIR, `download-${Date.now()}.db`));
+    const f = await backupTo(path.join(DATA_DIR, `download-${crypto.randomUUID()}.db`));
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="hub-${vnDay()}.db"` });
-    return fs.createReadStream(f).on('close', () => fs.rmSync(f, { force: true })).pipe(res);
+    const stream = fs.createReadStream(f);
+    stream.on('error', e => res.destroy(e));
+    res.on('close', () => stream.destroy());
+    return stream.on('close', () => fsp.rm(f, { force: true }).catch(console.error)).pipe(res);
   }
   const em = /^\/api\/admin\/export\/(users|events|activity)$/.exec(p);
   if (em && m === 'GET') {
@@ -623,16 +640,16 @@ async function admin(req, res, url, me) {
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${em[1]}-${vnDay()}.csv"`, 'Cache-Control': 'no-store' });
     return res.end(csv(rows));
   }
-  send(res, 404, { error: 'Không tìm thấy' });
+  return send(res, 404, { error: 'Không tìm thấy' });
 }
 
 /* ---------- http ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8' };
 // gzip text when the browser accepts it: pages and JSON shrink ~4x, which matters on the long Asia ↔ US hop
 const wantsGzip = res => /\bgzip\b/.test(res.req?.headers['accept-encoding'] || '');
-const send = (res, code, body) => {
+const send = async (res, code, body) => {
   let out = JSON.stringify(body); const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Accept-Encoding' };
-  if (out.length > 1024 && wantsGzip(res)) { out = zlib.gzipSync(out); h['Content-Encoding'] = 'gzip'; }
+  if (out.length > 1024 && wantsGzip(res)) { out = await gzip(out); h['Content-Encoding'] = 'gzip'; }
   res.writeHead(code, h); res.end(out);
 };
 function readBody(req) {
@@ -651,9 +668,9 @@ async function api(req, res, url) {
     const b = await readBody(req), email = str(b.email, 120).toLowerCase(), step = p.slice(13);
     if (limited('ip:' + ipOf(req), 100) || limited(`learner-${step}:` + email, step === 'code' ? 4 : 6)) return send(res, 429, TOO_MANY);
     let r;
-    if (step === 'login') r = pinLogin(b);
+    if (step === 'login') r = await pinLogin(b);
     else if (step === 'code') r = await sendCode(b).catch(e => { console.error(e); return { status: 502, error: 'Chưa gửi được email. Hãy thử lại sau ít phút.' }; });
-    else if (step === 'verify') r = verifyCode(b);
+    else if (step === 'verify') r = await verifyCode(b);
     else return send(res, 404, { error: 'Không tìm thấy' });
     if (r.error) return send(res, r.status, { error: r.error });
     if (r.id) { newSession(res, req, r.id); return send(res, 200, { ok: true, created: !!r.created }); }
@@ -665,7 +682,7 @@ async function api(req, res, url) {
     if (limited('ip:' + ipOf(req), 100) || limited('admin:' + str(b.email, 120).toLowerCase(), 5)) return send(res, 429, TOO_MANY);
     const u = one(`SELECT * FROM users WHERE email=? AND role='admin'`, str(b.email, 120).toLowerCase());
     const pw = typeof b.password === 'string' ? b.password : '';
-    if (!u || !u.hash || !crypto.timingSafeEqual(Buffer.from(hashPw(pw, u.salt), 'hex'), Buffer.from(u.hash, 'hex'))) return send(res, 401, { error: 'Email hoặc mật khẩu quản trị không đúng' });
+    if (!u || !u.hash || !crypto.timingSafeEqual(Buffer.from(await hashPw(pw, u.salt), 'hex'), Buffer.from(u.hash, 'hex')) || !credentialsCurrent(u)) return send(res, 401, { error: 'Email hoặc mật khẩu quản trị không đúng' });
     newSession(res, req, u.id);
     return send(res, 200, { ok: true });
   }
@@ -725,56 +742,65 @@ async function api(req, res, url) {
     return admin(req, res, url, u);
   }
   if (p === '/api/badges') return send(res, 200, BADGES);
-  send(res, 404, { error: 'Không tìm thấy' });
+  return send(res, 404, { error: 'Không tìm thấy' });
 }
 
-function serveStatic(req, res, url) {
+async function serveStatic(req, res, url) {
   let f = path.join(PUBLIC, path.normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, ''));
-  if (!f.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
-  if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
-  fs.stat(f, (err, st) => {
-    if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Không tìm thấy'); }
-    // ETag lets the browser reuse its copy with a tiny 304 instead of downloading the page again
-    let c = staticCache.get(f);
-    if (!c || c.mtime !== st.mtimeMs) {
-      const raw = fs.readFileSync(f), text = /\.(html|js|css|svg|json)$/.test(f);
-      c = { mtime: st.mtimeMs, raw, gz: text ? zlib.gzipSync(raw) : null, etag: '"' + crypto.createHash('sha1').update(raw).digest('base64url').slice(0, 16) + '"' };
-      staticCache.set(f, c);
-    }
-    const h = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': /^\/vendor\/[\w.-]+\.[a-f0-9]{12}\.js$/.test(url.pathname) ? 'public, max-age=31536000, immutable' : 'no-cache', ETag: c.etag, Vary: 'Accept-Encoding' };
-    if (req.headers['if-none-match'] === c.etag) { res.writeHead(304, h); return res.end(); }
-    const zip = c.gz && wantsGzip(res);
-    if (zip) h['Content-Encoding'] = 'gzip';
-    res.writeHead(200, h); res.end(zip ? c.gz : c.raw);
-  });
+  if (!f.startsWith(PUBLIC + path.sep) && f !== PUBLIC) { res.writeHead(403); return res.end(); }
+  let st;
+  try {
+    st = await fsp.stat(f);
+    if (st.isDirectory()) { f = path.join(f, 'index.html'); st = await fsp.stat(f); }
+  } catch (e) {
+    if (!['ENOENT', 'ENOTDIR'].includes(e.code)) throw e;
+  }
+  if (!st?.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Không tìm thấy'); }
+  // Cache the in-flight read/compression too, so concurrent cold requests share the work.
+  let c = staticCache.get(f);
+  if (!c || c.mtime !== st.mtimeMs) {
+    const pending = fsp.readFile(f).then(async raw => ({ raw,
+      gz: /\.(html|js|css|svg|json)$/.test(f) ? await gzip(raw) : null,
+      etag: '"' + crypto.createHash('sha1').update(raw).digest('base64url').slice(0, 16) + '"',
+    }));
+    c = { mtime: st.mtimeMs, pending }; staticCache.set(f, c);
+    pending.catch(() => { if (staticCache.get(f) === c) staticCache.delete(f); });
+  }
+  const { raw, gz, etag } = await c.pending;
+  const h = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': /^\/vendor\/[\w.-]+\.[a-f0-9]{12}\.js$/.test(url.pathname) ? 'public, max-age=31536000, immutable' : 'no-cache', ETag: etag, Vary: 'Accept-Encoding' };
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, h); return res.end(); }
+  const zip = gz && wantsGzip(res);
+  if (zip) h['Content-Encoding'] = 'gzip';
+  res.writeHead(200, h); res.end(zip ? gz : raw);
 }
 const staticCache = new Map();
 
-seedAdmins(process.env.ADMIN_ACCOUNTS || '');
+await seedAdmins(process.env.ADMIN_ACCOUNTS || '');
 
 export const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive'); // internal tool: keep every page and API out of search engines
   try {
     if (url.pathname.startsWith('/api/')) await api(req, res, url);
-    else serveStatic(req, res, url);
+    else await serveStatic(req, res, url);
   } catch (e) {
     console.error(e);
-    if (!res.headersSent) send(res, 400, { error: 'Yêu cầu không hợp lệ' });
+    if (!res.headersSent) await send(res, 400, { error: 'Yêu cầu không hợp lệ' });
   }
 });
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   server.listen(PORT, () => console.log(`Knowledge Hub on :${PORT}`));
   // Housekeeping every hour: drop expired sessions/links, and keep one SQLite snapshot per day (last 14) in DATA_DIR/backups.
   // These protect against app/data mistakes; losing the whole volume needs Railway's volume backups too.
-  const daily = () => {
+  const daily = async () => {
     run('DELETE FROM sessions WHERE created_at<?', Date.now() - SESSION_DAYS * 86400e3);
     run('DELETE FROM login_tokens WHERE expires<?', Date.now());
     const dir = path.join(DATA_DIR, 'backups'), f = path.join(dir, `hub-${vnDay()}.db`);
     try {
-      fs.mkdirSync(dir, { recursive: true });
-      if (!fs.existsSync(f)) { backupTo(f); console.log('backup', f); }
-      fs.readdirSync(dir).filter(x => /^hub-.*\.db$/.test(x)).sort().slice(0, -14).forEach(x => fs.rmSync(path.join(dir, x)));
+      await fsp.mkdir(dir, { recursive: true });
+      const files = await fsp.readdir(dir);
+      if (!files.includes(path.basename(f))) { await backupTo(f); console.log('backup', f); }
+      await Promise.all((await fsp.readdir(dir)).filter(x => /^hub-.*\.db$/.test(x)).sort().slice(0, -14).map(x => fsp.rm(path.join(dir, x))));
     } catch (e) { console.error('backup failed', e); }
   };
   daily(); setInterval(daily, 3600e3).unref();
@@ -784,9 +810,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   // (dying on the signal made the replaced deployment show as "Crashed" / "Deployment failed").
   const stop = sig => {
     console.log(`${sig} received, shutting down`);
-    server.close(() => { db.close(); process.exit(0); });
+    server.close(async () => { await Promise.allSettled([...backupJobs]); db.close(); process.exit(0); });
     server.closeIdleConnections?.();
-    setTimeout(() => { db.close(); process.exit(0); }, 8000).unref();
+    // The OS closes SQLite on the deadline; do not close a connection with a backup still in flight.
+    setTimeout(() => process.exit(0), 8000).unref();
   };
   process.once('SIGTERM', () => stop('SIGTERM'));
   process.once('SIGINT', () => stop('SIGINT'));

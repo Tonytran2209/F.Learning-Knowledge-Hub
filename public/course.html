@@ -512,7 +512,14 @@ function updateDock(){
  $('dockBack').disabled=w.first;
  $('dockNext').title='Tiếp theo: '+w.next;$('dockNext').setAttribute('aria-label','Tiếp theo: '+w.next); // the step's name stays available on hover / to screen readers
 }
-function render(){renderShell();renderSidebar();renderStage();updateDock();save()}
+// Answer picks leave the outline/progress in place; folding the outline preserves the lesson DOM.
+function render(scope='all'){
+ if(scope==='all')renderShell();
+ if(scope!=='answer')renderSidebar();
+ if(scope!=='sidebar')renderStage();
+ if(scope==='all')updateDock();
+ save();
+}
 const goTop=()=>scrollTo({top:0,behavior:'smooth'});
 $('dockBack').onclick=()=>{
  if(S.tab==='read'){if(S.readIdx>0)S.readIdx--}
@@ -531,21 +538,21 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||!M)return;const a=b.dataset.a,id=b.dataset.p,p=id&&spec(id),v=b.dataset.v;
  if(a==='prev'){if(!b.disabled)$('dockBack').onclick();return}
  if(a==='next'){$('dockNext').onclick();return}
- if(a==='toggleSec'){const sec=b.dataset.sec;S.sidebarOpen[sec]=!S.sidebarOpen[sec];render();return}
+ if(a==='toggleSec'){const sec=b.dataset.sec;S.sidebarOpen[sec]=!S.sidebarOpen[sec];render('sidebar');return}
  if(a==='goto'){const sec=b.dataset.sec,idx=+b.dataset.idx;S.tab=sec;if(sec==='read')S.readIdx=idx;if(sec==='practice')S.practiceIdx=idx;
   S.sidebarOpen[sec]=true;setToc(false);render();goTop();return}
  if(a==='read'){S.read[v]=1;track('course_read',v);render();return}
  if(a==='more'){S.more[v]=1;track('more_read','more'+v);render();return}
  if(!p)return;
- if(a==='rankPick'){if(!S[id].order.includes(v))S[id].order=[...S[id].order,v];render();return}
- if(a==='term'){S.pick[id]=S.pick[id]===v?null:v;render();return}
- if(a==='def'){if(S.pick[id]){S[id].pairs={...S[id].pairs,[S.pick[id]]:v};S.pick[id]=null;render()}return}
- if(a==='reset'){S[id]=fresh(p);S.pick[id]=null;render();return}
+ if(a==='rankPick'){if(!S[id].order.includes(v))S[id].order=[...S[id].order,v];render('answer');return}
+ if(a==='term'){S.pick[id]=S.pick[id]===v?null:v;render('answer');return}
+ if(a==='def'){if(S.pick[id]){S[id].pairs={...S[id].pairs,[S.pick[id]]:v};S.pick[id]=null;render('answer')}return}
+ if(a==='reset'){S[id]=fresh(p);S.pick[id]=null;render('answer');return}
  if(a==='check'){S[id].done=1;track('practice_check',id,{correct:correct(p)});render();return}
  if(a==='mc'){if(!S[id]){S[id]=v;track('practice_check',id,{correct:p.ans===v})}render();return}
- if(a==='blankPick'){S.selBlank={id,k:+b.dataset.k};render();return}
+ if(a==='blankPick'){S.selBlank={id,k:+b.dataset.k};render('answer');return}
  if(a==='bankPick'){if(S.selBlank&&S.selBlank.id===id){S[id].blanks[S.selBlank.k]=v;S.selBlank=null}
-  else{const nextK=p.ans.findIndex((_,k)=>S[id].blanks[k]===undefined);if(nextK>-1)S[id].blanks[nextK]=v}render();return}
+  else{const nextK=p.ans.findIndex((_,k)=>S[id].blanks[k]===undefined);if(nextK>-1)S[id].blanks[nextK]=v}render('answer');return}
  if(a==='refDone'){const ta=$('ta-'+id);const text=ta?ta.value.trim():'';if(text.length<15){alert('Hãy viết ít nhất một hai câu trước khi lưu.');return}S[id]={done:1,text};track('reflection',id,{meta:{text:text.slice(0,1500)}});render();return}
 });
 

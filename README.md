@@ -106,7 +106,7 @@ Khi đã cấu hình email (`RESEND_API_KEY`, `MAIL_FROM`), server tự gửi b�
 
 Service Node từ repo này, có **volume gắn vào `/data`** và `DATA_DIR=/data`. Chạy 1 replica (SQLite, giới hạn nhịp và giới hạn đăng nhập trong bộ nhớ). Health check: `/api/health`.
 
-**Sao lưu:** mỗi ngày server ghi một bản sao vào `/data/backups` (giữ 14 bản). Bản này cứu được khi dữ liệu bị sửa sai, nhưng nằm cùng volume nên không cứu được khi mất volume: bật thêm backup volume của Railway, và định kỳ tải bản sao về từ tab Quản trị → Dữ liệu & sao lưu.
+**Sao lưu:** server dùng online backup bất đồng bộ của SQLite, ghi vào file tạm rồi đổi tên khi hoàn tất; người dùng vẫn có thể học trong lúc sao lưu. Mỗi ngày server ghi một bản sao vào `/data/backups` (giữ 14 bản). Bản này cứu được khi dữ liệu bị sửa sai, nhưng nằm cùng volume nên không cứu được khi mất volume: bật thêm backup volume của Railway, và định kỳ tải bản sao về từ tab Quản trị → Dữ liệu & sao lưu.
 
 Lệnh khởi động đặt bằng biến `RAILPACK_START_CMD=node --no-warnings server.js` (chạy thẳng Node, không qua `npm`). Mỗi lần deploy Railway dừng bản cũ bằng SIGTERM; server bắt tín hiệu này, đóng SQLite rồi thoát mã 0. Nếu chạy qua `npm`, bản cũ bị báo "Crashed" và trạng thái commit trên GitHub chuyển sang "Deployment failed" dù bản mới vẫn chạy tốt.
 
@@ -117,3 +117,9 @@ Lệnh khởi động đặt bằng biến `RAILPACK_START_CMD=node --no-warning
 - Pip dùng so khớp từ khóa/ý định (không phải LLM). Các bài AI hiện có vẫn là bài mẫu, và 44 đơn vị kiến thức phần lớn chưa có tóm tắt: L&D thay dần trong tab Quản trị.
 - Sắp xếp lại thứ tự bài AI và đơn vị trong danh mục (hiện: bài AI mới nhất lên đầu, đơn vị mới xuống cuối).
 - Học viên quên nickname (khi chưa bật email): L&D tra trong tab Quản trị → Học viên.
+
+## Hiệu năng giao diện và server
+
+- Khóa học chỉ dựng lại bài tập khi chọn đáp án; mở/đóng mục lục giữ nguyên DOM bài học và nội dung đang nhập. Thanh tiến độ và mục lục được cập nhật khi hoàn thành hoạt động hoặc chuyển bài.
+- Băm PIN/mật khẩu, gzip và đọc file tĩnh chạy bất đồng bộ. Định dạng hash và cookie không đổi, tài khoản hiện có tiếp tục đăng nhập bình thường.
+- SQLite vẫn chạy một replica; index `events(user_id, day)` hỗ trợ thống kê tuần và bảng điểm team. Các truy vấn vẫn đồng bộ: khi dữ liệu báo cáo tăng lớn cần đo lại thời gian truy vấn trước khi tách sang worker hoặc chuyển hệ quản trị dữ liệu.
