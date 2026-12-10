@@ -344,7 +344,7 @@ const TYPE_LABEL={rank:'Sắp xếp thứ tự',match:'Nối cặp',mc:'Trắc n
 let M=null,KEY='',PR=[],TOTAL=0,TARGET=0,S=null;
 let loaded=false,saveT=null;
 const save=()=>{if(!loaded)return;clearTimeout(saveT);saveT=setTimeout(()=>API.put('/api/state/'+KEY,S).catch(()=>{}),500)};
-const track=(type,item,extra={})=>API.post('/api/events',{type,item:M.id+':'+item,...extra}).then(()=>parent.postMessage({refresh:1},location.origin)).catch(()=>{});
+const track=(type,item,extra={})=>API.post('/api/events?summary=0',{type,item:M.id+':'+item,...extra}).then(()=>parent.postMessage({refresh:1},location.origin)).catch(()=>{});
 const fresh=p=>({rank:{done:0,order:[]},match:{done:0,pairs:{}},mc:null,fill:{done:0,blanks:{}},reflect:{done:0,text:''}})[p.type];
 const itemDone=p=>p.type==='mc'?!!S[p.id]:!!(S[p.id]&&S[p.id].done);
 const spec=id=>PR.find(p=>p.id===id);

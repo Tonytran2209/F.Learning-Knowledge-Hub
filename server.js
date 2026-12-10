@@ -698,7 +698,8 @@ async function api(req, res, url) {
   if (p === '/api/events' && m === 'POST') {
     const r = recordEvent(u, await readBody(req));
     if (r.error) return send(res, 400, r);
-    return send(res, 200, { ...r, me: buildMe(u) });
+    // Course pages only need acknowledgement; Hub still receives its updated snapshot.
+    return send(res, 200, url.searchParams.get('summary') === '0' ? r : { ...r, me: buildMe(u) });
   }
   if (p === '/api/beat' && m === 'POST') {
     beat(u, (await readBody(req)).page);
@@ -740,7 +741,7 @@ function serveStatic(req, res, url) {
       c = { mtime: st.mtimeMs, raw, gz: text ? zlib.gzipSync(raw) : null, etag: '"' + crypto.createHash('sha1').update(raw).digest('base64url').slice(0, 16) + '"' };
       staticCache.set(f, c);
     }
-    const h = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: c.etag, Vary: 'Accept-Encoding' };
+    const h = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': /^\/vendor\/[\w.-]+\.[a-f0-9]{12}\.js$/.test(url.pathname) ? 'public, max-age=31536000, immutable' : 'no-cache', ETag: c.etag, Vary: 'Accept-Encoding' };
     if (req.headers['if-none-match'] === c.etag) { res.writeHead(304, h); return res.end(); }
     const zip = c.gz && wantsGzip(res);
     if (zip) h['Content-Encoding'] = 'gzip';
