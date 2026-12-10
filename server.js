@@ -129,6 +129,17 @@ if (!one(`SELECT 1 v FROM meta WHERE key='hide-demo-content'`)) {
   console.log(`content cleanup: ${r.changes} demo/placeholder items hidden`);
 }
 
+if (!one(`SELECT 1 v FROM meta WHERE key='diagrams-v2'`)) {
+  const row = one(`SELECT json FROM modules WHERE id='comm-m1'`), seedM = JSON.parse(fs.readFileSync(path.join(SEED, 'modules', 'comm-m1.json'), 'utf8'));
+  let n = 0;
+  if (row) {
+    const m = JSON.parse(row.json);
+    m.reads.forEach(r => { const fresh = seedM.reads.find(x => x.id === r.id); if (r.concept && fresh && /^<svg class="modelSvg"/.test(r.concept.svg || '')) { r.concept.svg = fresh.concept.svg; n++; } });
+    if (n) run(`UPDATE modules SET json=?, updated_at=? WHERE id='comm-m1'`, JSON.stringify(m), Date.now());
+  }
+  run(`INSERT INTO meta VALUES('diagrams-v2',?)`, `${new Date().toISOString()} · ${n} replaced`);
+  if (n) console.log(`diagrams: ${n} Module 1 drawings replaced`);
+}
 let MODS = [];
 const loadModules = () => { MODS = q('SELECT id, published, json FROM modules ORDER BY sort, id').map(r => ({ ...moduleInfo(JSON.parse(r.json)), published: !!r.published })); };
 loadModules();
