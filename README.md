@@ -134,4 +134,4 @@ Thanh trên cùng hiển thị phần trăm hoạt động thực tế đã th�
 
 Khóa học có một thanh thao tác sticky ở trên nội dung bài: Trở lại/Tiếp theo và thao tác của bài hiện tại (đánh dấu đã đọc/đã xem, Kiểm tra/Làm lại, hoặc lưu phản tư). Kết quả kiểm tra vẫn hiện trong bài. Đọc thêm hiển thị từng tài liệu để nút đánh dấu đã xem và điều hướng luôn áp dụng đúng mục. Sidebar ẩn scrollbar nhưng vẫn cuộn bằng chuột, cảm ứng và bàn phím.
 
-Thanh tab chính dùng vùng riêng ngoài iframe: 52px phía trên trên desktop, 60px cộng safe area phía dưới trên mobile. Nó luôn truy cập được và không che nội dung/nút bấm; bỏ cơ chế tự ẩn khi cuộn và khoảng đệm cũ dành cho dock nổi ở các trang con.
+Thanh tab chính dùng vùng riêng ngoài iframe: 56px cộng safe area phía dưới trên desktop, 60px cộng safe area phía dưới trên mobile. Các nút dạng pill được căn giữa. Nó luôn truy cập được và không che nội dung/nút bấm; bỏ cơ chế tự ẩn khi cuộn và khoảng đệm cũ dành cho dock nổi ở các trang con.
