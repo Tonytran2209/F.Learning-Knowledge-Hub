@@ -114,13 +114,16 @@ nav .acct .av{width:36px;height:36px;font-size:14px}
 }
 
 /* Open the existing pill menu only when requested; keep a single circular launcher visible. */
-nav{bottom:calc(80px + env(safe-area-inset-bottom));z-index:8}
+nav{bottom:calc(80px + env(safe-area-inset-bottom));z-index:8;transform-origin:bottom center}
 .navToggle{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:56px;height:56px;border:0;border-radius:50%;background:#2b3a5c;color:#fff;display:grid;place-items:center;cursor:pointer;z-index:9;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .navToggle svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .navToggle:hover{background:#394b70}
 .navToggle:focus-visible{outline:3px solid #f07a5a;outline-offset:3px}
-.navToggle .closeIcon,.navToggle[aria-expanded=true] .menuIcon{display:none}
-.navToggle[aria-expanded=true] .closeIcon{display:block}
+.navToggle svg{grid-area:1/1;transition:opacity .18s,transform .18s cubic-bezier(.22,1,.36,1)}
+.navToggle .closeIcon{opacity:0;transform:rotate(-90deg) scale(.7)}
+.navToggle[aria-expanded=true] .menuIcon{opacity:0;transform:rotate(90deg) scale(.7)}
+.navToggle[aria-expanded=true] .closeIcon{opacity:1;transform:rotate(0) scale(1)}
+@media(prefers-reduced-motion:reduce){.navToggle svg{transition:none}}
 .menu{max-height:calc(100dvh - 160px);overflow:auto}
 @media(min-width:641px) and (max-width:900px){nav button{padding:0 12px}nav .acct .who{display:none}nav .acct{padding:0 4px}}
 </style>
@@ -182,13 +185,24 @@ nav{bottom:calc(80px + env(safe-area-inset-bottom));z-index:8}
 let tabs=['hub','course'];
 const dirtyTabs=new Set();
 const $=id=>document.getElementById(id);
+let navigationAnimation=null;
 function setNavigation(open,focus=false){
- $('mainTabs').hidden=!open;
- $('navToggle').setAttribute('aria-expanded',String(open));
- const label=open?'Đóng menu tab chính':'Mở menu tab chính';
- $('navToggle').setAttribute('aria-label',label);$('navToggle').title=label;
+ const nav=$('mainTabs'),toggle=$('navToggle'),wasOpen=toggle.getAttribute('aria-expanded')==='true';
  if(!open){$('menu').hidden=true;$('acct').setAttribute('aria-expanded','false')}
- if(focus)$('navToggle').focus();
+ if(focus)toggle.focus();
+ if(open===wasOpen)return;
+ const collapsed={opacity:0,transform:'translateX(-50%) translateY(20px) scale(.82)'};
+ const from=nav.hidden?collapsed:{opacity:getComputedStyle(nav).opacity,transform:getComputedStyle(nav).transform};
+ navigationAnimation?.cancel();navigationAnimation=null;
+ nav.inert=!open;
+ toggle.setAttribute('aria-expanded',String(open));
+ const label=open?'Đóng menu tab chính':'Mở menu tab chính';
+ toggle.setAttribute('aria-label',label);toggle.title=label;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){nav.hidden=!open;return}
+ nav.hidden=false;
+ const animation=nav.animate([from,open?{opacity:1,transform:'translateX(-50%) translateY(0) scale(1)'}:collapsed],{duration:open?220:160,easing:'cubic-bezier(.22,1,.36,1)'});
+ navigationAnimation=animation;
+ animation.onfinish=()=>{if(navigationAnimation===animation){nav.hidden=!open;navigationAnimation=null}};
 }
 
 function show(t){
@@ -235,7 +249,7 @@ function placeMenu(){const r=$('acct').getBoundingClientRect(),m=$('menu'),w=m.o
  m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';m.style.bottom=(innerHeight-r.top+8)+'px'}
 const menuOpen=o=>{$('menu').hidden=!o;$('acct').setAttribute('aria-expanded',o);if(o){placeMenu();$('logout').focus()}};
 addEventListener('resize',()=>{if(!$('menu').hidden)placeMenu()});
-$('navToggle').onclick=()=>setNavigation($('mainTabs').hidden);
+$('navToggle').onclick=()=>setNavigation($('navToggle').getAttribute('aria-expanded')!=='true');
 $('acct').onclick=e=>{e.stopPropagation();menuOpen($('menu').hidden)};
 document.addEventListener('click',e=>{if(!e.target.closest('#mainTabs,#navToggle,#menu'))setNavigation(false);if(!$('menu').hidden&&!e.target.closest('#menu'))menuOpen(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('menu').hidden){menuOpen(false);$('acct').focus()}else if(!$('mainTabs').hidden)setNavigation(false,true)}});
