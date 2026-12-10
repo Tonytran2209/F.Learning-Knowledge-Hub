@@ -268,7 +268,7 @@ const html=htm.bind(React.createElement);
 
 /* ============ 1. DỮ LIỆU — đơn vị kiến thức + bài AI do L&D quản lý (tab Quản trị), tải từ /api/content ============
    unit: id, t(tiêu đề), p(trụ cột core|deep), g(nhóm), c(khóa), tags, s(tóm tắt), m(phút) · ai: cat, t, neu, why, tasks, how, src, tags */
-let UNITS=[],AI=[],ALL=[],byId={},TAGN={},MODS=[];
+let UNITS=[],AI=[],ALL=[],byId={},TAGN={},MODS=[],AI_ON=false;
 function setContent(c){
  UNITS=c.units;AI=c.ai.map(a=>({...a,p:'ai',m:3,c:'Làm việc với AI',g:a.cat}));ALL=[...AI,...UNITS];
  byId=Object.fromEntries(ALL.map(x=>[x.id,x]));TAGN=Object.fromEntries(ALL.map(u=>[u.id,u.tags.map(norm).filter(Boolean)]));
@@ -378,7 +378,7 @@ function App(){
   n.modules.filter(m=>m.done&&!o.modules.some(x=>x.id===m.id&&x.done)).forEach(m=>ev.push({title:`Hoàn thành ${m.title.split(' · ').pop()}`,line:`Xong ≥70% hành động của module. +${XP.module} XP.`}));
   if(ev.length)setCel(q=>[...q,...ev])};
  const refresh=()=>API.get('/api/me').then(n=>applyMe(n)).catch(e=>setErr(e.message));
- useEffect(()=>{Promise.all([API.get('/api/me'),API.get('/api/state/hub'),API.get('/api/content')]).then(([m,s,c])=>{setContent(c);MODS=m.modules;setMe(m);setUi({...EMPTY_UI,...(s||{})});loaded.current=true}).catch(e=>setErr(e.message));
+ useEffect(()=>{Promise.all([API.get('/api/me'),API.get('/api/state/hub'),API.get('/api/content')]).then(([m,s,c])=>{setContent(c);MODS=m.modules;AI_ON=!!m.ai;setMe(m);setUi({...EMPTY_UI,...(s||{})});loaded.current=true}).catch(e=>setErr(e.message));
   API.heartbeat('hub',todayMin=>{const o=meRef.current;if(o&&todayMin!==o.todayMin)applyMe({...o,todayMin})});
   const onMsg=e=>{if(e.origin===location.origin&&e.data&&e.data.refresh)refresh()};addEventListener('message',onMsg);return()=>removeEventListener('message',onMsg)},[]);
  useEffect(()=>{if(!loaded.current)return;const t=setTimeout(()=>API.put('/api/state/hub',{...ui,chat:ui.chat.slice(-40)}).catch(()=>{}),600);return()=>clearTimeout(t)},[ui]);
@@ -389,10 +389,19 @@ function App(){
  const track=(body,label)=>API.post('/api/events',body).then(r=>{if(r.me){applyMe(r.me,label);parent.postMessage({refresh:1},location.origin)}return r}).catch(e=>flash(e.message));
  const toggleSave=id=>setUi(x=>({...x,saved:x.saved.includes(id)?x.saved.filter(i=>i!==id):[id,...x.saved]}));
  const open=(o,origin='chat')=>{setUi(x=>({...x,active:{...o,step:0,origin},cont:o.ids[0]}));go('learn')};
- const send=text=>{if(!text.trim())return;setUi(x=>({...x,chat:[...x.chat,{from:'me',text}]}));go('chat');setTyping(true);
-  setTimeout(()=>{setTyping(false);const r=recommend(text,me.done);
-   setUi(x=>({...x,chat:[...x.chat,{from:'pip',text:r.say,recs:r.recs,chips:r.chips,mood:r.mood}]}));
-   API.post('/api/events',{type:r.gap?'ask_gap':'ask',meta:{text:text.slice(0,300)}}).then(x=>x.me&&applyMe(x.me)).catch(()=>{})},650)};
+ // Pip: the four starter prompts keep their guided menus; free questions go to the AI when it is on,
+ // and fall back to keyword matching if it is off or fails. The server records AI questions itself.
+ const reply=r=>setUi(x=>({...x,chat:[...x.chat,{from:'pip',text:r.say,recs:r.recs,chips:r.chips,mood:r.mood}]}));
+ const local=text=>{const r=recommend(text,me.done);reply(r);
+   API.post('/api/events',{type:r.gap?'ask_gap':'ask',meta:{text:text.slice(0,300)}}).then(x=>x.me&&applyMe(x.me)).catch(()=>{})};
+ const send=text=>{if(!text.trim())return;const history=ui.chat.slice(-6).map(m=>({from:m.from,text:m.text}));
+  setUi(x=>({...x,chat:[...x.chat,{from:'me',text}]}));go('chat');setTyping(true);
+  if(!AI_ON||STARTERS.some(t=>norm(t)===norm(text))){setTimeout(()=>{setTyping(false);local(text)},650);return}
+  API.post('/api/ask',{text,history}).then(r=>{setTyping(false);
+    reply({say:r.say,mood:r.gap?'think':'happy',gap:r.gap,chips:r.gap?[STARTERS[3]]:null,
+     recs:r.recs.filter(x=>byId[x.id]).map(x=>opt(modOf(x.id)?'single':kindOf(byId[x.id]),byId[x.id].t,[x.id],x.why))});
+    if(r.me)applyMe(r.me)})
+   .catch(e=>{setTyping(false);if(/nhiều/.test(e.message))reply({say:e.message,mood:'think'});else local(text)})};
  const rankList=me.peers.map((p,i)=>({n:p.you?'Bạn':p.name,xp:p.you?me.weekXp:p.xp,c:p.you?'#f07a5a':COLORS[i%COLORS.length],you:p.you})).sort((a,b)=>b.xp-a.xp);
  const rank=rankList.findIndex(r=>r.you)+1;
  const P={me,ui,setUi,go,send,open,track,toggleSave,rankList,rank,typing,route,setMe:applyMe,flash};
@@ -486,7 +495,7 @@ function Chat({ui,setUi,send,open,typing,mood}){
  const [q,setQ]=useState('');const end=useRef(null);
  useEffect(()=>{end.current&&end.current.scrollIntoView({behavior:'smooth',block:'end'})},[ui.chat.length,typing]);
  return html`<section className="band"><div className="wrap chatwrap">
-  <div className="chatside"><${Pip} size="220" mood=${mood}/><h3>Pip</h3><p className="small">Người bạn đồng hành học tập. Mình chỉ gợi ý những gì có trong hub của F.Learning — nếu chưa có, mình sẽ nói thẳng.</p>
+  <div className="chatside"><${Pip} size="220" mood=${mood}/><h3>Pip</h3><p className="small">Người bạn đồng hành học tập. Mình chỉ gợi ý những gì có trong hub của F.Learning — nếu chưa có, mình sẽ nói thẳng.</p>${AI_ON&&html`<p className="small">Pip dùng AI để hiểu câu hỏi, nhưng chỉ gợi ý bài có trong Hub. Câu hỏi được gửi tới dịch vụ AI, không kèm tên hay email của bạn.</p>`}
    ${ui.chat.length>0&&html`<button className="btn ghost" onClick=${()=>setUi(x=>({...x,chat:[]}))}>Cuộc trò chuyện mới</button>`}</div>
   <div>
    <div className="msgs" aria-live="polite">

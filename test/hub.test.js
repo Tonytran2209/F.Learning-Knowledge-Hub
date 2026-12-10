@@ -7,7 +7,7 @@ import path from 'node:path';
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-'));
 const { periodRange, streak, moduleError, moduleInfo } = await import('../lib.js');
-const { db, recordEvent, buildMe, buildReport, beat, learnerAuth, seedAdmins, magicStart, magicFinish, mail, limited, mergeUsers } = await import('../server.js');
+const { db, recordEvent, buildMe, buildReport, beat, learnerAuth, seedAdmins, magicStart, magicFinish, mail, limited, mergeUsers, ai, askPip } = await import('../server.js');
 const M1 = JSON.parse(fs.readFileSync(new URL('../seed/modules/comm-m1.json', import.meta.url)));
 const COURSE = moduleInfo(M1);
 const mk = (email, team, role = 'learner') => db.prepare(`INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,?,?, 's','h',0) RETURNING *`).get(email, email.split('@')[0], team, role);
@@ -107,4 +107,19 @@ test('rate limit, merge keeps XP once, module validation', () => {
   assert.equal(moduleError(M1), null);
   assert.match(moduleError({ ...M1, practice: [...M1.practice, { id: 'mcx', type: 'mc', q: 'Q?', opts: [['a', 'A']], ans: 'b' }] }), /ans/);
   assert.match(moduleError({ ...M1, reads: [...M1.reads, M1.reads[0]] }), /trùng/);
+});
+
+test('Pip AI: only visible catalogue ids survive, no pick means a recorded learning need', async () => {
+  const u = mk('pip@f.vn', 'BD');
+  let sent;
+  ai.complete = async (messages) => { sent = messages; return { say: 'Bài này hợp nhất.', picks: [{ id: 'comm-inner', why: 'Đúng chủ đề tự tin' }, { id: 'ai-long', why: 'đã ẩn' }, { id: 'khong-co', why: 'bịa' }], need: false }; };
+  const r = await askPip(u, { text: 'Tôi hay run khi thuyết trình', history: [{ from: 'me', text: 'chào' }] });
+  assert.deepEqual(r.recs.map(x => x.id), ['comm-inner']); // hidden sample and invented ids are dropped
+  assert.ok(!JSON.stringify(sent).includes('pip@f.vn')); // the learner's identity never goes to the model
+  assert.ok(sent[0].content.includes('comm-inner') && !sent[0].content.includes('ai-long'));
+  ai.complete = async () => ({ say: 'Chưa có.', picks: [], need: true });
+  const g = await askPip(u, { text: 'Cách ước giá dự án 3D' });
+  assert.ok(g.gap);
+  assert.equal(db.prepare(`SELECT COUNT(*) c FROM events WHERE user_id=? AND type='ask_gap'`).get(u.id).c, 1);
+  assert.equal((await askPip(u, { text: 'a' })).status, 400);
 });

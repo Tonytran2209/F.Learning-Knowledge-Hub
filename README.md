@@ -40,6 +40,8 @@ npm test           # self-check: điểm, module 70%, streak, báo cáo
 | `SHOW_MEMBERS` | `0` để ẩn bảng thành viên trong báo cáo (quyết định #1 của brief) | hiện |
 | `RESEND_API_KEY`, `MAIL_FROM` | Bật đăng nhập bằng link email qua [Resend](https://resend.com). `MAIL_FROM` dạng `F.Learning Hub <hub@tenmien.com>`, tên miền phải được xác minh trên Resend | tắt |
 | `APP_URL` | Địa chỉ gốc dùng trong link email | `https://$RAILWAY_PUBLIC_DOMAIN` |
+| `OPENAI_API_KEY` | Bật Pip AI: câu hỏi tự do được OpenAI đọc hiểu để chọn bài trong danh mục. Để trống = Pip so khớp từ khóa như cũ | tắt |
+| `OPENAI_MODEL` | Model OpenAI cho Pip | `gpt-5-nano` |
 
 ## Tài khoản: 2 luồng
 
@@ -51,6 +53,14 @@ Màn đăng nhập có 2 lựa chọn ở đầu: **Học viên** (chia tiếp "
   - **Khi chưa cấu hình:** vào lại bằng đúng email + nickname (không phân biệt hoa thường). Ai biết cả hai thì vào được tài khoản đó, nên bật email trước khi mời toàn công ty.
 - Chống dò: tối đa 6 lần thử mỗi email và 100 lần mỗi IP trong 15 phút (5 lần cho đăng nhập quản trị). Sai nickname và email quản trị nhận cùng một thông báo.
 - Phiên đăng nhập hết hạn sau 90 ngày. Đổi email hoặc nickname trong tab Quản trị sẽ đăng xuất người đó khỏi mọi thiết bị.
+
+## Pip AI (OpenAI)
+
+Khi có `OPENAI_API_KEY`, mỗi câu hỏi tự do gửi tới OpenAI kèm danh mục nội dung đang hiện (id, tên, mô tả, từ khóa) và tối đa 6 lượt chat gần nhất. Model trả về 1–2 câu tiếng Việt và tối đa 3 id bài; server bỏ mọi id không có thật hoặc đang ẩn. Không có bài phù hợp thì câu hỏi được ghi thành nhu cầu học cho L&D.
+
+- **Không gửi danh tính:** tên, email, team của người hỏi không rời server.
+- **Giới hạn chi phí:** mỗi người tối đa 40 câu/giờ và 150 câu/ngày. Với `gpt-5-nano`, mỗi câu tốn chưa tới 0,001 USD.
+- **Dự phòng:** OpenAI lỗi, chậm quá 20 giây hoặc chưa có key thì Pip tự quay về so khớp từ khóa. 4 câu gợi ý ở trang chủ luôn dùng luồng có sẵn.
 
 ## Hệ điểm đề xuất (một đơn vị: XP, chung cho Hub và Khóa học)
 
