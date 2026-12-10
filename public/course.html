@@ -264,7 +264,7 @@ html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
 .dock div{justify-content:space-between}
 .dock .count{display:none}
 #dockBack{order:0}
-#dockNext{order:1;margin-left:auto;height:auto;min-height:52px;padding:8px 16px 8px 24px;gap:12px;max-width:min(420px,70%);text-align:left}
+#dockNext{order:1;margin-left:auto;height:auto;min-height:44px;padding:8px 16px 8px 24px;gap:12px;max-width:min(420px,70%);text-align:left}
 #dockNext .nx{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 #dockNext small{font-size:12px;font-weight:500;opacity:.75}
 #dockNext b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -471,7 +471,8 @@ function updateDock(){
  const w=where();
  $('dockCount').textContent='';
  $('dockBack').disabled=w.first;
- $('dockNext').innerHTML=`<span class="nx"><small>Tiếp theo</small><b>${w.next}</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+ $('dockNext').setAttribute('aria-label','Tiếp theo: '+w.next);
+ $('dockNext').innerHTML=`<span class="nx"><b>${w.next}</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 }
 function render(){renderShell();renderSidebar();renderStage();updateDock();save()}
 const goTop=()=>scrollTo({top:0,behavior:'smooth'});
