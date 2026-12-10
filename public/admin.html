@@ -119,26 +119,28 @@ input,select{padding:0 16px}
 html.embedded{--dock:80px}
 @media(max-width:640px){html.embedded{--dock:88px}}
 html.embedded body{padding-bottom:var(--dock)}
+.ai-builder{min-width:0}.ai-builder input,.ai-builder select,.ai-builder textarea{max-width:100%;box-sizing:border-box}.ai-builder input[type=file]{border-radius:12px;height:auto;padding:12px}.ai-builder input[type=checkbox]{width:auto}.ai-builder textarea:not(.code){width:100%;min-height:90px}.ai-builder .code{width:100%;min-height:360px}.ai-builder p,.ai-builder .it{overflow-wrap:anywhere}.ai-builder summary{cursor:pointer}.ai-builder form>.acts{margin-top:16px}
 </style>
 </head>
 <body>
 <header class="top"><div class="in">
  <div class="meta">Knowledge Hub · Quản trị L&amp;D</div><h1 id="title">Học viên</h1>
  <div class="seg" role="tablist" aria-label="Khu vực quản trị">
-  <button data-s="users">Học viên</button><button data-s="ai">Bài AI hằng tuần</button><button data-s="units">Danh mục kiến thức</button><button data-s="modules">Module khóa học</button><button data-s="data">Dữ liệu &amp; sao lưu</button>
+  <button data-s="users">Học viên</button><button data-s="ai">Bài AI hằng tuần</button><button data-s="units">Danh mục kiến thức</button><button data-s="modules">Module khóa học</button><button data-s="generate">Dựng module AI</button><button data-s="data">Dữ liệu &amp; sao lưu</button>
  </div>
 </div></header>
 <main id="main"><p class="empty">Đang tải…</p></main>
 
 <script src="api.js"></script>
+<script src="admin-ai.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paper=(tape,inner)=>`<section class="paper"><span class="tape t${tape}"></span>${inner}</section>`;
 const fmtT=t=>t?new Date(t).toLocaleDateString('vi-VN'):'—';
-const TITLES={users:'Học viên',ai:'Bài AI hằng tuần',units:'Danh mục kiến thức',modules:'Module khóa học',data:'Dữ liệu & sao lưu'};
-let sec=['users','ai','units','modules','data'].includes(location.hash.slice(1))?location.hash.slice(1):'users';
+const TITLES={users:'Học viên',ai:'Bài AI hằng tuần',units:'Danh mục kiến thức',modules:'Module khóa học',generate:'Dựng module AI',data:'Dữ liệu & sao lưu'};
+let sec=['users','ai','units','modules','generate','data'].includes(location.hash.slice(1))?location.hash.slice(1):'users';
 let TEAMS=[],content={ai:[],units:[]},users=[],mods=[],editing=null,filter='';
 const tellParent=()=>parent.postMessage({refresh:1},location.origin);
 
@@ -230,7 +232,7 @@ function renderModules(){
    <select id="modSel" class="mini" aria-label="Chọn module">${mods.map(x=>`<option value="${esc(x.id)}" ${x.id===modSel?'selected':''}>${esc(x.data.course?x.data.course+' · ':'')}${esc(x.data.title)}${x.published?'':' (nháp)'}</option>`).join('')}</select>
    <button class="mini" data-m="new">Module mới</button>${m?`<a class="mini" href="course.html?m=${encodeURIComponent(m.id)}" target="_blank" rel="noopener">Xem thử ↗</a>`:''}</div></div>
   <p class="small">Nội dung module viết dạng JSON. Mỗi hoạt động có <code>id</code> riêng — tiến độ của học viên gắn với id nên đừng đổi id của mục đã có người làm. Các loại bài thực hành: <code>mc</code> (trắc nghiệm), <code>rank</code> (sắp xếp), <code>match</code> (nối cặp), <code>fill</code> (điền chỗ trống), <code>reflect</code> (phản tư). <code>unit</code> là id đơn vị kiến thức trong danh mục mà module này hoàn thành${m&&m.data.unit&&!units.includes(m.data.unit)?` — <b>id "${esc(m.data.unit)}" chưa có trong danh mục</b>`:''}. Module hoàn thành khi học viên làm ≥70% hoạt động (đọc + thực hành).</p>
-  ${m?`<form id="modForm"><textarea class="code" id="modJson" spellcheck="false" aria-label="Nội dung module (JSON)">${esc(JSON.stringify(m.data,null,1))}</textarea>
+  ${m?.data.aiJob?`<p>Module AI được duyệt tại mục <button class="mini" data-open-ai>Dựng module AI</button>. Module đã xuất bản giữ nguyên để bảo toàn tiến độ.</p>`:m?`<form id="modForm"><textarea class="code" id="modJson" spellcheck="false" aria-label="Nội dung module (JSON)">${esc(JSON.stringify(m.data,null,1))}</textarea>
   <label class="check"><input type="checkbox" id="modPub" ${m.published?'checked':''}> Mở cho học viên</label>
   <div class="acts" style="margin-top:14px"><button class="btn">Lưu module</button></div><div class="msg" id="mMsg" role="alert"></div></form>`:'<p class="empty">Chưa có module.</p>'}`);
 }
@@ -259,7 +261,8 @@ async function load(){
  }catch(e){$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}
 }
 function draw(){
- $('main').innerHTML=({users:renderUsers,ai:renderAI,units:renderUnits,modules:renderModules,data:renderData})[sec]();
+ $('main').innerHTML=({users:renderUsers,ai:renderAI,units:renderUnits,modules:renderModules,generate:ModuleAI.render,data:renderData})[sec]();
+ if(sec==='generate')ModuleAI.mount();
  const f=$('uFilter');if(f)f.oninput=()=>{filter=f.value;const pos=f.selectionStart;draw();const g=$('uFilter');g.focus();g.setSelectionRange(pos,pos)};
  const ms=$('modSel');if(ms)ms.onchange=()=>{modSel=ms.value;draw()};
 }
@@ -269,6 +272,7 @@ document.addEventListener('change',async e=>{const s=e.target.closest('[data-tea
  try{await API.post(`/api/admin/users/${s.dataset.team}`,{team:s.value});tellParent();load()}catch(err){alert(err.message);s.disabled=false}});
 
 document.addEventListener('click',async e=>{
+ if(e.target.closest('[data-open-ai]')){sec='generate';location.hash=sec;load();return}
  const dg=e.target.closest('[data-dg]');
  if(dg){const msg=$('dgMsg');msg.className='msg';msg.textContent='Đang gửi…';dg.disabled=true;
   try{const r=await API.post('/api/admin/digest-test',{period:dg.dataset.dg});msg.textContent=`Đã gửi tới ${r.to}. Hãy kiểm tra hộp thư (cả mục Spam).`}

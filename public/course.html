@@ -386,7 +386,7 @@ function practiceActions(p){
   <button class="btn ghost" data-a="reset" data-p="${p.id}">Làm lại</button></div>`;
 }
 
-const head=(p,i)=>`<div class="kicker">${i+1} · ${TYPE_LABEL[p.type]}</div>`;
+const head=(p,i)=>`<div class="kicker">${i+1} · ${TYPE_LABEL[p.type]}</div>${p.src?`<p class="src">${p.src}</p>`:''}`;
 const R={
  rank(q,i){
   const st=S[q.id],done=st.done,chosen=st.order,keys=Object.keys(q.items),pool=keys.filter(k=>!chosen.includes(k));
@@ -423,7 +423,7 @@ const R={
    return `<button class="blank ${filled?'':'empty'} ${isSel?'sel':''}" data-a="blankPick" data-p="${f.id}" data-k="${k}" ${done?'disabled':''} aria-label="Chỗ trống ${k+1}">${filled||'?'}</button>`});
   return `<article class="card"><span class="tape t1"></span>${head(f,i)}
    <p class="fillWrap">${sentence}</p>
-   ${!done?`<div class="bank">${bank.map(w=>`<button class="chip" data-a="bankPick" data-v="${w}" data-p="${f.id}">${w}</button>`).join('')}</div>`:''}
+   ${!done?`<div class="bank">${bank.map(w=>`<button class="chip" data-a="bankPick" data-v="${w.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" data-p="${f.id}">${w}</button>`).join('')}</div>`:''}
    ${practiceActions(f)}
   </article>`;
  },
