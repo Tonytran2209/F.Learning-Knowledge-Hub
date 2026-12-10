@@ -7,7 +7,7 @@ import path from 'node:path';
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-'));
 const { periodRange, streak, moduleError, moduleInfo } = await import('../lib.js');
-const { db, recordEvent, buildMe, buildReport, beat, seedAdmins, pinLogin, sendCode, verifyCode, pinError, mail, limited, mergeUsers, ai, askPip } = await import('../server.js');
+const { db, recordEvent, buildMe, buildReport, beat, seedAdmins, pinLogin, sendCode, verifyCode, pinError, mail, limited, mergeUsers, ai, askPip, digestEmail, runDigests } = await import('../server.js');
 const M1 = JSON.parse(fs.readFileSync(new URL('../seed/modules/comm-m1.json', import.meta.url)));
 const COURSE = moduleInfo(M1);
 const mk = (email, team, role = 'learner') => db.prepare(`INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,?,?, 's','h',0) RETURNING *`).get(email, email.split('@')[0], team, role);
@@ -132,4 +132,24 @@ test('Pip AI: only visible catalogue ids survive, no pick means a recorded learn
   assert.ok(g.gap);
   assert.equal(db.prepare(`SELECT COUNT(*) c FROM events WHERE user_id=? AND type='ask_gap'`).get(u.id).c, 1);
   assert.equal((await askPip(u, { text: 'a' })).status, 400);
+});
+
+test('report digests: Monday 9:00 weekly and the 1st monthly, leads get their team, admins all, never twice', async () => {
+  const outbox = []; mail.enabled = true; mail.send = async m => outbox.push(m);
+  seedAdmins('ld2@f.vn|L&D Hai|matkhau123');
+  db.prepare(`UPDATE users SET role='lead' WHERE email='lead@f.vn'`).run(); // Account team lead from the first test
+  const t = d => Date.parse(d + '+07:00');
+  assert.deepEqual(await runDigests(t('2026-12-14T08:59:00')), []); // Monday, before 9:00
+  const sent = await runDigests(t('2026-12-14T09:05:00'));
+  assert.ok(sent.includes('week:lead@f.vn') && sent.includes('week:ld2@f.vn'));
+  const lead = outbox.find(m => /Team Account/.test(m.subject));
+  assert.match(lead.subject, /tuần 07\/12 – 13\/12/);
+  assert.ok(lead.html.includes('Xem báo cáo đầy đủ') && !lead.html.includes('Team BD'));
+  assert.ok(outbox.some(m => /Tất cả team/.test(m.subject)));
+  assert.deepEqual(await runDigests(t('2026-12-14T10:00:00')), []); // already sent this week
+  assert.deepEqual(await runDigests(t('2026-12-15T09:30:00')), []); // Tuesday: nothing due
+  const monthly = await runDigests(t('2027-01-01T09:00:00'));
+  assert.ok(monthly.every(x => x.startsWith('month:')) && monthly.length > 0);
+  assert.match(outbox.at(-1).subject, /tháng 12\/2026/);
+  mail.enabled = false;
 });

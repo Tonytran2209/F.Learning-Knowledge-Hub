@@ -92,6 +92,16 @@ Huy hiệu: Ngày học đầu tiên · Nhà thám hiểm AI (3 bài AI) · Xong
 
 1. Tóm tắt · 2. Mức độ tham gia (người có học, tổng phút, số người đạt mục tiêu ngày ≥ 1 / 3 / 12 ngày theo kỳ, biểu đồ phút theo ngày) · 3. Tiến độ module đang chọn (tính dồn đến hết kỳ, thời gian trung bình để xong) · 4. 3 bài thực hành có tỉ lệ đúng ngay lần đầu thấp nhất · 5. Làm việc với AI · 6. Câu hỏi Pip chưa trả lời được · 7. Gợi ý hành động (tự sinh từ dữ liệu) · 8. Bảng thành viên (không xếp hạng, không XP).
 
+### Email báo cáo tự động
+
+Khi đã cấu hình email (`RESEND_API_KEY`, `MAIL_FROM`), server tự gửi bản tóm tắt báo cáo (giờ Việt Nam):
+
+- **Thứ Hai, từ 9h:** báo cáo tuần trước. **Ngày 1, từ 9h:** báo cáo tháng trước.
+- **Người nhận:** Team Lead (email trong `LEAD_EMAILS`, đã chọn team) nhận báo cáo team mình; mọi tài khoản quản trị nhận báo cáo tất cả các team. Team chưa có học viên thì không gửi.
+- **Nội dung:** người có học, tổng phút học, số người đạt mục tiêu ngày, tiến độ module, 3 bài thực hành team vướng nhất, câu hỏi team muốn học, gợi ý cho kỳ tới, nút mở báo cáo đầy đủ.
+- Mỗi kỳ chỉ gửi một lần (đánh dấu trong bảng `meta`), kể cả khi server khởi động lại. Nếu server tắt suốt thứ Hai hoặc ngày 1, kỳ đó bị bỏ qua.
+- L&D gửi thử cho chính mình ở Quản trị → Dữ liệu & sao lưu → Email báo cáo tự động.
+
 ## Deploy (Railway)
 
 Service Node từ repo này, có **volume gắn vào `/data`** và `DATA_DIR=/data`. Chạy 1 replica (SQLite, giới hạn nhịp và giới hạn đăng nhập trong bộ nhớ). Health check: `/api/health`.

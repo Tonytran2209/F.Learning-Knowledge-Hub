@@ -236,7 +236,9 @@ function renderModules(){
 
 /* ---------- dữ liệu ---------- */
 function renderData(){
- return paper(4,`<h2>Sao lưu</h2><p>Server tự lưu một bản sao toàn bộ dữ liệu mỗi ngày (giữ 14 ngày gần nhất) trên ổ dữ liệu của Railway. Tải bản sao về máy định kỳ để có thêm một bản nằm ngoài Railway.</p>
+ return paper(1,`<h2>Email báo cáo tự động</h2><p>Mỗi <b>thứ Hai 9h</b> Hub gửi tóm tắt tuần trước, và <b>ngày 1 hằng tháng</b> gửi tóm tắt tháng trước (giờ Việt Nam). Team Lead nhận báo cáo team mình, tài khoản L&amp;D nhận báo cáo tất cả các team. Team Lead được khai báo qua biến <code>LEAD_EMAILS</code> trên Railway.</p>
+  <div class="acts"><button class="btn" data-dg="week">Gửi thử báo cáo tuần trước cho tôi</button><button class="mini" data-dg="month">Gửi thử báo cáo tháng trước</button></div>
+  <div class="msg" id="dgMsg" role="status"></div>`)+paper(4,`<h2>Sao lưu</h2><p>Server tự lưu một bản sao toàn bộ dữ liệu mỗi ngày (giữ 14 ngày gần nhất) trên ổ dữ liệu của Railway. Tải bản sao về máy định kỳ để có thêm một bản nằm ngoài Railway.</p>
   <a class="btn" href="/api/admin/backup">Tải bản sao lưu (.db)</a>
   <p class="small" style="margin-top:10px">File SQLite — mở bằng DB Browser for SQLite, hoặc gửi kỹ thuật để khôi phục.</p>`)+
   paper(2,`<h2>Xuất CSV (mở bằng Excel / Google Sheets)</h2><div class="list">
@@ -266,6 +268,10 @@ document.addEventListener('change',async e=>{const s=e.target.closest('[data-tea
  try{await API.post(`/api/admin/users/${s.dataset.team}`,{team:s.value});tellParent();load()}catch(err){alert(err.message);s.disabled=false}});
 
 document.addEventListener('click',async e=>{
+ const dg=e.target.closest('[data-dg]');
+ if(dg){const msg=$('dgMsg');msg.className='msg';msg.textContent='Đang gửi…';dg.disabled=true;
+  try{const r=await API.post('/api/admin/digest-test',{period:dg.dataset.dg});msg.textContent=`Đã gửi tới ${r.to}. Hãy kiểm tra hộp thư (cả mục Spam).`}
+  catch(err){msg.className='msg err';msg.textContent=err.message}finally{dg.disabled=false}return}
  const u=e.target.closest('[data-u]'),c=e.target.closest('[data-c]'),m=e.target.closest('[data-m]');
  if(u){const a=u.dataset.u,id=+u.dataset.id;
   if(a==='edit'){editing=id;draw();return}

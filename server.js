@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
-import { XP_RULES, TRACK_ONLY, vnDay, periodRange, daysBetween, isDay, GOAL_DAYS, streak, longestStreak, badgesFor, BADGES, moduleError, moduleInfo } from './lib.js';
+import { XP_RULES, TRACK_ONLY, vnDay, addDays, periodRange, daysBetween, isDay, GOAL_DAYS, streak, longestStreak, badgesFor, BADGES, moduleError, moduleInfo } from './lib.js';
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || './data';
@@ -418,6 +418,59 @@ export function buildReport(viewer, { period = 'week', date = vnDay(), team, mod
   };
 }
 
+/* ---------- report digests by email (weekly: Monday 9:00, monthly: the 1st 9:00, Vietnam time) ---------- */
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dm = d => `${d.slice(8)}/${d.slice(5, 7)}`;
+export function digestEmail(viewer, period, date) {
+  const r = buildReport(viewer, { period, date, team: viewer.role === 'admin' ? 'all' : viewer.team });
+  if (!r.members) return null;
+  const scope = r.team === 'all' ? 'Tất cả team' : `Team ${r.team}`;
+  const when = period === 'week' ? `tuần ${dm(r.from)} – ${dm(r.to)}` : `tháng ${r.from.slice(5, 7)}/${r.from.slice(0, 4)}`;
+  const cp = r.courseProgress, link = `${APP_URL}/#report`;
+  const row = (k, v) => `<tr><td style="padding:8px 0;color:#5c6274;border-top:1px solid #ece6dc">${k}</td><td style="padding:8px 0;text-align:right;font-weight:700;border-top:1px solid #ece6dc">${v}</td></tr>`;
+  const list = (items, empty) => items.length ? `<ul style="margin:8px 0 0;padding-left:20px">${items.map(i => `<li style="margin:4px 0">${i}</li>`).join('')}</ul>` : `<p style="margin:8px 0 0;color:#5c6274">${empty}</p>`;
+  const h2 = t => `<h2 style="font:700 16px/1.3 Arial,sans-serif;margin:24px 0 4px;color:#1f2433">${t}</h2>`;
+  const html = `<div style="background:#f4f0e8;padding:24px 12px;font:15px/1.6 Arial,sans-serif;color:#1f2433">
+<div style="max-width:560px;margin:0 auto;background:#fdfbf7;border-radius:16px;padding:28px 24px">
+<p style="margin:0;color:#5c6274;font-size:13px">F.Learning Knowledge Hub · Báo cáo ${period === 'week' ? 'tuần' : 'tháng'}</p>
+<h1 style="font:700 22px/1.3 Arial,sans-serif;margin:4px 0 16px">${esc(scope)} · ${when}</h1>
+<table style="width:100%;border-collapse:collapse;font-size:15px">
+${row('Người có học', `${r.active}/${r.members}`)}${row('Tổng phút học', `${r.totalMin} phút`)}
+${row(`Đạt mục tiêu ngày ≥ ${r.goalDaysNeeded} ngày`, `${r.goalUsers} người`)}${row(esc(r.course), `${cp.completed} xong · ${cp.started} đã bắt đầu`)}
+</table>
+${h2('Team đang vướng ở đâu')}${list(r.checks.map(c => `${esc(c.label)}: <b>${c.ok}/${c.tried}</b> đúng ngay lần đầu`), 'Chưa có bài thực hành nào được làm trong kỳ.')}
+${h2('Team muốn học gì')}${list(r.gaps.slice(0, 5).map(([t, n]) => `${esc(t)} <span style="color:#5c6274">(${n} lượt hỏi)</span>`), 'Chưa có câu hỏi nào Pip chưa trả lời được.')}
+${r.suggestion ? `${h2('Gợi ý cho kỳ tới')}<p style="margin:8px 0 0">${esc(r.suggestion.text)}</p><p style="margin:4px 0 0;color:#5c6274;font-size:13px">${esc(r.suggestion.why)}</p>` : ''}
+<p style="margin:28px 0 8px"><a href="${link}" style="display:inline-block;background:#1f2433;color:#fff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:999px">Xem báo cáo đầy đủ</a></p>
+<p style="margin:16px 0 0;color:#5c6274;font-size:12px">Số liệu tổng hợp từ dữ liệu học thật trong Hub. Đây không phải công cụ đánh giá hiệu suất.</p>
+</div></div>`;
+  const text = [`${scope} · ${when}`, `Người có học: ${r.active}/${r.members}`, `Tổng phút học: ${r.totalMin}`, `${r.course}: ${cp.completed} xong, ${cp.started} đã bắt đầu`,
+    r.checks.length ? 'Đang vướng: ' + r.checks.map(c => `${c.label} (${c.ok}/${c.tried})`).join('; ') : '', r.gaps.length ? 'Muốn học: ' + r.gaps.slice(0, 5).map(g => g[0]).join('; ') : '',
+    r.suggestion ? 'Gợi ý: ' + r.suggestion.text : '', `Xem báo cáo đầy đủ: ${link}`].filter(Boolean).join('\n');
+  return { subject: `Báo cáo ${period === 'week' ? 'tuần' : 'tháng'} · ${scope} · ${when}`, html, text };
+}
+// Team Leads get their own team, L&D admins get all teams. Each (period, start date) is sent once, even across restarts.
+export async function runDigests(now = Date.now()) {
+  if (!mail.enabled) return [];
+  const t = new Date(now + 7 * 3600e3), today = vnDay(now), sent = [];
+  if (t.getUTCHours() < 9) return sent;
+  const due = [];
+  if (t.getUTCDay() === 1) due.push(['week', addDays(today, -7)]);
+  if (t.getUTCDate() === 1) due.push(['month', addDays(today, -1)]);
+  for (const [period, date] of due) {
+    const key = `digest:${period}:${periodRange(period, date)[0]}`;
+    if (one('SELECT 1 v FROM meta WHERE key=?', key)) continue;
+    run('INSERT INTO meta VALUES(?,?)', key, new Date(now).toISOString()); // claim first, so a slow send never doubles up
+    for (const u of q(`SELECT id, email, role, team FROM users WHERE role='admin' OR (role='lead' AND team!='')`)) {
+      const m = digestEmail(u, period, date);
+      if (!m) continue;
+      try { await mail.send({ to: u.email, ...m }); sent.push(`${period}:${u.email}`); } catch (e) { console.error('digest', u.email, e.message); }
+    }
+    console.log(`digest ${key}: ${sent.length} sent`);
+  }
+  return sent;
+}
+
 /* ---------- L&D admin ---------- */
 function listContent(all) {
   const rows = q(`SELECT id, kind, sort, hidden, json, updated_at FROM content ${all ? '' : 'WHERE hidden=0'} ORDER BY sort, id`)
@@ -492,6 +545,14 @@ async function admin(req, res, url, me) {
     run('UPDATE users SET team=?, name=?, email=?, role=? WHERE id=?', upd.team, upd.name, upd.email, learnerRole(upd.email), target.id);
     if (upd.email !== target.email || upd.name !== target.name) run('DELETE FROM sessions WHERE user_id=?', target.id); // sign them out everywhere
     return send(res, 200, { ok: true });
+  }
+  if (p === '/api/admin/digest-test' && m === 'POST') { // send the last week's (or month's) digest to the admin who asks
+    if (!mail.enabled) return send(res, 400, { error: 'Chưa cấu hình dịch vụ email' });
+    const period = (await readBody(req)).period === 'month' ? 'month' : 'week';
+    const msg = digestEmail(me, period, addDays(vnDay(), period === 'week' ? -7 : -vnDay().slice(8) * 1));
+    if (!msg) return send(res, 400, { error: 'Kỳ trước chưa có học viên nào để báo cáo' });
+    await mail.send({ to: me.email, ...msg, subject: '[Thử] ' + msg.subject });
+    return send(res, 200, { ok: true, to: me.email });
   }
   if (p === '/api/admin/shares' && m === 'GET')
     return send(res, 200, q(`SELECT s.id, s.text, s.status, s.created_at, u.name, u.team FROM shares s JOIN users u ON u.id=s.user_id ORDER BY s.status='pending' DESC, s.id DESC LIMIT 100`));
@@ -715,6 +776,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } catch (e) { console.error('backup failed', e); }
   };
   daily(); setInterval(daily, 3600e3).unref();
+  const digests = () => runDigests().catch(e => console.error('digests', e));
+  setTimeout(digests, 30e3).unref(); setInterval(digests, 10 * 60e3).unref(); // check every 10 min; sends at most once per period
   // Railway stops the old container with SIGTERM on every deploy: finish open requests, close SQLite cleanly, exit 0
   // (dying on the signal made the replaced deployment show as "Crashed" / "Deployment failed").
   const stop = sig => {
