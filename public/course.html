@@ -264,11 +264,13 @@ html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
 .dock div{justify-content:space-between}
 .dock .count{display:none}
 #dockBack{order:0}
-#dockNext{order:1;margin-left:auto;height:auto;min-height:44px;padding:8px 16px 8px 24px;gap:12px;max-width:min(420px,70%);text-align:left}
+#dockNext{order:1;margin-left:auto;padding:0 16px 0 22px;gap:8px}
+#dockBack{gap:8px;padding:0 22px 0 16px}
+#dockBack svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #dockNext .nx{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 #dockNext small{font-size:12px;font-weight:500;opacity:.75}
 #dockNext b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:560px){.card .kicker{padding-right:120px}#dockNext{max-width:72%}}
+@media(max-width:560px){.card .kicker{padding-right:120px}}
 </style>
 </head>
 <body>
@@ -282,7 +284,7 @@ html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
 <aside class="sidebar" id="sidebar"></aside>
 <main id="stage"></main>
 </div>
-<nav class="dock" id="dock"><div><span class="count" id="dockCount"></span><button class="btn ghost" id="dockBack">Quay lại</button><button class="btn" id="dockNext">Tiếp theo</button></div></nav>
+<nav class="dock" id="dock"><div><span class="count" id="dockCount"></span><button class="btn ghost" id="dockBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Trở lại</button><button class="btn" id="dockNext">Tiếp theo<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></nav>
 <script src="api.js"></script>
 <script>
 {
@@ -471,8 +473,7 @@ function updateDock(){
  const w=where();
  $('dockCount').textContent='';
  $('dockBack').disabled=w.first;
- $('dockNext').setAttribute('aria-label','Tiếp theo: '+w.next);
- $('dockNext').innerHTML=`<span class="nx"><b>${w.next}</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+ $('dockNext').title='Tiếp theo: '+w.next;$('dockNext').setAttribute('aria-label','Tiếp theo: '+w.next); // the step's name stays available on hover / to screen readers
 }
 function render(){renderShell();renderSidebar();renderStage();updateDock();save()}
 const goTop=()=>scrollTo({top:0,behavior:'smooth'});
