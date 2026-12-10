@@ -171,21 +171,29 @@ nav.tuck:focus-within{transform:translateX(-50%);opacity:1;pointer-events:auto}
 <script>
 {
 let tabs=['hub','course'];
+const dirtyTabs=new Set();
 const $=id=>document.getElementById(id);
 function show(t){
  if(!tabs.includes(t))t='hub';
  document.querySelector('nav').classList.remove('tuck');
- tabs.forEach(k=>{const f=$('f-'+k);const on=k===t;if(on&&!f.src)f.src=f.dataset.src;f.classList.toggle('on',on)});
+ tabs.forEach(k=>{const f=$('f-'+k);const on=k===t;
+  if(on&&!f.getAttribute('src')){dirtyTabs.delete(k);f.src=f.dataset.src}
+  f.classList.toggle('on',on);
+  if(on&&dirtyTabs.delete(k))f.contentWindow.postMessage({refresh:1},location.origin);
+ });
  document.querySelectorAll('nav button[data-t]').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-current',on?'page':'false')});
 }
 // pages ask the shell to switch tab (e.g. Hub → "Mở khóa học"), and to refresh after progress elsewhere
 addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};
  if(d.tab==='course'&&d.module){const f=$('f-course');let cur=null;try{cur=f.contentWindow.MID}catch(e){}
   if(cur!==d.module&&f.getAttribute('src')!=='course.html?m='+encodeURIComponent(d.module)){f.dataset.src='course.html?m='+encodeURIComponent(d.module);f.removeAttribute('src')}}
- // only the tab on screen may move the dock; background frames (warming up, or scrolled earlier) are ignored
+ // only the tab on screen may move the dock; background frames (opened earlier) are ignored
  if(d.dock){const f=document.querySelector('.stage iframe.on');if(f&&f.contentWindow===e.source){const n=document.querySelector('nav'),h=d.dock==='hide'&&$('menu').hidden;if(n.classList.contains('tuck')!==h)n.classList.toggle('tuck',h)}}
  if(d.tab){location.hash=d.tab;show(d.tab)}
- if(d.refresh)tabs.forEach(k=>{const f=$('f-'+k);if(f.src&&f.contentWindow!==e.source)f.contentWindow.postMessage({refresh:1},location.origin)})});
+ // Coalesce background updates until the learner opens that tab.
+ if(d.refresh)tabs.forEach(k=>{const f=$('f-'+k);if(!f.getAttribute('src')||f.contentWindow===e.source)return;
+  if(f.classList.contains('on'))f.contentWindow.postMessage({refresh:1},location.origin);else dirtyTabs.add(k);
+ })});
 function startApp(me){
  $('auth').hidden=true;$('app').hidden=false;document.body.classList.add('app');setAccount(me.user);
  if(me.user.role!=='learner'){tabs.push('report');document.querySelector('[data-t=report]').hidden=false}
@@ -193,8 +201,6 @@ function startApp(me){
  document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){location.hash=b.dataset.t;show(b.dataset.t)}});
  addEventListener('hashchange',()=>show(location.hash.slice(1)));
  show(location.hash.slice(1));
- const warm=()=>tabs.forEach(k=>{const f=$('f-'+k);if(!f.getAttribute('src'))f.src=f.dataset.src});
- (window.requestIdleCallback||setTimeout)(warm,{timeout:2500});
 }
 const ROLE={learner:['Học viên','Bạn học trong Hub và Khóa học. Tiến độ và XP được lưu theo tài khoản này.'],
  lead:['Team Lead','Bạn học như học viên và xem được Báo cáo của team mình.'],

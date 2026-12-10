@@ -7,6 +7,6 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node --no-warnings server.js",
-    "test": "node --no-warnings --test test/hub.test.js"
+    "test": "node --no-warnings --test test/*.test.js"
   }
 }
