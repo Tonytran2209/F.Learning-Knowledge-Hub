@@ -3,6 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { XP_RULES, TRACK_ONLY, vnDay, periodRange, daysBetween, isDay, GOAL_DAYS, streak, longestStreak, badgesFor, BADGES, moduleError, moduleInfo } from './lib.js';
@@ -566,7 +567,13 @@ async function admin(req, res, url, me) {
 
 /* ---------- http ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
-const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
+// gzip text when the browser accepts it: pages and JSON shrink ~4x, which matters on the long Asia ↔ US hop
+const wantsGzip = res => /\bgzip\b/.test(res.req?.headers['accept-encoding'] || '');
+const send = (res, code, body) => {
+  let out = JSON.stringify(body); const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Accept-Encoding' };
+  if (out.length > 1024 && wantsGzip(res)) { out = zlib.gzipSync(out); h['Content-Encoding'] = 'gzip'; }
+  res.writeHead(code, h); res.end(out);
+};
 function readBody(req) {
   return new Promise((ok, bad) => {
     let s = ''; req.on('data', c => { s += c; if (s.length > 65536) { bad(new Error('too big')); req.destroy(); } });
@@ -620,7 +627,8 @@ async function api(req, res, url) {
     const id = url.searchParams.get('id'), list = published();
     const mod = (id && (u.role === 'admin' ? modById(id) : list.find(x => x.id === id))) || list[0];
     if (!mod) return send(res, 404, { error: 'Chưa có module nào được mở' });
-    return send(res, 200, { module: JSON.parse(one('SELECT json FROM modules WHERE id=?', mod.id).json), modules: list.map(x => ({ id: x.id, title: x.title })) });
+    return send(res, 200, { module: JSON.parse(one('SELECT json FROM modules WHERE id=?', mod.id).json), modules: list.map(x => ({ id: x.id, title: x.title })),
+      state: JSON.parse(one('SELECT json FROM state WHERE user_id=? AND key=?', u.id, 'course-' + mod.id)?.json || 'null') });
   }
   if (p === '/api/goal' && m === 'POST') {
     const g = +(await readBody(req)).goal; if (![5, 10, 15].includes(g)) return send(res, 400, { error: 'Mục tiêu không hợp lệ' });
@@ -662,12 +670,23 @@ function serveStatic(req, res, url) {
   let f = path.join(PUBLIC, path.normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, ''));
   if (!f.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
-  fs.readFile(f, (err, data) => {
-    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Không tìm thấy'); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    res.end(data);
+  fs.stat(f, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Không tìm thấy'); }
+    // ETag lets the browser reuse its copy with a tiny 304 instead of downloading the page again
+    let c = staticCache.get(f);
+    if (!c || c.mtime !== st.mtimeMs) {
+      const raw = fs.readFileSync(f), text = /\.(html|js|css|svg|json)$/.test(f);
+      c = { mtime: st.mtimeMs, raw, gz: text ? zlib.gzipSync(raw) : null, etag: '"' + crypto.createHash('sha1').update(raw).digest('base64url').slice(0, 16) + '"' };
+      staticCache.set(f, c);
+    }
+    const h = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: c.etag, Vary: 'Accept-Encoding' };
+    if (req.headers['if-none-match'] === c.etag) { res.writeHead(304, h); return res.end(); }
+    const zip = c.gz && wantsGzip(res);
+    if (zip) h['Content-Encoding'] = 'gzip';
+    res.writeHead(200, h); res.end(zip ? c.gz : c.raw);
   });
 }
+const staticCache = new Map();
 
 seedAdmins(process.env.ADMIN_ACCOUNTS || '');
 

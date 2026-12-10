@@ -562,7 +562,8 @@ async function boot(){
  pick.onchange=()=>{location.search='?m='+pick.value};
  S={tab:'read',readIdx:0,practiceIdx:0,sidebarOpen:{read:true,practice:false,more:false},read:{},more:{},pick:{},selBlank:null};
  PR.forEach(p=>S[p.id]=fresh(p));
- const saved=await API.get('/api/state/'+KEY).catch(()=>null);
+ const saved=r.state; // comes with the module (one request instead of two)
+ window.MID=M.id; // the shell checks this to avoid reloading the same module
  if(saved){S={...S,...saved,pick:{},selBlank:null};PR.forEach(p=>{if(p.type!=='mc'&&!(S[p.id]&&typeof S[p.id]==='object'))S[p.id]=fresh(p)})}
  S.readIdx=Math.min(S.readIdx,Math.max(0,M.reads.length-1));S.practiceIdx=Math.min(S.practiceIdx,Math.max(0,PR.length-1));
  loaded=true;render();

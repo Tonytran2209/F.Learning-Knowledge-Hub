@@ -172,7 +172,8 @@ function show(t){
 }
 // pages ask the shell to switch tab (e.g. Hub → "Mở khóa học"), and to refresh after progress elsewhere
 addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};
- if(d.tab==='course'&&d.module){const f=$('f-course'),src='course.html?m='+encodeURIComponent(d.module);if(f.getAttribute('src')!==src){f.dataset.src=src;f.removeAttribute('src')}}
+ if(d.tab==='course'&&d.module){const f=$('f-course');let cur=null;try{cur=f.contentWindow.MID}catch(e){}
+  if(cur!==d.module&&f.getAttribute('src')!=='course.html?m='+encodeURIComponent(d.module)){f.dataset.src='course.html?m='+encodeURIComponent(d.module);f.removeAttribute('src')}}
  if(d.tab){location.hash=d.tab;show(d.tab)}
  if(d.refresh)tabs.forEach(k=>{const f=$('f-'+k);if(f.src&&f.contentWindow!==e.source)f.contentWindow.postMessage({refresh:1},location.origin)})});
 function startApp(me){
@@ -182,6 +183,8 @@ function startApp(me){
  document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){location.hash=b.dataset.t;show(b.dataset.t)}});
  addEventListener('hashchange',()=>show(location.hash.slice(1)));
  show(location.hash.slice(1));
+ const warm=()=>tabs.forEach(k=>{const f=$('f-'+k);if(!f.getAttribute('src'))f.src=f.dataset.src});
+ (window.requestIdleCallback||setTimeout)(warm,{timeout:2500});
 }
 const ROLE={learner:['Học viên','Bạn học trong Hub và Khóa học. Tiến độ và XP được lưu theo tài khoản này.'],
  lead:['Team Lead','Bạn học như học viên và xem được Báo cáo của team mình.'],
@@ -237,9 +240,10 @@ $('authForm').onsubmit=async e=>{e.preventDefault();$('authErr').textContent='';
   startApp(await API.get('/api/me'));
  }catch(err){$('authErr').textContent=err.message}finally{$('authGo').disabled=false}};
 (async()=>{
+ const meP=fetch('/api/me',{credentials:'same-origin'});
  cfg=await fetch('/api/config').then(r=>r.json());
  $('fTeam').insertAdjacentHTML('beforeend',cfg.teams.map(t=>`<option>${t.replace(/&/g,'&amp;')}</option>`).join(''));
- const r=await fetch('/api/me',{credentials:'same-origin'});
+ const r=await meP;
  if(r.ok)startApp(await r.json());else{$('auth').hidden=false;setMode('login');
   if(sessionStorage.getItem('bye')){sessionStorage.removeItem('bye');$('authOk').hidden=false;$('authOk').textContent='Bạn đã đăng xuất.'}}
 })();
