@@ -4,9 +4,11 @@ if (window.top !== window) document.documentElement.classList.add('embedded');
 // Inside the shell: tell it which way the learner scrolls, so the tab dock tucks away while reading down
 // and comes back on scroll up or at the end of the page.
 if (window.top !== window) {
-  let lastY = scrollY, hidden = false;
-  const tell = h => { if (h !== hidden) { hidden = h; parent.postMessage({ dock: h ? 'hide' : 'show' }, location.origin); } };
-  addEventListener('scroll', () => { // cheap: a few comparisons, and a message only when the direction flips
+  // No local "already hidden" memory: the shell resets the dock on every tab switch, so a page that
+  // remembered "hidden" would never ask to hide again. The shell ignores repeats.
+  let lastY = scrollY;
+  const tell = h => parent.postMessage({ dock: h ? 'hide' : 'show' }, location.origin);
+  addEventListener('scroll', () => {
     const y = scrollY, d = y - lastY, atEnd = y + innerHeight >= document.documentElement.scrollHeight - 48;
     if (atEnd || y < 80 || d < -6) tell(false); else if (d > 6) tell(true);
     if (Math.abs(d) > 6) lastY = y;

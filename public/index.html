@@ -182,7 +182,8 @@ function show(t){
 addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};
  if(d.tab==='course'&&d.module){const f=$('f-course');let cur=null;try{cur=f.contentWindow.MID}catch(e){}
   if(cur!==d.module&&f.getAttribute('src')!=='course.html?m='+encodeURIComponent(d.module)){f.dataset.src='course.html?m='+encodeURIComponent(d.module);f.removeAttribute('src')}}
- if(d.dock)document.querySelector('nav').classList.toggle('tuck',d.dock==='hide'&&$('menu').hidden);
+ // only the tab on screen may move the dock; background frames (warming up, or scrolled earlier) are ignored
+ if(d.dock){const f=document.querySelector('.stage iframe.on');if(f&&f.contentWindow===e.source){const n=document.querySelector('nav'),h=d.dock==='hide'&&$('menu').hidden;if(n.classList.contains('tuck')!==h)n.classList.toggle('tuck',h)}}
  if(d.tab){location.hash=d.tab;show(d.tab)}
  if(d.refresh)tabs.forEach(k=>{const f=$('f-'+k);if(f.src&&f.contentWindow!==e.source)f.contentWindow.postMessage({refresh:1},location.origin)})});
 function startApp(me){
