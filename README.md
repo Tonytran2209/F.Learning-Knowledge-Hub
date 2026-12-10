@@ -129,3 +129,9 @@ Lệnh khởi động đặt bằng biến `RAILPACK_START_CMD=node --no-warning
 Với bài sắp xếp, nối cặp, trắc nghiệm và điền từ: chọn đáp án rồi bấm **Kiểm tra**. Khi sai, chỉ hiện **Chưa đúng**, không hiển thị đáp án đúng; bấm **Làm lại** để chọn lại. Nút này hiện cả trước khi kiểm tra và sau kết quả sai, chỉ ẩn khi kiểm tra đúng. Sidebar giữ dấu X cho kết quả sai đến khi một lần kiểm tra sau trả lời đúng, kể cả khi chuyển bài, làm lại hoặc tải lại trang. Bài phản tư vẫn dùng thao tác lưu, không chấm đúng/sai.
 
 Thanh trên cùng hiển thị phần trăm hoạt động thực tế đã thực hiện: bài đã đánh dấu đọc + bài thực hành đã kiểm tra + bài phản tư đã lưu, chia cho tổng hoạt động của module. Chỉ chọn đáp án hoặc mở bài chưa tăng tiến độ; bài đã kiểm tra sai vẫn được tính là đã thực hiện. Làm lại không làm giảm phần trăm hay cộng trùng XP. Mốc hoàn thành module vẫn là ít nhất 70% hoạt động; báo cáo vẫn giữ kết quả đúng/sai của lần kiểm tra đầu tiên. Dữ liệu bài làm cũ được chuyển đổi khi mở module, không cần xóa tiến độ.
+
+### Menu tab thu gọn và lề header
+
+Menu tab chính mặc định thu thành nút tròn ở đáy. Bấm nút để mở menu pill phía trên; chọn tab, bấm vùng trang hoặc nhấn Escape để đóng. Nút tròn luôn truy cập được khi cuộn. Menu tài khoản vẫn nằm trong menu mở rộng và chỉ hiện các tab theo quyền hiện có.
+
+Header Knowledge Hub dùng cùng lề với khối `.band .wrap` (rộng tối đa 1200px, lề tối thiểu 16px/4vw), kể cả màn hình rộng. Trên màn hình hẹp, các liên kết xuống hàng và vẫn cuộn ngang khi cần.

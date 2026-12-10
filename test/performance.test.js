@@ -16,12 +16,13 @@ function shell(role = 'learner', hash = '') {
       toggle(c, on = !classes.has(c)) { if (on) classes.add(c); else classes.delete(c); },
       add: c => classes.add(c),
     }, getAttribute: k => attrs[k] || null, setAttribute: (k, v) => { attrs[k] = v; },
-    removeAttribute: k => { delete attrs[k]; }, addEventListener() {},
+    removeAttribute: k => { delete attrs[k]; }, addEventListener() {}, focus() {},
     set src(v) { attrs.src = v; }, get src() { return attrs.src; },
     messages: [],
     };
   };
-  const elements = { auth: element(), app: element(), menu: element() }, nav = element();
+  const elements = { auth: element(), app: element(), menu: element(), acct: element(), navToggle: element() }, nav = element();
+  elements.mainTabs = nav;
   for (const k of ['hub', 'course', 'report', 'admin']) {
     const f = element(); f.dataset.src = k + '.html';
     f.contentWindow = { postMessage: m => f.messages.push(m) };
@@ -40,7 +41,8 @@ function shell(role = 'learner', hash = '') {
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   vm.runInContext(html.slice(html.indexOf("let tabs=['hub'"), html.indexOf('const ROLE=')), context);
   vm.runInContext(`startApp({user:{role:'${role}'}})`, context);
-  return { frames,
+  return { frames, nav, toggle: elements.navToggle,
+    setNavigation: open => vm.runInContext(`setNavigation(${open})`, context),
     show: t => vm.runInContext(`show('${t}')`, context),
     message: (from, data, fromOrigin = origin) => listeners.message({ origin: fromOrigin, source: frames[from].contentWindow, data }),
   };
@@ -74,6 +76,23 @@ test('background changes coalesce into one refresh on activation; new tabs fetch
   assert.equal(frames.admin.messages.length, 0);
   message('course', { tab: 'course', module: 'comm-m1' });
   assert.equal(frames.course.src, 'course.html?m=comm-m1');
+});
+
+test('navigation disclosure closes after a page interaction and ignores hidden/foreign frames', () => {
+  const { frames, nav, toggle, setNavigation, show, message } = shell('admin');
+  assert.equal(nav.hidden, true);
+  setNavigation(true);
+  assert.equal(nav.hidden, false);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  show('course');
+  message('hub', { closeNav: 1 });
+  assert.equal(nav.hidden, false);
+  message('course', { closeNav: 1 }, 'https://other.test');
+  assert.equal(nav.hidden, false);
+  message('course', { closeNav: 1 });
+  assert.equal(nav.hidden, true);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(frames.course.src, 'course.html');
 });
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-http-'));

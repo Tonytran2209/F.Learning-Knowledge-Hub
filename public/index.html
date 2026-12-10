@@ -106,18 +106,23 @@ nav .acct .av{width:36px;height:36px;font-size:14px}
 /* phones: a true pill dock with icon-only tabs; labels stay for screen readers and as tooltips */
 @media(max-width:640px){
  nav{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);height:60px;padding:6px;gap:4px;border-radius:999px;justify-content:center;bottom:calc(12px + env(safe-area-inset-bottom))}
- nav button[data-t]{flex:none;width:56px;height:48px;padding:0;gap:0;border-radius:999px}
+ nav button[data-t]{flex:none;width:48px;height:48px;padding:0;gap:0;border-radius:999px}
  nav button[data-t] svg{width:22px;height:22px}
  nav button[data-t] .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
  nav .acct{width:48px;height:48px;margin-left:4px;border-radius:50%}
  nav .acct .av{width:40px;height:40px}
 }
 
-/* the dock tucks below the screen while the learner scrolls down, and returns on scroll up */
-nav{transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .2s}
-nav.tuck{transform:translate(-50%,calc(100% + 28px));opacity:0;pointer-events:none}
-nav.tuck:focus-within{transform:translateX(-50%);opacity:1;pointer-events:auto}
-@media(prefers-reduced-motion:reduce){nav{transition:none}}
+/* Open the existing pill menu only when requested; keep a single circular launcher visible. */
+nav{bottom:calc(80px + env(safe-area-inset-bottom));z-index:8}
+.navToggle{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:56px;height:56px;border:0;border-radius:50%;background:#2b3a5c;color:#fff;display:grid;place-items:center;cursor:pointer;z-index:9;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.navToggle svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.navToggle:hover{background:#394b70}
+.navToggle:focus-visible{outline:3px solid #f07a5a;outline-offset:3px}
+.navToggle .closeIcon,.navToggle[aria-expanded=true] .menuIcon{display:none}
+.navToggle[aria-expanded=true] .closeIcon{display:block}
+.menu{max-height:calc(100dvh - 160px);overflow:auto}
+@media(min-width:641px) and (max-width:900px){nav button{padding:0 12px}nav .acct .who{display:none}nav .acct{padding:0 4px}}
 </style>
 </head>
 <body>
@@ -153,7 +158,11 @@ nav.tuck:focus-within{transform:translateX(-50%);opacity:1;pointer-events:auto}
  <iframe id="f-report" title="Báo cáo học tập" data-src="report.html"></iframe>
  <iframe id="f-admin" title="Quản trị L&amp;D" data-src="admin.html"></iframe>
 </div>
-<nav aria-label="Điều hướng">
+<button class="navToggle" id="navToggle" aria-label="Mở menu tab chính" aria-expanded="false" aria-controls="mainTabs" title="Mở menu tab chính">
+ <svg class="menuIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg>
+ <svg class="closeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</button>
+<nav id="mainTabs" aria-label="Điều hướng chính" hidden>
  <button data-t="hub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">Knowledge Hub</span></button>
  <button data-t="course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="M18 8h2v12"/><path d="M8 9h6M8 13h6"/></svg><span class="lbl">Khóa học</span></button>
  <button data-t="report" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span class="lbl">Báo cáo</span></button>
@@ -173,9 +182,17 @@ nav.tuck:focus-within{transform:translateX(-50%);opacity:1;pointer-events:auto}
 let tabs=['hub','course'];
 const dirtyTabs=new Set();
 const $=id=>document.getElementById(id);
+function setNavigation(open,focus=false){
+ $('mainTabs').hidden=!open;
+ $('navToggle').setAttribute('aria-expanded',String(open));
+ const label=open?'Đóng menu tab chính':'Mở menu tab chính';
+ $('navToggle').setAttribute('aria-label',label);$('navToggle').title=label;
+ if(!open){$('menu').hidden=true;$('acct').setAttribute('aria-expanded','false')}
+ if(focus)$('navToggle').focus();
+}
+
 function show(t){
  if(!tabs.includes(t))t='hub';
- document.querySelector('nav').classList.remove('tuck');
  tabs.forEach(k=>{const f=$('f-'+k);const on=k===t;
   if(on&&!f.getAttribute('src')){dirtyTabs.delete(k);f.src=f.dataset.src}
   f.classList.toggle('on',on);
@@ -187,9 +204,8 @@ function show(t){
 addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};
  if(d.tab==='course'&&d.module){const f=$('f-course');let cur=null;try{cur=f.contentWindow.MID}catch(e){}
   if(cur!==d.module&&f.getAttribute('src')!=='course.html?m='+encodeURIComponent(d.module)){f.dataset.src='course.html?m='+encodeURIComponent(d.module);f.removeAttribute('src')}}
- // only the tab on screen may move the dock; background frames (opened earlier) are ignored
- if(d.dock){const f=document.querySelector('.stage iframe.on');if(f&&f.contentWindow===e.source){const n=document.querySelector('nav'),h=d.dock==='hide'&&$('menu').hidden;if(n.classList.contains('tuck')!==h)n.classList.toggle('tuck',h)}}
- if(d.tab){location.hash=d.tab;show(d.tab)}
+ if(d.closeNav){const f=document.querySelector('.stage iframe.on');if(f&&f.contentWindow===e.source)setNavigation(false)}
+ if(d.tab){location.hash=d.tab;show(d.tab);setNavigation(false)}
  // Coalesce background updates until the learner opens that tab.
  if(d.refresh)tabs.forEach(k=>{const f=$('f-'+k);if(!f.getAttribute('src')||f.contentWindow===e.source)return;
   if(f.classList.contains('on'))f.contentWindow.postMessage({refresh:1},location.origin);else dirtyTabs.add(k);
@@ -198,7 +214,7 @@ function startApp(me){
  $('auth').hidden=true;$('app').hidden=false;document.body.classList.add('app');setAccount(me.user);
  if(me.user.role!=='learner'){tabs.push('report');document.querySelector('[data-t=report]').hidden=false}
  if(me.user.role==='admin'){tabs.push('admin');document.querySelector('[data-t=admin]').hidden=false}
- document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){location.hash=b.dataset.t;show(b.dataset.t)}});
+ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){location.hash=b.dataset.t;show(b.dataset.t);setNavigation(false,true)}});
  addEventListener('hashchange',()=>show(location.hash.slice(1)));
  show(location.hash.slice(1));
 }
@@ -219,9 +235,10 @@ function placeMenu(){const r=$('acct').getBoundingClientRect(),m=$('menu'),w=m.o
  m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';m.style.bottom=(innerHeight-r.top+8)+'px'}
 const menuOpen=o=>{$('menu').hidden=!o;$('acct').setAttribute('aria-expanded',o);if(o){placeMenu();$('logout').focus()}};
 addEventListener('resize',()=>{if(!$('menu').hidden)placeMenu()});
+$('navToggle').onclick=()=>setNavigation($('mainTabs').hidden);
 $('acct').onclick=e=>{e.stopPropagation();menuOpen($('menu').hidden)};
-document.addEventListener('click',e=>{if(!$('menu').hidden&&!e.target.closest('#menu'))menuOpen(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menu').hidden){menuOpen(false);$('acct').focus()}});
+document.addEventListener('click',e=>{if(!e.target.closest('#mainTabs,#navToggle,#menu'))setNavigation(false);if(!$('menu').hidden&&!e.target.closest('#menu'))menuOpen(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('menu').hidden){menuOpen(false);$('acct').focus()}else if(!$('mainTabs').hidden)setNavigation(false,true)}});
 $('logout').onclick=async()=>{await API.post('/api/logout').catch(()=>{});sessionStorage.setItem('bye','1');location.hash='';location.reload()};
 
 // Learner sign-in: email + 6-digit PIN. Sign-up and "forgot PIN" confirm the email once with a 6-digit code
