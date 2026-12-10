@@ -137,9 +137,10 @@ h1,h2,h3{font-weight:700}
 .action h2{color:#1f2433}.action .why{color:#3a2a26}
 .num{border-radius:50%}
 
-/* Navigation space is reserved by the app shell, outside this frame. */
+/* inside the app shell: keep the last content clear of the floating tab dock */
 :root{--dock:0px}
-html.embedded{--dock:0px}
+html.embedded{--dock:80px}
+@media(max-width:640px){html.embedded{--dock:88px}}
 html.embedded body{padding-bottom:var(--dock)}
 .stat b{font-family:Inter,system-ui,sans-serif;font-weight:700}
 </style>

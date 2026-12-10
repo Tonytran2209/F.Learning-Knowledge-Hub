@@ -129,9 +129,3 @@ Lệnh khởi động đặt bằng biến `RAILPACK_START_CMD=node --no-warning
 Với bài sắp xếp, nối cặp, trắc nghiệm và điền từ: chọn đáp án rồi bấm **Kiểm tra**. Khi sai, chỉ hiện **Chưa đúng**, không hiển thị đáp án đúng; bấm **Làm lại** để chọn lại. Nút này hiện cả trước khi kiểm tra và sau kết quả sai, chỉ ẩn khi kiểm tra đúng. Sidebar giữ dấu X cho kết quả sai đến khi một lần kiểm tra sau trả lời đúng, kể cả khi chuyển bài, làm lại hoặc tải lại trang. Bài phản tư vẫn dùng thao tác lưu, không chấm đúng/sai.
 
 Thanh trên cùng hiển thị phần trăm hoạt động thực tế đã thực hiện: bài đã đánh dấu đọc + bài thực hành đã kiểm tra + bài phản tư đã lưu, chia cho tổng hoạt động của module. Chỉ chọn đáp án hoặc mở bài chưa tăng tiến độ; bài đã kiểm tra sai vẫn được tính là đã thực hiện. Làm lại không làm giảm phần trăm hay cộng trùng XP. Mốc hoàn thành module vẫn là ít nhất 70% hoạt động; báo cáo vẫn giữ kết quả đúng/sai của lần kiểm tra đầu tiên. Dữ liệu bài làm cũ được chuyển đổi khi mở module, không cần xóa tiến độ.
-
-### Thanh thao tác và không gian học
-
-Khóa học có một thanh thao tác sticky ở trên nội dung bài: Trở lại/Tiếp theo và thao tác của bài hiện tại (đánh dấu đã đọc/đã xem, Kiểm tra/Làm lại, hoặc lưu phản tư). Kết quả kiểm tra vẫn hiện trong bài. Đọc thêm hiển thị từng tài liệu để nút đánh dấu đã xem và điều hướng luôn áp dụng đúng mục. Sidebar ẩn scrollbar nhưng vẫn cuộn bằng chuột, cảm ứng và bàn phím.
-
-Thanh tab chính dùng vùng riêng ngoài iframe: 56px cộng safe area phía dưới trên desktop, 60px cộng safe area phía dưới trên mobile. Các nút dạng pill được căn giữa. Nó luôn truy cập được và không che nội dung/nút bấm; bỏ cơ chế tự ẩn khi cuộn và khoảng đệm cũ dành cho dock nổi ở các trang con.

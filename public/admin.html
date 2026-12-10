@@ -114,9 +114,10 @@ h1,h2,h3{font-weight:700}
 input,select{padding:0 16px}
 .btn{font-weight:700}
 
-/* Navigation space is reserved by the app shell, outside this frame. */
+/* inside the app shell: keep the last content clear of the floating tab dock */
 :root{--dock:0px}
-html.embedded{--dock:0px}
+html.embedded{--dock:80px}
+@media(max-width:640px){html.embedded{--dock:88px}}
 html.embedded body{padding-bottom:var(--dock)}
 </style>
 </head>
