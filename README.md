@@ -135,3 +135,9 @@ Thanh trên cùng hiển thị phần trăm hoạt động thực tế đã th�
 Menu tab chính mặc định thu thành nút tròn ở đáy. Bấm nút để mở menu pill phía trên; chọn tab, bấm vùng trang hoặc nhấn Escape để đóng. Nút tròn luôn truy cập được khi cuộn. Menu tài khoản vẫn nằm trong menu mở rộng và chỉ hiện các tab theo quyền hiện có.
 
 Header Knowledge Hub dùng cùng lề với khối `.band .wrap` (rộng tối đa 1200px, lề tối thiểu 16px/4vw), kể cả màn hình rộng. Trên màn hình hẹp, các liên kết xuống hàng và vẫn cuộn ngang khi cần.
+
+### Điều hướng khóa học
+
+Cụm mũi tên tròn và bộ đếm là điều hướng duy nhất của bài học, nằm sticky phía trên nội dung. Bộ đếm hiển thị vị trí trong phần Học/Thực hành/Đọc thêm hiện tại; mũi tên đi tiếp/lùi xuyên các phần, bỏ qua phần rỗng và bị vô hiệu hóa ở đầu/cuối. Đọc thêm hiển thị từng tài liệu để điều hướng và trạng thái đã xem khớp đúng mục. Cụm Trở lại/Tiếp theo cũ ở cuối bài đã bỏ.
+
+Sidebar ẩn scrollbar nhưng vẫn giữ cuộn bằng chuột/cảm ứng và có thể focus để cuộn bằng bàn phím. Các thao tác đánh dấu đã đọc, kiểm tra/làm lại và lưu phản tư vẫn nằm trong bài; quy tắc XP và tiến độ không đổi.

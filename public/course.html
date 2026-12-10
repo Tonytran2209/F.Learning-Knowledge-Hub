@@ -57,7 +57,7 @@ p{margin:0 0 12px}
 .bannerDone{margin-top:12px;background:rgba(95,191,143,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);border-radius:var(--r-ctl);padding:12px 16px;font-weight:500;font-size:14px}
 /* layout: left nav sidebar + stage */
 .layout{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:280px minmax(0,1fr);align-items:start}
-.sidebar{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;border-right:1px solid var(--line);padding:8px 0 40px}
+.sidebar{position:sticky;top:0;scrollbar-width:none;align-self:start;max-height:100vh;overflow:auto;border-right:1px solid var(--line);padding:8px 0 40px}
 .navGroup + .navGroup{border-top:1px solid var(--line)}
 .navHead{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 16px;min-height:44px;font-weight:600;font-size:14px;text-align:left}
 .navHead .chev{display:inline-block;transition:transform .2s var(--ease);color:var(--mute);font-size:12px;margin-right:8px}
@@ -76,6 +76,7 @@ p{margin:0 0 12px}
  .sidebar{display:none;position:static;max-height:none;border-right:0;margin:8px 16px 0;background:var(--paper);border-radius:var(--r-card);box-shadow:0 0 0 1px var(--line);padding:4px 0}
  body.toc .sidebar{display:block}
 }
+.sidebar::-webkit-scrollbar{display:none}
 /* stage */
 main{padding:24px max(3vw,16px) 112px}
 .card{background:var(--paper);border-radius:var(--r-card);padding:clamp(20px,2.6vw,32px);margin:8px 0 16px;position:relative;box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(31,36,51,.05);max-width:760px}
@@ -135,10 +136,6 @@ textarea{width:100%;min-height:96px;border:0;box-shadow:inset 0 0 0 1px var(--li
 .moreCard{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
 .moreCard > div{flex:1 1 240px}
 .moreCard .ic{width:32px;height:32px;border-radius:8px;background:var(--soft);color:var(--more);display:grid;place-items:center;flex:none;font-weight:600}
-.dock{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:6}
-.dock div{max-width:1200px;margin:0 auto;padding:12px max(3vw,16px);display:flex;align-items:center;gap:8px}
-.dock .count{margin-right:auto;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
-.dock.hide{display:none}
 .pip{flex:none}
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
@@ -207,9 +204,6 @@ textarea{margin:12px 0 16px}
 @media(max-width:560px){.card h2{font-size:21px}.quote,ul.ins,.takeaway{font-size:16px}.trackMain b{font-size:20px}}
 .top{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%,color-mix(in srgb,var(--sky2) 75%,var(--sky3)))}
 .trackMain span{color:rgba(255,255,255,.9)}
-.dock{position:static;background:none;border:0;max-width:820px;margin:0 0 16px}
-.dock div{max-width:none;padding:0;gap:12px}
-.dock .btn:disabled{visibility:hidden}
 html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
 
 /* ---- outline (matches the card + pill style) ---- */
@@ -248,25 +242,16 @@ html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
 .navHead:hover .gbar{background:var(--paper)}
 .navGroup{padding:4px 4px 6px}
 .navList{padding-top:4px}
-/* card navigation: compact ‹ 2/3 › at the top right, a named next step at the bottom */
-.card{padding-top:clamp(24px,3vw,40px)}
-.cardNav{position:absolute;top:16px;right:16px;display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-.cardNav span{min-width:36px;text-align:center}
-.navBtn{width:36px;height:36px;min-height:36px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--ink)}
+/* The arrow cluster is the only lesson navigation, kept above the current content. */
+.lessonNav{position:sticky;top:0;z-index:10;max-width:820px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--bg);padding:8px 0;margin:0 0 16px;border-bottom:1px solid var(--line)}
+.lessonNav[hidden]{display:none}
+.navSection{font-size:14px;color:var(--mute)}
+.cardNav{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+.cardNav span{min-width:48px;text-align:center}
+.navBtn{width:44px;height:44px;min-height:44px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--ink)}
 .navBtn:hover:not(:disabled){background:var(--line2)}
 .navBtn:disabled{opacity:.35;cursor:default}
-.navBtn svg,#dockNext svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.card .kicker{padding-right:132px}
-.dock div{justify-content:space-between}
-.dock .count{display:none}
-#dockBack{order:0}
-#dockNext{order:1;margin-left:auto;padding:0 16px 0 22px;gap:8px}
-#dockBack{gap:8px;padding:0 22px 0 16px}
-#dockBack svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#dockNext .nx{display:flex;flex-direction:column;min-width:0;line-height:1.25}
-#dockNext small{font-size:12px;font-weight:500;opacity:.75}
-#dockNext b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:560px){.card .kicker{padding-right:120px}}
+.navBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---- lesson diagrams: real text in HTML, so they reflow on phones and follow light/dark ---- */
 .concept{max-width:none}
@@ -313,12 +298,23 @@ html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
 </header>
 <div class="layout">
 <button class="tocBtn" id="tocBtn" aria-expanded="false" aria-controls="sidebar">Mục lục <span id="tocCount"></span></button>
-<aside class="sidebar" id="sidebar"></aside>
-<main id="stage"></main>
+<aside class="sidebar" id="sidebar" tabindex="0" aria-label="Mục lục khóa học"></aside>
+<main class="lesson">
+ <nav class="lessonNav" id="lessonNav" aria-label="Điều hướng bài học" hidden>
+  <span class="navSection" id="navSection"></span>
+  <div class="cardNav">
+   <button class="navBtn" id="lessonPrev" aria-label="Mục trước" title="Mục trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+   <span id="lessonCount" aria-live="polite"></span>
+   <button class="navBtn" id="lessonNext" aria-label="Mục tiếp theo" title="Mục tiếp theo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+ </nav>
+ <div id="stage"></div>
+</main>
 </div>
-<nav class="dock" id="dock"><div><span class="count" id="dockCount"></span><button class="btn ghost" id="dockBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Trở lại</button><button class="btn" id="dockNext">Tiếp theo<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></nav>
+
 <script src="api.js"></script>
 <script type="module">
+import { courseSteps, stepPosition } from './course-navigation.js';
 import { freshPractice, practiceCorrect, practiceReady, restorePractice, practiceAttempted } from './course-state.js';
 {
 /* ---------- Pip mascot (same as Knowledge Hub) ---------- */
@@ -337,6 +333,7 @@ function pip(mood,w){
 const EXP_READ=5, EXP_PRACTICE=10, EXP_MODULE=30;
 const $=id=>document.getElementById(id);
 const TYPE_LABEL={rank:'Sắp xếp thứ tự',match:'Nối cặp',mc:'Trắc nghiệm',fill:'Điền vào chỗ trống',reflect:'Bài phản tư'};
+let STEPS=[];
 let M=null,KEY='',PR=[],TOTAL=0,TARGET=0,S=null;
 let loaded=false,saveT=null;
 const save=()=>{if(!loaded)return;clearTimeout(saveT);saveT=setTimeout(()=>API.put('/api/state/'+KEY,S).catch(()=>{}),500)};
@@ -432,11 +429,12 @@ function renderPracticeCurrent(){
 
 /* ---------- more tab (optional, no XP, not counted toward 70%) ---------- */
 function renderMore(){
- const more=M.more||[];
- return `<p class="small" style="margin:0 0 12px">Gợi ý đọc thêm — không bắt buộc, không tính XP, không ảnh hưởng tiến độ hoàn thành module.</p>`
- +(more.length?more.map((m,i)=>{const seen=!!S.more[i];
-  return `<article class="card"><div class="moreCard"><div class="ic">+</div><div style="flex:1"><h3>${m.t}</h3><p class="small" style="margin:2px 0 6px">${m.s||''}</p><p style="margin:0">${m.d||''}</p></div>
-  ${seen?'<span class="tag more">Đã xem</span>':`<button class="btn ghost" data-a="more" data-v="${i}">Đánh dấu đã xem</button>`}</div></article>`}).join(''):'<p class="small">Module này chưa có tài liệu đọc thêm.</p>');
+ const more=M.more||[],i=S.moreIdx,m=more[i];
+ if(!m)return '<p class="small">Module này chưa có tài liệu đọc thêm.</p>';
+ const seen=!!S.more[i];
+ return `<p class="small">Đọc thêm · ${i+1}/${more.length} · Không bắt buộc, không tính XP.</p>
+  <article class="card"><h2>${m.t}</h2><p class="small">${m.s||''}</p><p>${m.d||''}</p>
+  ${seen?'<span class="tag more">Đã xem</span>':`<button class="btn ghost" data-a="more" data-v="${i}">Đánh dấu đã xem</button>`}</article>`;
 }
 
 /* ---------- left sidebar: expandable groups, jump to any item, revisit/change answers ---------- */
@@ -461,7 +459,7 @@ function renderSidebar(){
  $('sidebar').innerHTML=
   navGroup('read','Học',M.reads.map((r,i)=>({label:r.title,done:!!S.read[r.id],active:S.readIdx===i})))+
   navGroup('practice','Thực hành',PR.map((p,i)=>({label:p.label||TYPE_LABEL[p.type],done:itemDone(p),failed:S[p.id].result===false,active:S.practiceIdx===i})))+
-  navGroup('more','Đọc thêm',(M.more||[]).map((m,i)=>({label:m.t.replace(/"/g,''),done:!!S.more[i],active:false})));
+  navGroup('more','Đọc thêm',(M.more||[]).map((m,i)=>({label:m.t.replace(/"/g,''),done:!!S.more[i],active:S.moreIdx===i})));
 }
 /* ---------- shell render ---------- */
 $('pipMini').innerHTML=pip('happy',24);
@@ -478,55 +476,47 @@ function renderShell(){
   <p class="progressNote">Tính bài đã đọc và bài thực hành đã kiểm tra, dù đúng hay chưa đúng. Làm lại không cộng thêm tiến độ hoặc XP.</p>
   ${done?`<div class="bannerDone">Module hoàn thành · tổng +${exp} XP, gồm +${EXP_MODULE} XP thưởng</div>`:''}`;
 }
-// back/next sits right under the card (end of what the learner just read), never floating over content
-const DOCK=$('dock');
-const where=()=>{const list=S.tab==='read'?M.reads:PR,idx=S.tab==='read'?S.readIdx:S.practiceIdx;
- const next=idx<list.length-1?(S.tab==='read'?M.reads[idx+1].title:(PR[idx+1].label||TYPE_LABEL[PR[idx+1].type])):S.tab==='read'?'Phần Thực hành':'Phần Đọc thêm';
- return{list,idx,next,first:S.tab==='read'&&idx===0}};
+const NAV=$('lessonNav');
 function renderStage(){
  $('stage').innerHTML=S.tab==='read'&&M.reads.length?renderReadCurrent():S.tab==='practice'&&PR.length?renderPracticeCurrent():renderMore();
- const card=$('stage').querySelector('.card');
- if(card&&S.tab!=='more'){const w=where();
-  card.insertAdjacentHTML('afterbegin',`<div class="cardNav"><button class="navBtn" data-a="prev" aria-label="Mục trước" ${w.first?'disabled':''}><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span>${w.idx+1}/${w.list.length}</span><button class="navBtn" data-a="next" aria-label="Mục tiếp theo: ${w.next.replace(/"/g,'&quot;')}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>`)}
- $('stage').appendChild(DOCK);
 }
-function updateDock(){
- const dock=DOCK;
- if(S.tab==='more'){dock.classList.add('hide');return}
- dock.classList.remove('hide');
- const w=where();
- $('dockCount').textContent='';
- $('dockBack').disabled=w.first;
- $('dockNext').title='Tiếp theo: '+w.next;$('dockNext').setAttribute('aria-label','Tiếp theo: '+w.next); // the step's name stays available on hover / to screen readers
+function updateNavigation(){
+ const pos=stepPosition(STEPS,S),current=STEPS[pos];
+ NAV.hidden=!current;
+ if(!current)return;
+ const section={read:'Học',practice:'Thực hành',more:'Đọc thêm'}[current.section];
+ const total=STEPS.filter(s=>s.section===current.section).length;
+ $('navSection').textContent=section;
+ $('lessonCount').textContent=`${current.index+1}/${total}`;
+ for(const [id,step] of [['lessonPrev',STEPS[pos-1]],['lessonNext',STEPS[pos+1]]]){
+  const label=step?(id==='lessonPrev'?'Mục trước: ':'Mục tiếp theo: ')+step.title:(id==='lessonPrev'?'Đang ở mục đầu tiên':'Đã đến mục cuối');
+  $(id).disabled=!step;$(id).title=label;$(id).setAttribute('aria-label',label);
+ }
 }
 // Answer picks leave the outline/progress in place; folding the outline preserves the lesson DOM.
 function render(scope='all'){
  if(scope==='all')renderShell();
  if(scope!=='answer')renderSidebar();
  if(scope!=='sidebar')renderStage();
- if(scope==='all')updateDock();
+ if(scope==='all')updateNavigation();
  save();
 }
-const goTop=()=>scrollTo({top:0,behavior:'smooth'});
-$('dockBack').onclick=()=>{
- if(S.tab==='read'){if(S.readIdx>0)S.readIdx--}
- else{if(S.practiceIdx>0)S.practiceIdx--;else{S.tab='read';S.readIdx=Math.max(0,M.reads.length-1)}}
- render();goTop();
-};
-$('dockNext').onclick=()=>{
- if(S.tab==='read'){if(S.readIdx<M.reads.length-1)S.readIdx++;else S.tab='practice'}
- else{if(S.practiceIdx<PR.length-1)S.practiceIdx++;else S.tab='more'}
- render();goTop();
-};
-
-document.addEventListener('keydown',e=>{if(!M||S.tab==='more'||e.altKey||e.metaKey||e.ctrlKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
- if(e.key==='ArrowRight')$('dockNext').onclick();else if(e.key==='ArrowLeft'&&!$('dockBack').disabled)$('dockBack').onclick()});
+const goTop=()=>scrollTo({top:scrollY+$('stage').getBoundingClientRect().top-NAV.offsetHeight-16,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+function navigate(delta){
+ if(!loaded)return;
+ const target=STEPS[stepPosition(STEPS,S)+delta];
+ if(!target)return;
+ S.tab=target.section;S[target.section+'Idx']=target.index;S.sidebarOpen[target.section]=true;
+ setToc(false);render();goTop();
+}
+$('lessonPrev').onclick=()=>navigate(-1);
+$('lessonNext').onclick=()=>navigate(1);
+document.addEventListener('keydown',e=>{if(!M||e.altKey||e.metaKey||e.ctrlKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.activeElement.isContentEditable)return;
+ if(e.key==='ArrowRight'){e.preventDefault();navigate(1)}else if(e.key==='ArrowLeft'){e.preventDefault();navigate(-1)}});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||!M)return;const a=b.dataset.a,id=b.dataset.p,p=id&&spec(id),v=b.dataset.v;
- if(a==='prev'){if(!b.disabled)$('dockBack').onclick();return}
- if(a==='next'){$('dockNext').onclick();return}
  if(a==='toggleSec'){const sec=b.dataset.sec;S.sidebarOpen[sec]=!S.sidebarOpen[sec];render('sidebar');return}
- if(a==='goto'){const sec=b.dataset.sec,idx=+b.dataset.idx;S.tab=sec;if(sec==='read')S.readIdx=idx;if(sec==='practice')S.practiceIdx=idx;
+ if(a==='goto'){const sec=b.dataset.sec,idx=+b.dataset.idx;S.tab=sec;if(sec==='read')S.readIdx=idx;if(sec==='practice')S.practiceIdx=idx;if(sec==='more')S.moreIdx=idx;
   S.sidebarOpen[sec]=true;setToc(false);render();goTop();return}
  if(a==='read'){S.read[v]=1;track('course_read',v);render();return}
  if(a==='more'){S.more[v]=1;track('more_read','more'+v);render();return}
@@ -549,20 +539,22 @@ async function boot(){
  $('stage').innerHTML='<p class="small">Đang tải khóa học…</p>';
  let r;
  try{r=await API.get('/api/module'+(new URLSearchParams(location.search).get('m')?'?id='+encodeURIComponent(new URLSearchParams(location.search).get('m')):''))}
- catch(err){$('modTitle').textContent='Chưa có khóa học';$('stage').innerHTML=`<p class="small">${err.message}</p>`;DOCK.classList.add('hide');return}
- M=r.module;PR=M.practice;TOTAL=M.reads.length+PR.length;TARGET=Math.ceil(TOTAL*0.7);KEY='course-'+M.id;
+ catch(err){$('modTitle').textContent='Chưa có khóa học';$('stage').innerHTML=`<p class="small">${err.message}</p>`;NAV.hidden=true;return}
+ M=r.module;PR=M.practice;STEPS=courseSteps(M);TOTAL=M.reads.length+PR.length;TARGET=Math.ceil(TOTAL*0.7);KEY='course-'+M.id;
  document.title=[M.course,M.title].filter(Boolean).join(' · ');
  $('crumb').textContent='/ '+(M.course||'Khóa học');$('kicker').textContent=M.course||'';$('modTitle').textContent=M.title;
  const pick=$('modPick');pick.hidden=r.modules.length<2;
  pick.innerHTML=r.modules.map(x=>`<option value="${x.id}" ${x.id===M.id?'selected':''}>${x.title.replace(/</g,'&lt;')}</option>`).join('');
  pick.onchange=()=>{location.search='?m='+pick.value};
- S={tab:'read',readIdx:0,practiceIdx:0,sidebarOpen:{read:true,practice:false,more:false},read:{},more:{},pick:{},selBlank:null};
+ S={tab:STEPS[0]?.section||'read',readIdx:0,practiceIdx:0,moreIdx:0,sidebarOpen:{read:true,practice:false,more:false},read:{},more:{},pick:{},selBlank:null};
  PR.forEach(p=>S[p.id]=fresh(p));
  const saved=r.state; // comes with the module (one request instead of two)
  window.MID=M.id; // the shell checks this to avoid reloading the same module
  if(saved)S={...S,...saved,pick:{},selBlank:null};
  PR.forEach(p=>{S[p.id]=restorePractice(p,S[p.id])});
+ S.moreIdx=Math.max(0,Math.min(S.moreIdx,(M.more||[]).length-1));
  S.readIdx=Math.min(S.readIdx,Math.max(0,M.reads.length-1));S.practiceIdx=Math.min(S.practiceIdx,Math.max(0,PR.length-1));
+ const current=STEPS[stepPosition(STEPS,S)];if(current){S.tab=current.section;S[current.section+'Idx']=current.index}
  loaded=true;render();
  API.heartbeat(M.id);
 }
