@@ -141,3 +141,5 @@ Header Knowledge Hub dùng cùng lề với khối `.band .wrap` (rộng tối �
 Cụm mũi tên tròn và bộ đếm là điều hướng duy nhất của bài học, nằm sticky phía trên nội dung. Bộ đếm hiển thị vị trí trong phần Học/Thực hành/Đọc thêm hiện tại; mũi tên đi tiếp/lùi xuyên các phần, bỏ qua phần rỗng và bị vô hiệu hóa ở đầu/cuối. Đọc thêm hiển thị từng tài liệu để điều hướng và trạng thái đã xem khớp đúng mục. Cụm Trở lại/Tiếp theo cũ ở cuối bài đã bỏ.
 
 Sidebar ẩn scrollbar nhưng vẫn giữ cuộn bằng chuột/cảm ứng và có thể focus để cuộn bằng bàn phím. Các thao tác đánh dấu đã đọc, kiểm tra/làm lại và lưu phản tư vẫn nằm trong bài; quy tắc XP và tiến độ không đổi.
+
+Trên mobile (≤760px), tên phần ở bên trái thanh điều hướng cũng là nút mở mục lục dropdown; không còn hàng Mục lục riêng. Dropdown nằm dưới thanh sticky, tự đóng khi chọn bài, bấm ngoài hoặc Escape; mục lục trở về sidebar khi chuyển sang desktop. Các vòng tròn mũi tên hiển thị 32px với icon 16px trên cả desktop/mobile, giữ vùng bấm 44px.

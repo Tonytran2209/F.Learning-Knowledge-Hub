@@ -69,13 +69,7 @@ p{margin:0 0 12px}
 .navItem.active{background:var(--soft);color:var(--ink);box-shadow:inset 2px 0 0 var(--coralfill)}
 .navItem .dot{flex:none;width:16px;text-align:center;font-size:12px;color:var(--mute)}
 .tocBtn{display:none}
-@media(max-width:760px){
- .layout{grid-template-columns:minmax(0,1fr)}
- .tocBtn{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 32px);margin:16px 16px 0;padding:0 16px;border-radius:var(--r-ctl);background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);font-weight:500;font-size:15px}
- .tocBtn span{color:var(--mute);font-size:14px;font-weight:400}
- .sidebar{display:none;position:static;max-height:none;border-right:0;margin:8px 16px 0;background:var(--paper);border-radius:var(--r-card);box-shadow:0 0 0 1px var(--line);padding:4px 0}
- body.toc .sidebar{display:block}
-}
+@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}}
 .sidebar::-webkit-scrollbar{display:none}
 /* stage */
 main{padding:24px max(3vw,16px) 112px}
@@ -235,7 +229,7 @@ html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
 .navList li.active:not(.done) .dot{color:var(--coral);box-shadow:inset 0 0 0 2px var(--coralfill)}
 .navList li.failed .dot,.navList li.failed.active .dot{background:var(--paper);color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}
 .navList li.failed .dot svg{stroke:var(--bad)}
-@media(max-width:760px){.sidebar{background:none;box-shadow:none;padding:0;margin:12px 16px 0}body.toc .sidebar{display:flex}}
+
 
 /* group progress lives inside the header row */
 .navHead .gbar{width:44px;height:4px;margin:0;border-radius:999px;background:var(--soft);overflow:hidden;flex:none}
@@ -243,15 +237,28 @@ html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
 .navGroup{padding:4px 4px 6px}
 .navList{padding-top:4px}
 /* The arrow cluster is the only lesson navigation, kept above the current content. */
-.lessonNav{position:sticky;top:0;z-index:10;max-width:820px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--bg);padding:8px 0;margin:0 0 16px;border-bottom:1px solid var(--line)}
+.lessonNav{position:sticky;top:0;z-index:10;max-width:820px;display:block;background:var(--bg);padding:4px 0;margin:0 0 16px;border-bottom:1px solid var(--line)}
 .lessonNav[hidden]{display:none}
+.lessonNavRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .navSection{font-size:14px;color:var(--mute)}
-.cardNav{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
-.cardNav span{min-width:48px;text-align:center}
-.navBtn{width:44px;height:44px;min-height:44px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--ink)}
-.navBtn:hover:not(:disabled){background:var(--line2)}
+.cardNav{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.cardNav span{min-width:40px;text-align:center}
+.navBtn{width:44px;height:44px;min-height:44px;position:relative;isolation:isolate;border-radius:50%;display:grid;place-items:center;background:none;color:var(--ink)}
+.navBtn::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--soft);z-index:-1}
+.navBtn:hover:not(:disabled)::before{background:var(--line2)}
 .navBtn:disabled{opacity:.35;cursor:default}
-.navBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.navBtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.tocPanel{display:none}
+@media(max-width:760px){
+ .navSection,.sidebar{display:none}
+ .tocBtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 0;margin:0;background:none;box-shadow:none;border-radius:0;color:var(--ink2);font-size:14px;font-weight:600}
+ .tocBtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s var(--ease)}
+ .tocBtn[aria-expanded=true] svg{transform:rotate(180deg)}
+ body.toc .tocPanel{display:block;position:absolute;top:100%;left:0;right:0;max-height:min(60dvh,480px,calc(100dvh - 136px));overflow:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--bg);border:1px solid var(--line);border-radius:0 0 12px 12px;padding:8px;box-shadow:0 12px 24px rgba(0,0,0,.12)}
+ .tocPanel::-webkit-scrollbar{display:none}
+ .tocPanel .sidebar{display:flex;position:static;max-height:none;overflow:visible;padding:0!important;margin:0;border:0}
+}
 
 /* ---- lesson diagrams: real text in HTML, so they reflow on phones and follow light/dark ---- */
 .concept{max-width:none}
@@ -297,16 +304,20 @@ html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
  <div class="track" id="track" aria-label="Tiến độ module"></div>
 </header>
 <div class="layout">
-<button class="tocBtn" id="tocBtn" aria-expanded="false" aria-controls="sidebar">Mục lục <span id="tocCount"></span></button>
+<template id="sidebarHome"></template>
 <aside class="sidebar" id="sidebar" tabindex="0" aria-label="Mục lục khóa học"></aside>
 <main class="lesson">
  <nav class="lessonNav" id="lessonNav" aria-label="Điều hướng bài học" hidden>
-  <span class="navSection" id="navSection"></span>
-  <div class="cardNav">
+  <div class="lessonNavRow">
+   <span class="navSection" id="navSection"></span>
+   <button class="tocBtn" id="tocBtn" aria-expanded="false" aria-controls="sidebar" aria-label="Mục lục khóa học"><span id="tocTitle">Học</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+   <div class="cardNav">
    <button class="navBtn" id="lessonPrev" aria-label="Mục trước" title="Mục trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
    <span id="lessonCount" aria-live="polite"></span>
    <button class="navBtn" id="lessonNext" aria-label="Mục tiếp theo" title="Mục tiếp theo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+   </div>
   </div>
+  <div class="tocPanel" id="tocPanel"></div>
  </nav>
  <div id="stage"></div>
 </main>
@@ -455,7 +466,6 @@ function navGroup(sec,label,items){
  </section>`;
 }
 function renderSidebar(){
- const c=countDone();$('tocCount').textContent=`${c.n}/${TOTAL} đã thực hiện`;
  $('sidebar').innerHTML=
   navGroup('read','Học',M.reads.map((r,i)=>({label:r.title,done:!!S.read[r.id],active:S.readIdx===i})))+
   navGroup('practice','Thực hành',PR.map((p,i)=>({label:p.label||TYPE_LABEL[p.type],done:itemDone(p),failed:S[p.id].result===false,active:S.practiceIdx===i})))+
@@ -463,9 +473,19 @@ function renderSidebar(){
 }
 /* ---------- shell render ---------- */
 $('pipMini').innerHTML=pip('happy',24);
-// on phones the outline folds behind a "Mục lục" button so the lesson comes first
-const setToc=o=>{document.body.classList.toggle('toc',o);$('tocBtn').setAttribute('aria-expanded',o)};
+// On phones the current section title opens the same outline inside the sticky navigation.
+const setToc=(open,focus=false)=>{
+ const restoreFocus=!open&&$('tocPanel').contains(document.activeElement);
+ document.body.classList.toggle('toc',open);$('tocBtn').setAttribute('aria-expanded',open);
+ if(open)scrollTo({top:scrollY+$('lessonNav').getBoundingClientRect().top,behavior:'auto'});
+ if(focus||restoreFocus)$('tocBtn').focus();
+};
 $('tocBtn').onclick=()=>setToc(!document.body.classList.contains('toc'));
+const mobileToc=matchMedia('(max-width:760px)');
+const placeOutline=()=>{setToc(false);if(mobileToc.matches)$('tocPanel').appendChild($('sidebar'));else $('sidebarHome').after($('sidebar'))};
+mobileToc.addEventListener('change',placeOutline);placeOutline();
+document.addEventListener('pointerdown',e=>{if(document.body.classList.contains('toc')&&!$('lessonNav').contains(e.target))setToc(false)},{passive:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('toc')){e.preventDefault();e.stopPropagation();setToc(false,true)}});
 // Participation is independent of item order and correctness; retries never reduce it.
 function renderShell(){
  const c=countDone(),n=c.n,done=n>=TARGET,exp=c.exp+(done?EXP_MODULE:0),percent=TOTAL?Math.floor(n/TOTAL*100):0;
@@ -486,7 +506,7 @@ function updateNavigation(){
  if(!current)return;
  const section={read:'Học',practice:'Thực hành',more:'Đọc thêm'}[current.section];
  const total=STEPS.filter(s=>s.section===current.section).length;
- $('navSection').textContent=section;
+ $('navSection').textContent=section;$('tocTitle').textContent=section;$('tocBtn').setAttribute('aria-label','Mục lục: '+section);
  $('lessonCount').textContent=`${current.index+1}/${total}`;
  for(const [id,step] of [['lessonPrev',STEPS[pos-1]],['lessonNext',STEPS[pos+1]]]){
   const label=step?(id==='lessonPrev'?'Mục trước: ':'Mục tiếp theo: ')+step.title:(id==='lessonPrev'?'Đang ở mục đầu tiên':'Đã đến mục cuối');
