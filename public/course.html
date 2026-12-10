@@ -155,10 +155,7 @@ html.embedded{--dock:80px}
 @media(max-width:640px){html.embedded{--dock:88px}}
 html.embedded body{padding-bottom:var(--dock)}
 html.embedded body{padding-bottom:0}
-html.embedded main{padding-bottom:calc(var(--dock) + 96px)}
-/* the lesson's back/next bar floats as its own pill right above the tab dock */
-html.embedded .dock{left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--dock) + 4px);width:min(560px,calc(100% - 24px));border:0;border-radius:999px;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.18)}
-html.embedded .dock div{padding:6px 6px 6px 20px}
+html.embedded main{padding-bottom:calc(var(--dock) + 32px)}
 html.embedded .sidebar{padding-bottom:calc(var(--dock) + 72px)}
 .moreCard .ic{border-radius:50%}
 
@@ -216,6 +213,10 @@ textarea{margin:12px 0 16px}
 @media(max-width:560px){.card h2{font-size:21px}.quote,ul.ins,.takeaway{font-size:16px}.trackMain b{font-size:20px}}
 .top{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%,color-mix(in srgb,var(--sky2) 75%,var(--sky3)))}
 .glab,.trackMain span{color:rgba(255,255,255,.9)}
+.dock{position:static;background:none;border:0;max-width:820px;margin:0 0 16px}
+.dock div{max-width:none;padding:0;gap:12px}
+.dock .btn:disabled{visibility:hidden}
+html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
 </style>
 </head>
 <body>
@@ -391,11 +392,14 @@ function renderShell(){
   <div class="segs">${group('Học',reads,0)}${group('Thực hành',prac,reads.length)}</div>
   ${done?`<div class="bannerDone">Module hoàn thành · tổng +${exp} XP, gồm +${EXP_MODULE} XP thưởng</div>`:''}`;
 }
+// back/next sits right under the card (end of what the learner just read), never floating over content
+const DOCK=$('dock');
 function renderStage(){
  $('stage').innerHTML=S.tab==='read'&&M.reads.length?renderReadCurrent():S.tab==='practice'&&PR.length?renderPracticeCurrent():renderMore();
+ $('stage').appendChild(DOCK);
 }
 function updateDock(){
- const dock=$('dock');
+ const dock=DOCK;
  if(S.tab==='more'){dock.classList.add('hide');return}
  dock.classList.remove('hide');
  const list=S.tab==='read'?M.reads:PR,idx=S.tab==='read'?S.readIdx:S.practiceIdx;
@@ -441,7 +445,7 @@ async function boot(){
  $('stage').innerHTML='<p class="small">Đang tải khóa học…</p>';
  let r;
  try{r=await API.get('/api/module'+(new URLSearchParams(location.search).get('m')?'?id='+encodeURIComponent(new URLSearchParams(location.search).get('m')):''))}
- catch(err){$('modTitle').textContent='Chưa có khóa học';$('stage').innerHTML=`<p class="small">${err.message}</p>`;$('dock').classList.add('hide');return}
+ catch(err){$('modTitle').textContent='Chưa có khóa học';$('stage').innerHTML=`<p class="small">${err.message}</p>`;DOCK.classList.add('hide');return}
  M=r.module;PR=M.practice;TOTAL=M.reads.length+PR.length;TARGET=Math.ceil(TOTAL*0.7);KEY='course-'+M.id;
  document.title=[M.course,M.title].filter(Boolean).join(' · ');
  $('crumb').textContent='/ '+(M.course||'Khóa học');$('kicker').textContent=M.course||'';$('modTitle').textContent=M.title;
