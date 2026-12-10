@@ -627,7 +627,7 @@ async function admin(req, res, url, me) {
 }
 
 /* ---------- http ---------- */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8' };
 // gzip text when the browser accepts it: pages and JSON shrink ~4x, which matters on the long Asia ↔ US hop
 const wantsGzip = res => /\bgzip\b/.test(res.req?.headers['accept-encoding'] || '');
 const send = (res, code, body) => {
@@ -753,6 +753,7 @@ seedAdmins(process.env.ADMIN_ACCOUNTS || '');
 
 export const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive'); // internal tool: keep every page and API out of search engines
   try {
     if (url.pathname.startsWith('/api/')) await api(req, res, url);
     else serveStatic(req, res, url);

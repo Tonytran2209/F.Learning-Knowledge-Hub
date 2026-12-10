@@ -1,0 +1,5 @@
+# F.Learning Knowledge Hub is an internal tool. Every page answers with
+# 'X-Robots-Tag: noindex' and <meta name="robots" content="noindex">, so crawlers
+# must be allowed to fetch pages to see that. Only the API is off limits.
+User-agent: *
+Disallow: /api/
