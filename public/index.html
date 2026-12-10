@@ -112,6 +112,12 @@ nav .acct .av{width:36px;height:36px;font-size:14px}
  nav .acct{width:48px;height:48px;margin-left:4px;border-radius:50%}
  nav .acct .av{width:40px;height:40px}
 }
+
+/* the dock tucks below the screen while the learner scrolls down, and returns on scroll up */
+nav{transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .2s}
+nav.tuck{transform:translate(-50%,calc(100% + 28px));opacity:0;pointer-events:none}
+nav.tuck:focus-within{transform:translateX(-50%);opacity:1;pointer-events:auto}
+@media(prefers-reduced-motion:reduce){nav{transition:none}}
 </style>
 </head>
 <body>
@@ -168,6 +174,7 @@ let tabs=['hub','course'];
 const $=id=>document.getElementById(id);
 function show(t){
  if(!tabs.includes(t))t='hub';
+ document.querySelector('nav').classList.remove('tuck');
  tabs.forEach(k=>{const f=$('f-'+k);const on=k===t;if(on&&!f.src)f.src=f.dataset.src;f.classList.toggle('on',on)});
  document.querySelectorAll('nav button[data-t]').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-current',on?'page':'false')});
 }
@@ -175,6 +182,7 @@ function show(t){
 addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};
  if(d.tab==='course'&&d.module){const f=$('f-course');let cur=null;try{cur=f.contentWindow.MID}catch(e){}
   if(cur!==d.module&&f.getAttribute('src')!=='course.html?m='+encodeURIComponent(d.module)){f.dataset.src='course.html?m='+encodeURIComponent(d.module);f.removeAttribute('src')}}
+ if(d.dock)document.querySelector('nav').classList.toggle('tuck',d.dock==='hide'&&$('menu').hidden);
  if(d.tab){location.hash=d.tab;show(d.tab)}
  if(d.refresh)tabs.forEach(k=>{const f=$('f-'+k);if(f.src&&f.contentWindow!==e.source)f.contentWindow.postMessage({refresh:1},location.origin)})});
 function startApp(me){
