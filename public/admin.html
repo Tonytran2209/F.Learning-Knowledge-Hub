@@ -148,12 +148,12 @@ function renderUsers(){
  const row=u=>editing===u.id?`<tr class="edit"><td colspan="5"><div class="grid2">
    <div><label for="eName">Nickname</label><input id="eName" value="${esc(u.name)}" maxlength="40"></div>
    <div><label for="eEmail">Email</label><input id="eEmail" type="email" value="${esc(u.email)}"></div></div>
-   <p class="small" style="margin-top:8px">Đổi email hoặc nickname sẽ đăng xuất người này khỏi mọi thiết bị.</p>
+   <p class="small" style="margin-top:8px">Đổi email hoặc nickname sẽ đăng xuất người này khỏi mọi thiết bị. ${u.has_pin?'Đã có mã PIN.':'Chưa đặt mã PIN: lần tới học viên bấm "Quên hoặc chưa có mã PIN?" ở màn đăng nhập.'}</p>
    <label for="eMerge">Hoặc gộp tài khoản này vào <span class="small">(khi một người đăng ký hai lần — XP, thời gian học, tiến độ được chuyển sang, tài khoản này bị xóa)</span></label>
    <select id="eMerge"><option value="">— không gộp —</option>${users.filter(x=>x.id!==u.id).map(x=>`<option value="${x.id}">${esc(x.name)} · ${esc(x.email)}</option>`).join('')}</select>
-   <div class="acts" style="margin-top:12px"><button class="btn" data-u="save" data-id="${u.id}">Lưu</button><button class="mini" data-u="cancel">Hủy</button><button class="mini warn" data-u="del" data-id="${u.id}">Xóa tài khoản</button></div>
+   <div class="acts" style="margin-top:12px"><button class="btn" data-u="save" data-id="${u.id}">Lưu</button><button class="mini" data-u="cancel">Hủy</button><button class="mini" data-u="pin" data-id="${u.id}">Đặt lại mã PIN</button><button class="mini warn" data-u="del" data-id="${u.id}">Xóa tài khoản</button></div>
    <div class="msg err" id="uMsg" role="alert"></div></td></tr>`
-  :`<tr><td>${esc(u.name)}${u.role==='lead'?' <span class="tag">Team Lead</span>':''}</td><td>${esc(u.email)}</td>
+  :`<tr><td>${esc(u.name)}${u.role==='lead'?' <span class="tag">Team Lead</span>':''}${u.has_pin?'':' <span class="tag">chưa có PIN</span>'}</td><td>${esc(u.email)}</td>
    <td><select class="mini" data-team="${u.id}" aria-label="Team của ${esc(u.name)}">${opts(u.team)}</select></td><td class="n" data-l="XP">${u.xp}</td>
    <td class="n" data-l="Học gần nhất">${esc(u.last||'—')} <button class="mini" data-u="edit" data-id="${u.id}">Sửa</button></td></tr>`;
  return paper(3,`<h2>${users.length} học viên đã đăng ký</h2><p class="small">${un?`<b>${un} chưa phân team</b> (chưa xuất hiện trong báo cáo team). `:''}Học viên chọn team khi đăng ký; L&amp;D đổi team, sửa nickname/email, gộp hoặc xóa tài khoản ở đây. Tài khoản quản trị được tạo qua biến ADMIN_ACCOUNTS trên Railway.</p>
@@ -272,6 +272,8 @@ document.addEventListener('click',async e=>{
   if(a==='cancel'){editing=null;draw();return}
   const who=users.find(x=>x.id===id);
   try{
+   if(a==='pin'){if(!confirm(`Xóa mã PIN của ${who.name}? Người này bị đăng xuất và tự đặt PIN mới bằng mã gửi qua email (nút "Quên hoặc chưa có mã PIN?").`))return;
+    await API.post(`/api/admin/users/${id}?action=reset-pin`);editing=null;load();return}
    if(a==='del'){if(!confirm(`Xóa vĩnh viễn tài khoản ${who.name} (${who.email}) cùng toàn bộ XP, thời gian học và tiến độ? Không hoàn tác được.`))return;
     await API.call('DELETE',`/api/admin/users/${id}`)}
    if(a==='save'){const into=$('eMerge').value;

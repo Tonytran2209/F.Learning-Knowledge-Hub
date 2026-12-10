@@ -107,21 +107,24 @@ nav .acct .av{width:36px;height:36px;font-size:14px}
 <div class="authwrap" id="auth" hidden>
  <form class="auth" id="authForm" novalidate>
   <span class="tape"></span>
-  <div id="sentBox" hidden style="text-align:center"><h1>Kiểm tra email</h1><p id="sentText"></p><button type="button" class="switch" id="sentBack">← Nhập lại email</button></div>
   <svg viewBox="0 0 200 165" aria-hidden="true"><path d="M100 26 C102 14 104 8 110 4" stroke="#5d8f63" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M110 4 C122 0 128 8 124 16 C114 18 108 12 110 4Z" fill="#8fbf8a"/><path d="M8 165 C8 80 52 26 100 26 C148 26 192 80 192 165Z" fill="#f6957f"/><circle cx="78" cy="84" r="5.5" fill="#1f2a44"/><circle cx="122" cy="84" r="5.5" fill="#1f2a44"/><path d="M92 100 q8 7 16 0" stroke="#1f2a44" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
   <p class="ok" id="authOk" hidden></p>
   <h1 id="authTitle">Vào học</h1>
   <p id="authSub"></p>
-  <label for="fEmail">Email công ty</label><input id="fEmail" type="email" autocomplete="email" required>
-  <div id="nickWrap"><label for="fNick">Nickname</label><input id="fNick" autocomplete="nickname" maxlength="40"></div>
-  <div id="signupFields" hidden>
-   <label for="fTeam">Team</label><select id="fTeam"><option value="">Chọn team</option></select>
-   <div id="codeWrap" hidden><label for="fCode">Mã tham gia</label><input id="fCode" autocomplete="off" placeholder="L&amp;D gửi kèm link"></div>
-  </div>
-  <div id="adminFields" hidden><label for="fPw">Mật khẩu</label><input id="fPw" type="password" autocomplete="current-password"></div>
+  <div data-for="login signup reset admin"><label for="fEmail">Email công ty</label><input id="fEmail" type="email" autocomplete="email" required></div>
+  <div data-for="login"><label for="fPin">Mã PIN</label><input id="fPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="6 chữ số"></div>
+  <div data-for="signup"><label for="fNick">Nickname</label><input id="fNick" autocomplete="nickname" maxlength="40" placeholder="Tên hiển thị trong Hub"></div>
+  <div data-for="signup"><label for="fTeam">Team</label><select id="fTeam"><option value="">Chọn team</option></select></div>
+  <div data-for="signup" id="codeWrap"><label for="fCode">Mã tham gia</label><input id="fCode" autocomplete="off" placeholder="L&amp;D gửi kèm link"></div>
+  <div data-for="verify-mail"><label for="fOtp">Mã xác nhận</label><input id="fOtp" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="6 chữ số trong email"></div>
+  <div data-for="verify-nick"><label for="fNick2">Nickname đã đăng ký</label><input id="fNick2" autocomplete="nickname" maxlength="40"></div>
+  <div data-for="verify"><label for="fNewPin">Đặt mã PIN</label><input id="fNewPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" placeholder="6 chữ số, dùng để vào học các lần sau"></div>
+  <div data-for="admin"><label for="fPw">Mật khẩu</label><input id="fPw" type="password" autocomplete="current-password"></div>
   <div class="err" id="authErr" role="alert"></div>
   <button class="go" id="authGo">Vào học</button>
-  <p class="swap" id="swapLine"><span id="swapText">Chưa có tài khoản?</span> <button type="button" class="link" id="swapSignup">Đăng ký</button></p>
+  <p class="swap" data-for="login"><button type="button" class="link" data-go="reset">Quên hoặc chưa có mã PIN?</button></p>
+  <p class="swap" data-for="login"><span>Chưa có tài khoản?</span> <button type="button" class="link" data-go="signup">Đăng ký</button></p>
+  <p class="swap" data-for="signup reset verify"><button type="button" class="link" data-go="login">← Quay lại đăng nhập</button></p>
   <button type="button" class="link quiet" id="swapAdmin">Đăng nhập quản trị</button>
  </form>
 </div>
@@ -192,38 +195,43 @@ document.addEventListener('click',e=>{if(!$('menu').hidden&&!e.target.closest('#
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menu').hidden){menuOpen(false);$('acct').focus()}});
 $('logout').onclick=async()=>{await API.post('/api/logout').catch(()=>{});sessionStorage.setItem('bye','1');location.hash='';location.reload()};
 
-let admin=false,signup=false,cfg={};
-function setMode(a,su=signup){admin=a;signup=su&&!a;
- $('adminFields').hidden=!a;$('signupFields').hidden=!signup;$('swapLine').hidden=a;
- $('nickWrap').hidden=a||(cfg.mail&&!signup); // with email links, returning learners only need their email
- $('authTitle').textContent=a?'Quản trị L&D':signup?'Đăng ký':'Vào học';
- $('authSub').textContent=a?'Dành cho tài khoản L&D được tạo sẵn':signup?'Chỉ làm một lần':cfg.mail?'Nhập email, chúng tôi gửi link đăng nhập':'Dùng email và nickname bạn đã đăng ký';
- $('authGo').textContent=a?'Đăng nhập':signup?'Đăng ký và vào học':cfg.mail?'Gửi link đăng nhập':'Vào học';
- $('swapText').textContent=signup?'Đã có tài khoản?':'Chưa có tài khoản?';$('swapSignup').textContent=signup?'Vào học':'Đăng ký';
- $('swapAdmin').textContent=a?'Tôi là học viên':'Đăng nhập quản trị';
- $('authErr').textContent='';$('authOk').hidden=true}
-$('swapSignup').onclick=()=>setMode(false,!signup);
-$('swapAdmin').onclick=()=>setMode(!admin,false);
+// Learner sign-in: email + 6-digit PIN. Sign-up and "forgot PIN" confirm the email once with a 6-digit code
+// typed right here (no links), then the learner sets a PIN. modes: login | signup | reset | verify | admin
+let mode='login',flow='signup',cfg={};
+const TEXT={login:['Vào học','Dùng email và mã PIN của bạn','Vào học'],
+ signup:['Đăng ký','Chỉ làm một lần','Gửi mã xác nhận'],
+ reset:['Đặt mã PIN','Nhập email đã đăng ký, chúng tôi gửi mã xác nhận','Gửi mã xác nhận'],
+ verify:['Xác nhận email','','Hoàn tất và vào học'],
+ admin:['Quản trị L&D','Dành cho tài khoản L&D được tạo sẵn','Đăng nhập']};
+function setMode(m,sub){mode=m;
+ const keys=[m,m==='verify'?(cfg.mail?'verify-mail':flow==='reset'?'verify-nick':''):''];
+ document.querySelectorAll('#authForm [data-for]').forEach(el=>{const f=el.dataset.for.split(' ');el.hidden=!keys.some(k=>k&&f.includes(k))});
+ if(m==='signup')$('codeWrap').hidden=!cfg.needCode;
+ const [t,st,go]=TEXT[m];$('authTitle').textContent=t;$('authSub').textContent=sub||(m==='reset'&&!cfg.mail?'Nhập email đã đăng ký':st);$('authGo').textContent=(m==='signup'||m==='reset')&&!cfg.mail?'Tiếp tục':go;
+ $('swapAdmin').textContent=m==='admin'?'Tôi là học viên':'Đăng nhập quản trị';$('swapAdmin').hidden=m==='verify';
+ $('authErr').textContent='';$('authOk').hidden=true;
+ const first=[...document.querySelectorAll('#authForm input,#authForm select')].find(el=>!el.closest('[hidden]')&&!el.value);if(first&&document.activeElement!==document.body)first.focus()}
+document.getElementById('authForm').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){flow=b.dataset.go;setMode(b.dataset.go)}});
+$('swapAdmin').onclick=()=>setMode(mode==='admin'?'login':'admin');
+const v=id=>$(id).value.trim();
 $('authForm').onsubmit=async e=>{e.preventDefault();$('authErr').textContent='';$('authGo').disabled=true;
  try{
-  if(admin)await API.post('/api/login',{email:$('fEmail').value,password:$('fPw').value});
-  else{if(signup&&!$('fTeam').value)throw new Error('Hãy chọn team của bạn');
-   const r=await API.post('/api/learner',signup?{email:$('fEmail').value,nickname:$('fNick').value,code:$('fCode').value,team:$('fTeam').value}:{email:$('fEmail').value,nickname:$('fNick').value});
-   if(r.sent){showSent($('fEmail').value);return}}
+  if(mode==='admin')await API.post('/api/login',{email:v('fEmail'),password:$('fPw').value});
+  else if(mode==='login')await API.post('/api/learner/login',{email:v('fEmail'),pin:v('fPin')});
+  else if(mode==='signup'||mode==='reset'){
+   if(mode==='signup'&&!v('fTeam'))throw new Error('Hãy chọn team của bạn');
+   const r=await API.post('/api/learner/code',{email:v('fEmail'),purpose:mode,nickname:v('fNick'),team:v('fTeam'),code:v('fCode')});
+   setMode('verify',r.noMail?(flow==='reset'?'Nhập nickname bạn đã đăng ký và đặt mã PIN mới':'Đặt mã PIN để vào học các lần sau')
+    :`Nếu ${v('fEmail')} có thể nhận mã, chúng tôi vừa gửi mã 6 số. Mã có hiệu lực 10 phút, hãy xem cả mục Spam.`);if(r.noMail)$('authTitle').textContent='Đặt mã PIN';return}
+  else await API.post('/api/learner/verify',{email:v('fEmail'),otp:v('fOtp'),pin:v('fNewPin'),nickname:flow==='signup'?v('fNick'):v('fNick2'),team:v('fTeam'),code:v('fCode')});
   startApp(await API.get('/api/me'));
- }catch(err){$('authErr').textContent=!admin&&!signup&&/chưa đăng ký|chọn team|Mã tham gia/.test(err.message)?'Email này chưa có tài khoản. Bấm "Đăng ký" bên dưới để tạo.':err.message}finally{$('authGo').disabled=false}};
-
-function showSent(email){[...$('authForm').children].forEach(c=>{if(c.id!=='sentBox'&&!c.classList.contains('tape'))c.dataset.hid=c.hidden?'1':'',c.hidden=true});
- $('sentBox').hidden=false;$('sentText').textContent=`Nếu ${email} hợp lệ, link đăng nhập đã được gửi tới hộp thư. Link có hiệu lực 15 phút và chỉ dùng được một lần — hãy kiểm tra cả mục Spam.`}
-$('sentBack').onclick=()=>{[...$('authForm').children].forEach(c=>{if(c.id!=='sentBox'&&!c.classList.contains('tape'))c.hidden=c.dataset.hid==='1'});$('sentBox').hidden=true};
+ }catch(err){$('authErr').textContent=err.message}finally{$('authGo').disabled=false}};
 (async()=>{
  cfg=await fetch('/api/config').then(r=>r.json());
  $('fTeam').insertAdjacentHTML('beforeend',cfg.teams.map(t=>`<option>${t.replace(/&/g,'&amp;')}</option>`).join(''));
- $('codeWrap').hidden=!cfg.needCode;
  const r=await fetch('/api/me',{credentials:'same-origin'});
- if(r.ok)startApp(await r.json());else{$('auth').hidden=false;setMode(false,false);
-  if(sessionStorage.getItem('bye')){sessionStorage.removeItem('bye');$('authOk').hidden=false;$('authOk').textContent='Bạn đã đăng xuất.'}
-  if(location.hash==='#link-het-han'){$('authErr').textContent='Link đăng nhập đã hết hạn hoặc đã được dùng. Hãy nhập email để nhận link mới.';history.replaceState(null,'','/')}}
+ if(r.ok)startApp(await r.json());else{$('auth').hidden=false;setMode('login');
+  if(sessionStorage.getItem('bye')){sessionStorage.removeItem('bye');$('authOk').hidden=false;$('authOk').textContent='Bạn đã đăng xuất.'}}
 })();
 }
 </script>

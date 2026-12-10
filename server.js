@@ -16,7 +16,7 @@ const TEAMS = (process.env.TEAMS || 'Account,BD,Production,L&D,Khác').split(','
 const SHOW_MEMBERS = process.env.SHOW_MEMBERS !== '0'; // brief decision #1: member table in the lead report
 const PUBLIC = path.resolve('public');
 const SEED = path.resolve('seed');
-const SESSION_DAYS = 90;
+const SESSION_DAYS = 365;
 // Magic-link sign-in turns on when an email service is configured (Resend: RESEND_API_KEY + MAIL_FROM).
 const APP_URL = (process.env.APP_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '')).replace(/\/$/, '');
 export const mail = {
@@ -162,63 +162,78 @@ export function seedAdmins(spec = '') {
   return keep.length;
 }
 
-// Learners: email + nickname (+ team on first sign-up). A new email creates the account; a known email signs in when the nickname matches.
-// Without an email service the nickname is the only check (rate-limited); with one, magicStart() sends a sign-in link instead.
-const NO_MATCH = 'Email hoặc nickname chưa khớp với tài khoản đã đăng ký';
-export function learnerAuth({ email, nickname, code, team } = {}) {
-  email = str(email, 120).toLowerCase(); nickname = str(nickname, 40);
-  if (!EMAIL_RE.test(email)) return { status: 400, error: 'Email chưa hợp lệ' };
-  if (nickname.length < 2) return { status: 400, error: 'Nickname cần ít nhất 2 ký tự' };
-  const u = one('SELECT * FROM users WHERE email=?', email);
-  if (u) {
-    if (u.role === 'admin' || normNick(u.name) !== normNick(nickname)) return { status: 401, error: NO_MATCH };
-    const role = learnerRole(email); if (role !== u.role) run('UPDATE users SET role=? WHERE id=?', role, u.id);
-    return { id: u.id };
-  }
-  const bad = signupError({ nickname, code, team });
-  if (bad) return bad;
-  return { id: createLearner(email, nickname, str(team, 40)), created: true };
-}
+// Learners sign in with email + a 6-digit PIN they choose. Email proves ownership once: a 6-digit code (10 min)
+// confirms sign-up and PIN resets, typed on the same page so the session lands in the browser they actually use.
+// The PIN is stored like a password (scrypt, in users.salt/hash; admins keep their password there).
+// Without an email service the nickname stands in for the emailed code (weaker; fine for a closed pilot).
+const NO_MATCH = 'Email hoặc mã PIN chưa đúng';
+const PIN_RE = /^\d{6}$/;
+export const pinError = pin => !PIN_RE.test(pin || '') ? 'Mã PIN gồm đúng 6 chữ số'
+  : /^(\d)\1{5}$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin) ? 'Mã PIN dễ đoán quá, hãy chọn 6 số khác' : null;
+const setPin = (id, pin) => { const salt = crypto.randomBytes(16).toString('hex'); run('UPDATE users SET salt=?, hash=? WHERE id=?', salt, hashPw(pin, salt), id); };
+const pinOk = (u, pin) => !!(u && u.hash && PIN_RE.test(pin || '') && crypto.timingSafeEqual(Buffer.from(hashPw(pin, u.salt), 'hex'), Buffer.from(u.hash, 'hex')));
 function signupError({ nickname, code, team }) {
-  if (str(nickname, 40).length < 2) return { status: 400, error: 'Email này chưa đăng ký — hãy đặt nickname (ít nhất 2 ký tự)' };
-  if (PILOT_CODE && code !== PILOT_CODE) return { status: 403, error: 'Mã tham gia pilot không đúng' };
-  if (!TEAMS.includes(str(team, 40))) return { status: 400, error: 'Hãy chọn team của bạn để đăng ký' };
+  if (str(nickname, 40).length < 2) return { status: 400, error: 'Nickname cần ít nhất 2 ký tự' };
+  if (PILOT_CODE && code !== PILOT_CODE) return { status: 403, error: 'Mã tham gia không đúng' };
+  if (!TEAMS.includes(str(team, 40))) return { status: 400, error: 'Hãy chọn team của bạn' };
   return null;
 }
 const createLearner = (email, nickname, team) =>
   Number(run(`INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,?,?,'','',?)`, email, str(nickname, 40), team, learnerRole(email), Date.now()).lastInsertRowid);
+const learnerByEmail = email => one(`SELECT * FROM users WHERE email=? AND role!='admin'`, email);
 
-// Magic link: a one-time token (15 min) mailed to the address. New emails carry their sign-up details in the token,
-// so the account is only created once the person proves they own the inbox. Admin emails get nothing (same reply).
+export function pinLogin({ email, pin } = {}) {
+  email = str(email, 120).toLowerCase();
+  const u = learnerByEmail(email);
+  if (!pinOk(u, pin)) return { status: 401, error: NO_MATCH };
+  const role = learnerRole(email); if (role !== u.role) run('UPDATE users SET role=? WHERE id=?', role, u.id);
+  return { id: u.id };
+}
+
+// Step 1 of sign-up / PIN reset: mail a 6-digit code. Same reply whether or not the email has an account,
+// and admin emails get no code. Sign-up on an existing email simply becomes a PIN reset.
 const sha = t => crypto.createHash('sha256').update(t).digest('hex');
-export async function magicStart({ email, nickname, code, team } = {}) {
+export async function sendCode({ email, purpose, nickname, team, code } = {}) {
   email = str(email, 120).toLowerCase();
   if (!EMAIL_RE.test(email)) return { status: 400, error: 'Email chưa hợp lệ' };
   const u = one('SELECT role FROM users WHERE email=?', email);
-  if (u?.role === 'admin') return { sent: true };
   let payload = null;
-  if (!u) {
+  if (purpose === 'signup' && !u) {
     const bad = signupError({ nickname, code, team });
     if (bad) return bad;
     payload = JSON.stringify({ nickname: str(nickname, 40), team: str(team, 40) });
   }
-  const token = crypto.randomBytes(32).toString('hex');
-  run('DELETE FROM login_tokens WHERE expires<?', Date.now());
-  run('INSERT INTO login_tokens VALUES(?,?,?,?)', sha(token), email, payload, Date.now() + 15 * 60e3);
-  const link = `${APP_URL}/api/magic?t=${token}`;
-  await mail.send({ to: email, subject: 'Link đăng nhập F.Learning Knowledge Hub',
-    text: `Bấm vào link sau để vào học (hiệu lực 15 phút, dùng một lần):\n${link}\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.`,
-    html: `<p>Bấm nút dưới để vào F.Learning Knowledge Hub. Link có hiệu lực 15 phút và chỉ dùng được một lần.</p><p><a href="${link}" style="display:inline-block;background:#1f2a44;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700">Vào học</a></p><p style="color:#5d6680;font-size:13px">Nếu bạn không yêu cầu, hãy bỏ qua email này.</p>` });
+  if (!mail.enabled) return { noMail: true };
+  if (u?.role === 'admin' || (purpose !== 'signup' && !u)) return { sent: true };
+  const otp = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
+  run('DELETE FROM login_tokens WHERE expires<? OR email=?', Date.now(), email);
+  run('INSERT INTO login_tokens VALUES(?,?,?,?)', sha(email + ':' + otp), email, payload, Date.now() + 10 * 60e3);
+  await mail.send({ to: email, subject: `${otp} là mã xác nhận F.Learning Knowledge Hub`,
+    text: `Mã xác nhận của bạn: ${otp}\n\nNhập mã này trên trang Knowledge Hub để ${u ? 'đặt mã PIN mới' : 'hoàn tất đăng ký'}. Mã có hiệu lực 10 phút.\nNếu bạn không yêu cầu, hãy bỏ qua email này.`,
+    html: `<p>Mã xác nhận F.Learning Knowledge Hub của bạn:</p><p style="font:700 32px/1.2 Inter,Arial,sans-serif;letter-spacing:6px;color:#1f2a44;margin:8px 0 16px">${otp}</p><p>Nhập mã này trên trang Knowledge Hub để ${u ? 'đặt mã PIN mới' : 'hoàn tất đăng ký'}. Mã có hiệu lực 10 phút.</p><p style="color:#5d6680;font-size:13px">Nếu bạn không yêu cầu, hãy bỏ qua email này.</p>` });
   return { sent: true };
 }
-export function magicFinish(token) {
-  if (!/^[a-f0-9]{64}$/.test(token || '')) return null;
-  const t = one('DELETE FROM login_tokens WHERE hash=? RETURNING *', sha(token));
-  if (!t || t.expires < Date.now()) return null;
-  const u = one('SELECT id, role FROM users WHERE email=?', t.email);
-  if (u) return u.role === 'admin' ? null : u.id;
-  const p = JSON.parse(t.payload || 'null');
-  return p && createLearner(t.email, p.nickname, p.team);
+
+// Step 2: code (or nickname without email) + new PIN → account created or PIN set, signed in.
+export function verifyCode({ email, otp, pin, nickname, team, code } = {}) {
+  email = str(email, 120).toLowerCase();
+  const pe = pinError(pin); if (pe) return { status: 400, error: pe };
+  let u = one('SELECT * FROM users WHERE email=?', email);
+  if (u?.role === 'admin') return { status: 401, error: 'Mã xác nhận chưa đúng hoặc đã hết hạn' };
+  if (mail.enabled) {
+    const t = /^\d{6}$/.test(otp || '') && one('SELECT * FROM login_tokens WHERE hash=?', sha(email + ':' + otp));
+    if (!t || t.expires < Date.now()) return { status: 401, error: 'Mã xác nhận chưa đúng hoặc đã hết hạn' };
+    run('DELETE FROM login_tokens WHERE email=?', email);
+    if (!u) { const p = JSON.parse(t.payload || 'null'); if (!p) return { status: 401, error: 'Mã xác nhận chưa đúng hoặc đã hết hạn' }; u = { id: createLearner(email, p.nickname, p.team), created: true }; }
+  } else if (u) {
+    if (normNick(u.name) !== normNick(str(nickname, 40))) return { status: 401, error: 'Email hoặc nickname chưa khớp với tài khoản đã đăng ký' };
+  } else {
+    const bad = signupError({ nickname, code, team }); if (bad) return bad;
+    u = { id: createLearner(email, nickname, str(team, 40)), created: true };
+  }
+  setPin(u.id, pin);
+  run('DELETE FROM sessions WHERE user_id=?', u.id); // a new PIN signs out other devices
+  return { id: u.id, created: !!u.created };
 }
 
 // shortcut: in-memory sliding-window limiter, fine for a single Railway replica; move to the DB if we ever run several.
@@ -437,13 +452,17 @@ export function backupTo(file) { fs.rmSync(file, { force: true }); db.exec(`VACU
 async function admin(req, res, url, me) {
   const p = url.pathname, m = req.method;
   if (p === '/api/admin/users' && m === 'GET')
-    return send(res, 200, q(`SELECT u.id, u.name, u.email, u.team, u.role, u.created_at, COALESCE(SUM(e.xp),0) xp, MAX(e.day) last
+    return send(res, 200, q(`SELECT u.id, u.name, u.email, u.team, u.role, u.created_at, u.hash!='' has_pin, COALESCE(SUM(e.xp),0) xp, MAX(e.day) last
       FROM users u LEFT JOIN events e ON e.user_id=u.id WHERE u.role!='admin' GROUP BY u.id ORDER BY u.team='' DESC, u.team, u.name`));
   const um = /^\/api\/admin\/users\/(\d+)(\/merge)?$/.exec(p);
   if (um) {
     const target = one(`SELECT * FROM users WHERE id=? AND role!='admin'`, +um[1]);
     if (!target) return send(res, 404, { error: 'Không tìm thấy học viên' });
     if (m === 'DELETE') { run('DELETE FROM users WHERE id=?', target.id); return send(res, 200, { ok: true }); }
+    if (url.searchParams.get('action') === 'reset-pin' && m === 'POST') { // learner sets a new PIN via "Quên mã PIN"
+      run(`UPDATE users SET salt='', hash='' WHERE id=?`, target.id); run('DELETE FROM sessions WHERE user_id=?', target.id);
+      return send(res, 200, { ok: true });
+    }
     const b = await readBody(req);
     if (um[2]) {
       const into = one(`SELECT id FROM users WHERE id=? AND role!='admin'`, +b.into);
@@ -549,23 +568,19 @@ async function api(req, res, url) {
   const p = url.pathname, m = req.method;
   if (p === '/api/health') return send(res, 200, { ok: true });
   if (p === '/api/config') return send(res, 200, { teams: TEAMS, needCode: !!PILOT_CODE, mail: mail.enabled });
-  if (p === '/api/learner' && m === 'POST') {
-    const b = await readBody(req), email = str(b.email, 120).toLowerCase();
-    if (limited('ip:' + ipOf(req), 100) || limited('learner:' + email, 6)) return send(res, 429, TOO_MANY);
-    if (mail.enabled) {
-      const r = await magicStart(b).catch(e => { console.error(e); return { status: 502, error: 'Chưa gửi được email. Hãy thử lại sau ít phút.' }; });
-      return r.error ? send(res, r.status, { error: r.error }) : send(res, 200, { sent: true });
-    }
-    const r = learnerAuth(b);
+  if (p.startsWith('/api/learner/') && m === 'POST') {
+    const b = await readBody(req), email = str(b.email, 120).toLowerCase(), step = p.slice(13);
+    if (limited('ip:' + ipOf(req), 100) || limited(`learner-${step}:` + email, step === 'code' ? 4 : 6)) return send(res, 429, TOO_MANY);
+    let r;
+    if (step === 'login') r = pinLogin(b);
+    else if (step === 'code') r = await sendCode(b).catch(e => { console.error(e); return { status: 502, error: 'Chưa gửi được email. Hãy thử lại sau ít phút.' }; });
+    else if (step === 'verify') r = verifyCode(b);
+    else return send(res, 404, { error: 'Không tìm thấy' });
     if (r.error) return send(res, r.status, { error: r.error });
-    newSession(res, req, r.id);
-    return send(res, 200, { ok: true, created: !!r.created });
+    if (r.id) { newSession(res, req, r.id); return send(res, 200, { ok: true, created: !!r.created }); }
+    return send(res, 200, r);
   }
-  if (p === '/api/magic' && m === 'GET') {
-    const id = magicFinish(url.searchParams.get('t'));
-    if (id) newSession(res, req, id);
-    res.writeHead(302, { Location: id ? '/' : '/#link-het-han' }); return res.end();
-  }
+  if (p === '/api/magic') { res.writeHead(302, { Location: '/' }); return res.end(); } // old emailed links
   if (p === '/api/login' && m === 'POST') { // admin only
     const b = await readBody(req);
     if (limited('ip:' + ipOf(req), 100) || limited('admin:' + str(b.email, 120).toLowerCase(), 5)) return send(res, 429, TOO_MANY);

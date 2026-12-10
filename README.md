@@ -38,7 +38,7 @@ npm test           # self-check: điểm, module 70%, streak, báo cáo
 | `LEAD_EMAILS` | Email học viên được xem báo cáo của team mình (Team Lead) | trống |
 | `TEAMS` | Danh sách team học viên chọn khi đăng ký (L&D đổi được sau) | `Account,BD,Production,L&D,Khác` |
 | `SHOW_MEMBERS` | `0` để ẩn bảng thành viên trong báo cáo (quyết định #1 của brief) | hiện |
-| `RESEND_API_KEY`, `MAIL_FROM` | Bật đăng nhập bằng link email qua [Resend](https://resend.com). `MAIL_FROM` dạng `F.Learning Hub <hub@tenmien.com>`, tên miền phải được xác minh trên Resend | tắt |
+| `RESEND_API_KEY`, `MAIL_FROM` | Gửi mã xác nhận 6 số khi đăng ký và đặt lại PIN, qua [Resend](https://resend.com). `MAIL_FROM` dạng `F.Learning Hub <hub@tenmien.com>`, tên miền phải được xác minh trên Resend | tắt |
 | `APP_URL` | Địa chỉ gốc dùng trong link email | `https://$RAILWAY_PUBLIC_DOMAIN` |
 | `OPENAI_API_KEY` | Bật Pip AI: câu hỏi tự do được OpenAI đọc hiểu để chọn bài trong danh mục. Để trống = Pip so khớp từ khóa như cũ | tắt |
 | `OPENAI_MODEL` | Model OpenAI cho Pip | `gpt-5-nano` |
@@ -48,11 +48,14 @@ npm test           # self-check: điểm, module 70%, streak, báo cáo
 Màn đăng nhập có 2 lựa chọn ở đầu: **Học viên** (chia tiếp "Đã có tài khoản" / "Đăng ký mới") và **Quản trị L&D**. Trong app, góc phải thanh tab hiện tên và vai trò (Học viên · Team Lead · Quản trị L&D); bấm vào để xem email, team, quyền của vai trò và nút Đăng xuất.
 
 - **Quản trị (L&D):** tạo sẵn qua `ADMIN_ACCOUNTS`, đăng nhập bằng email + mật khẩu ở "Đăng nhập quản trị". Danh sách được áp lại mỗi lần server khởi động: đổi mật khẩu trong biến là có hiệu lực, xóa một dòng là tài khoản đó mất quyền quản trị. Quản trị xem báo cáo mọi team, gán team cho học viên và duyệt tài liệu chia sẻ; không xuất hiện trong báo cáo hay bảng xếp hạng.
-- **Học viên:** tự đăng ký trên giao diện Hub với **email + nickname + team** (thêm mã pilot nếu có đặt `PILOT_CODE`).
-  - **Khi đã cấu hình email (`RESEND_API_KEY` + `MAIL_FROM`):** học viên nhập email và nhận link đăng nhập (hiệu lực 15 phút, dùng một lần). Tài khoản mới chỉ được tạo khi người đó bấm link, tức là đã chứng minh sở hữu hộp thư.
-  - **Khi chưa cấu hình:** vào lại bằng đúng email + nickname (không phân biệt hoa thường). Ai biết cả hai thì vào được tài khoản đó, nên bật email trước khi mời toàn công ty.
-- Chống dò: tối đa 6 lần thử mỗi email và 100 lần mỗi IP trong 15 phút (5 lần cho đăng nhập quản trị). Sai nickname và email quản trị nhận cùng một thông báo.
-- Phiên đăng nhập hết hạn sau 90 ngày. Đổi email hoặc nickname trong tab Quản trị sẽ đăng xuất người đó khỏi mọi thiết bị.
+- **Học viên:** đăng nhập bằng **email + mã PIN 6 số** do chính họ đặt, trên máy nào cũng được, phiên giữ 1 năm.
+  - **Đăng ký (một lần):** email, nickname, team (và mã tham gia nếu có `PILOT_CODE`), rồi nhập **mã xác nhận 6 số** gửi qua email ngay trên trang và đặt PIN. Tài khoản chỉ được tạo khi mã đúng.
+  - **Quên hoặc chưa có PIN:** "Quên hoặc chưa có mã PIN?", nhập email, nhận mã 6 số, đặt PIN mới. Đặt PIN mới sẽ đăng xuất các thiết bị khác. Học viên cũ (trước khi có PIN) dùng đường này lần đầu.
+  - Mã xác nhận hiệu lực 10 phút, dùng một lần; tối đa 4 lần gửi mã và 6 lần nhập trong 15 phút mỗi email. PIN được lưu dạng băm (scrypt); PIN quá dễ đoán (111111, 123456…) bị từ chối.
+  - **Khi chưa cấu hình email:** bước mã xác nhận được thay bằng nickname đã đăng ký (yếu hơn, chỉ nên dùng khi pilot khép kín).
+  - L&D có nút **Đặt lại mã PIN** trong Quản trị → Học viên.
+- Chống dò: tối đa 6 lần thử mỗi email và 100 lần mỗi IP trong 15 phút (5 lần cho đăng nhập quản trị). Sai PIN, email không tồn tại và email quản trị nhận cùng một thông báo.
+- Phiên đăng nhập hết hạn sau 1 năm. Đổi email hoặc nickname trong tab Quản trị sẽ đăng xuất người đó khỏi mọi thiết bị.
 
 ## Pip AI (OpenAI)
 
