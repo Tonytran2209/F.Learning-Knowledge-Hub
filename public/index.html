@@ -85,18 +85,18 @@ nav button{font-weight:600;border-radius:14px}
 }
 
 /* Reserve space for navigation so it never covers a page or its controls. */
-.stage{inset:52px 0 0}
-nav{left:0;right:0;top:0;bottom:auto;transform:none;width:auto;max-width:none;height:52px;padding:4px max(3vw,12px);gap:4px;border-radius:0;background:#22314f;box-shadow:none;border-bottom:1px solid rgba(255,255,255,.12);align-items:center}
-nav button{flex:none;max-width:none;height:44px;min-height:44px;padding:0 14px;gap:8px;border-radius:10px;font-size:13px;opacity:1}
+.stage{inset:0 0 calc(56px + env(safe-area-inset-bottom))}
+nav{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;max-width:none;height:calc(56px + env(safe-area-inset-bottom));padding:6px max(3vw,12px) calc(6px + env(safe-area-inset-bottom));gap:6px;justify-content:center;border-radius:0;background:#22314f;box-shadow:none;border-top:1px solid rgba(255,255,255,.12);align-items:center}
+nav button{flex:none;max-width:none;height:44px;min-height:44px;padding:0 16px;gap:8px;border-radius:999px;font-size:13px;opacity:1}
 nav button:hover{background:rgba(255,255,255,.08)}
 nav button.on,nav button.on:hover{background:#fde3d8;color:#1f2a44}
 nav button svg{width:18px;height:18px}
-nav .acct{margin-left:auto;padding:0 8px 0 4px;gap:8px;border:0;background:rgba(255,255,255,.1)}
+nav .acct{margin-left:4px;border-radius:999px;padding:0 8px 0 4px;gap:8px;border:0;background:rgba(255,255,255,.1)}
 nav .acct .av{width:32px;height:32px}
 @media(max-width:640px){
  .stage{inset:0 0 calc(60px + env(safe-area-inset-bottom))}
  nav{top:auto;bottom:0;height:calc(60px + env(safe-area-inset-bottom));padding:4px 8px calc(4px + env(safe-area-inset-bottom));gap:4px;border-top:1px solid rgba(255,255,255,.12);border-bottom:0}
- nav button[data-t]{flex:1;flex-direction:column;gap:2px;height:52px;padding:4px 0;font-size:11px;line-height:14px}
+ nav button[data-t]{flex:0 1 72px;flex-direction:column;gap:2px;height:52px;padding:4px 8px;font-size:11px;line-height:14px;border-radius:999px;min-width:44px}
  nav button[data-t] .lbl{white-space:nowrap}
  nav button[data-t] svg{width:18px;height:18px}
  nav .acct{flex:none;width:44px;padding:0;margin-left:0;background:none}
@@ -195,7 +195,7 @@ function setAccount(u){
  $('mTeam').textContent=u.team||'Chưa phân team';$('mCan').textContent=r[1];
  $('acct').title=`${u.name} · ${r[0]}`;
 }
-// Anchor the account menu below the top bar, or above the mobile bottom bar.
+// Keep the account menu above the bottom navigation and inside the viewport.
 function placeMenu(){const r=$('acct').getBoundingClientRect(),m=$('menu'),w=m.offsetWidth;
  m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';
  const bottom=r.top>innerHeight/2;
