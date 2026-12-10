@@ -123,3 +123,9 @@ Lệnh khởi động đặt bằng biến `RAILPACK_START_CMD=node --no-warning
 - Khóa học chỉ dựng lại bài tập khi chọn đáp án; mở/đóng mục lục giữ nguyên DOM bài học và nội dung đang nhập. Thanh tiến độ và mục lục được cập nhật khi hoàn thành hoạt động hoặc chuyển bài.
 - Băm PIN/mật khẩu, gzip và đọc file tĩnh chạy bất đồng bộ. Định dạng hash và cookie không đổi, tài khoản hiện có tiếp tục đăng nhập bình thường.
 - SQLite vẫn chạy một replica; index `events(user_id, day)` hỗ trợ thống kê tuần và bảng điểm team. Các truy vấn vẫn đồng bộ: khi dữ liệu báo cáo tăng lớn cần đo lại thời gian truy vấn trước khi tách sang worker hoặc chuyển hệ quản trị dữ liệu.
+
+### Kiểm tra và làm lại bài thực hành
+
+Với bài sắp xếp, nối cặp, trắc nghiệm và điền từ: chọn đáp án rồi bấm **Kiểm tra**. Khi sai, chỉ hiện **Chưa đúng**, không hiển thị đáp án đúng; bấm **Làm lại** để chọn lại. Nút này hiện cả trước khi kiểm tra và sau kết quả sai, chỉ ẩn khi kiểm tra đúng. Sidebar giữ dấu X cho kết quả sai đến khi một lần kiểm tra sau trả lời đúng, kể cả khi chuyển bài, làm lại hoặc tải lại trang. Bài phản tư vẫn dùng thao tác lưu, không chấm đúng/sai.
+
+Thanh trên cùng hiển thị phần trăm hoạt động thực tế đã thực hiện: bài đã đánh dấu đọc + bài thực hành đã kiểm tra + bài phản tư đã lưu, chia cho tổng hoạt động của module. Chỉ chọn đáp án hoặc mở bài chưa tăng tiến độ; bài đã kiểm tra sai vẫn được tính là đã thực hiện. Làm lại không làm giảm phần trăm hay cộng trùng XP. Mốc hoàn thành module vẫn là ít nhất 70% hoạt động; báo cáo vẫn giữ kết quả đúng/sai của lần kiểm tra đầu tiên. Dữ liệu bài làm cũ được chuyển đổi khi mở module, không cần xóa tiến độ.
