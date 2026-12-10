@@ -246,6 +246,29 @@ html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
 .navList li.active .navItem{background:color-mix(in srgb,var(--coralfill) 14%,var(--paper));color:var(--ink);font-weight:600;box-shadow:none}
 .navList li.active:not(.done) .dot{color:var(--coral);box-shadow:inset 0 0 0 2px var(--coralfill)}
 @media(max-width:760px){.sidebar{background:none;box-shadow:none;padding:0;margin:12px 16px 0}body.toc .sidebar{display:flex}}
+
+/* group progress lives inside the header row */
+.navHead .gbar{width:44px;height:4px;margin:0;border-radius:999px;background:var(--soft);overflow:hidden;flex:none}
+.navHead:hover .gbar{background:var(--paper)}
+.navGroup{padding:4px 4px 6px}
+.navList{padding-top:4px}
+/* card navigation: compact ‹ 2/3 › at the top right, a named next step at the bottom */
+.card{padding-top:clamp(24px,3vw,40px)}
+.cardNav{position:absolute;top:16px;right:16px;display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.cardNav span{min-width:36px;text-align:center}
+.navBtn{width:36px;height:36px;min-height:36px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--ink)}
+.navBtn:hover:not(:disabled){background:var(--line2)}
+.navBtn:disabled{opacity:.35;cursor:default}
+.navBtn svg,#dockNext svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card .kicker{padding-right:132px}
+.dock div{justify-content:space-between}
+.dock .count{display:none}
+#dockBack{order:0}
+#dockNext{order:1;margin-left:auto;height:auto;min-height:52px;padding:8px 16px 8px 24px;gap:12px;max-width:min(420px,70%);text-align:left}
+#dockNext .nx{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+#dockNext small{font-size:12px;font-weight:500;opacity:.75}
+#dockNext b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){.card .kicker{padding-right:120px}#dockNext{max-width:72%}}
 </style>
 </head>
 <body>
@@ -396,8 +419,8 @@ function navGroup(sec,label,items){
  const open=!!S.sidebarOpen[sec],n=items.filter(it=>it.done).length,cur=S.tab===sec;
  return `<section class="navGroup ${cur?'here':''}">
   <button class="navHead ${open?'open':''}" data-a="toggleSec" data-sec="${sec}" aria-expanded="${open}">
-   <span class="chev">${CHEV}</span><span class="ttl">${label}</span><span class="cnt">${n}/${items.length}</span></button>
-  <div class="gbar" aria-hidden="true"><i style="width:${items.length?Math.round(n/items.length*100):0}%"></i></div>
+   <span class="chev">${CHEV}</span><span class="ttl">${label}</span>
+   <span class="gbar" aria-hidden="true"><i style="width:${items.length?Math.round(n/items.length*100):0}%"></i></span><span class="cnt">${n}/${items.length}</span></button>
   ${open?`<ol class="navList">${items.map((it,i)=>{const act=cur&&it.active;
    return `<li class="${it.done?'done':''} ${act?'active':''}"><button class="navItem" data-a="goto" data-sec="${sec}" data-idx="${i}" ${act?'aria-current="step"':''}>
     <span class="dot">${it.done?CHECK:i+1}</span><span class="lbl">${it.label}</span></button></li>`}).join('')}</ol>`:''}
@@ -431,18 +454,24 @@ function renderShell(){
 }
 // back/next sits right under the card (end of what the learner just read), never floating over content
 const DOCK=$('dock');
+const where=()=>{const list=S.tab==='read'?M.reads:PR,idx=S.tab==='read'?S.readIdx:S.practiceIdx;
+ const next=idx<list.length-1?(S.tab==='read'?M.reads[idx+1].title:(PR[idx+1].label||TYPE_LABEL[PR[idx+1].type])):S.tab==='read'?'Phần Thực hành':'Phần Đọc thêm';
+ return{list,idx,next,first:S.tab==='read'&&idx===0}};
 function renderStage(){
  $('stage').innerHTML=S.tab==='read'&&M.reads.length?renderReadCurrent():S.tab==='practice'&&PR.length?renderPracticeCurrent():renderMore();
+ const card=$('stage').querySelector('.card');
+ if(card&&S.tab!=='more'){const w=where();
+  card.insertAdjacentHTML('afterbegin',`<div class="cardNav"><button class="navBtn" data-a="prev" aria-label="Mục trước" ${w.first?'disabled':''}><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span>${w.idx+1}/${w.list.length}</span><button class="navBtn" data-a="next" aria-label="Mục tiếp theo: ${w.next.replace(/"/g,'&quot;')}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>`)}
  $('stage').appendChild(DOCK);
 }
 function updateDock(){
  const dock=DOCK;
  if(S.tab==='more'){dock.classList.add('hide');return}
  dock.classList.remove('hide');
- const list=S.tab==='read'?M.reads:PR,idx=S.tab==='read'?S.readIdx:S.practiceIdx;
- $('dockCount').textContent=`Mục ${idx+1}/${list.length}`;
- $('dockBack').disabled=S.tab==='read'&&idx===0;
- $('dockNext').textContent=idx<list.length-1?'Tiếp theo':S.tab==='read'?'Tiếp: Thực hành':'Tiếp: Đọc thêm';
+ const w=where();
+ $('dockCount').textContent='';
+ $('dockBack').disabled=w.first;
+ $('dockNext').innerHTML=`<span class="nx"><small>Tiếp theo</small><b>${w.next}</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 }
 function render(){renderShell();renderSidebar();renderStage();updateDock();save()}
 const goTop=()=>scrollTo({top:0,behavior:'smooth'});
@@ -457,8 +486,12 @@ $('dockNext').onclick=()=>{
  render();goTop();
 };
 
+document.addEventListener('keydown',e=>{if(!M||S.tab==='more'||e.altKey||e.metaKey||e.ctrlKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+ if(e.key==='ArrowRight')$('dockNext').onclick();else if(e.key==='ArrowLeft'&&!$('dockBack').disabled)$('dockBack').onclick()});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||!M)return;const a=b.dataset.a,id=b.dataset.p,p=id&&spec(id),v=b.dataset.v;
+ if(a==='prev'){if(!b.disabled)$('dockBack').onclick();return}
+ if(a==='next'){$('dockNext').onclick();return}
  if(a==='toggleSec'){const sec=b.dataset.sec;S.sidebarOpen[sec]=!S.sidebarOpen[sec];render();return}
  if(a==='goto'){const sec=b.dataset.sec,idx=+b.dataset.idx;S.tab=sec;if(sec==='read')S.readIdx=idx;if(sec==='practice')S.practiceIdx=idx;
   S.sidebarOpen[sec]=true;setToc(false);render();goTop();return}

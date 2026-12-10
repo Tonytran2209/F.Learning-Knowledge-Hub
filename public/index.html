@@ -168,7 +168,7 @@ const $=id=>document.getElementById(id);
 function show(t){
  if(!tabs.includes(t))t='hub';
  tabs.forEach(k=>{const f=$('f-'+k);const on=k===t;if(on&&!f.src)f.src=f.dataset.src;f.classList.toggle('on',on)});
- document.querySelectorAll('nav button[data-t]').forEach(b=>{b.title=b.textContent.trim();const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-current',on?'page':'false')});
+ document.querySelectorAll('nav button[data-t]').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-current',on?'page':'false')});
 }
 // pages ask the shell to switch tab (e.g. Hub → "Mở khóa học"), and to refresh after progress elsewhere
 addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};
