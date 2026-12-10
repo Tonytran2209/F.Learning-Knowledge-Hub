@@ -63,6 +63,17 @@ if (!one('SELECT 1 v FROM modules LIMIT 1'))
 // One-time migration: Module 1 events were stored without the module prefix before modules became data.
 run(`UPDATE events SET item='comm-m1:'||item WHERE type IN ('course_read','practice_check','reflection','more_read') AND instr(item,':')=0`);
 run(`UPDATE state SET key='course-comm-m1' WHERE key='course-m1' AND NOT EXISTS (SELECT 1 FROM state s2 WHERE s2.user_id=state.user_id AND s2.key='course-comm-m1')`);
+// One-time cleanup (Dec 2026): hide what learners cannot actually learn: sample and placeholder AI posts, and
+// catalogue units that no module teaches yet. Hidden, not deleted: L&D unhides a unit in Quản trị once it has content.
+// Runs once (meta flag), so anything L&D unhides later stays visible.
+db.exec('CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+if (!one(`SELECT 1 v FROM meta WHERE key='hide-demo-content'`)) {
+  const r = run(`UPDATE content SET hidden=1, updated_at=? WHERE hidden=0 AND (
+      (kind='ai' AND json_extract(json,'$.src') IN ('sample','gap'))
+      OR (kind='unit' AND id NOT IN (SELECT json_extract(json,'$.unit') FROM modules WHERE json_extract(json,'$.unit') IS NOT NULL)))`, Date.now());
+  run(`INSERT INTO meta VALUES('hide-demo-content',?)`, `${new Date().toISOString()} · ${r.changes} hidden`);
+  console.log(`content cleanup: ${r.changes} demo/placeholder items hidden`);
+}
 
 let MODS = [];
 const loadModules = () => { MODS = q('SELECT id, published, json FROM modules ORDER BY sort, id').map(r => ({ ...moduleInfo(JSON.parse(r.json)), published: !!r.published })); };
@@ -330,7 +341,9 @@ export function buildReport(viewer, { period = 'week', date = vnDay(), team, mod
 function listContent(all) {
   const rows = q(`SELECT id, kind, sort, hidden, json, updated_at FROM content ${all ? '' : 'WHERE hidden=0'} ORDER BY sort, id`)
     .map(r => ({ id: r.id, kind: r.kind, ...JSON.parse(r.json), ...(all ? { hidden: !!r.hidden, updated_at: r.updated_at } : {}) }));
-  return { ai: rows.filter(r => r.kind === 'ai'), units: rows.filter(r => r.kind === 'unit') };
+  const out = { ai: rows.filter(r => r.kind === 'ai'), units: rows.filter(r => r.kind === 'unit') };
+  if (!all) out.titles = Object.fromEntries(q('SELECT id, json FROM content').map(r => [r.id, JSON.parse(r.json).t]));
+  return out;
 }
 const TAGS = v => (Array.isArray(v) ? v : String(v || '').split('|')).map(t => String(t).trim()).filter(Boolean).slice(0, 40);
 function cleanContent(kind, b) {

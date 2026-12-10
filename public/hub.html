@@ -252,6 +252,7 @@ html.embedded .composer{bottom:calc(var(--dock) + 8px)}
 .relItem b{display:block;font-weight:500;font-size:15px;line-height:1.45}
 .relItem .small{display:block;margin-top:4px;font-size:13px}
 @media(max-width:820px){.lesson{grid-template-columns:minmax(0,1fr);gap:32px}.lessonTitle{margin-top:20px}.qa div{font-size:16px}}
+.field .soon{margin-top:auto;color:rgba(31,36,51,.75);font-weight:500}
 </style>
 </head>
 <body>
@@ -290,7 +291,7 @@ const STARTERS=['Giúp tôi làm việc thông minh hơn với AI','Tôi đang g
 const XSELL=['x-silent','x-sig','x-time','x-dem'],XSELL_L=['Hiểu sự im lặng của khách','Nhận ra tín hiệu liên quan','Chọn đúng thời điểm','Xác định cơ hội tiếp theo'];
 
 // recommendations name specific items; drop any that L&D has hidden so nothing points at missing content
-function recommend(text,done){const r=recommendRaw(text,done);if(r.recs){r.recs=r.recs.filter(o=>o.ids.every(i=>byId[i]));if(!r.recs.length&&!r.gap)return{mood:'think',say:'Nội dung phù hợp hiện đang được L&D cập nhật. Bạn thử hỏi theo cách khác nhé.',chips:[STARTERS[3]]}}return r}
+function recommend(text,done){const r=recommendRaw(text,done);if(r.recs){r.recs=r.recs.filter(o=>o.ids.every(i=>byId[i]));if(!r.recs.length&&!r.gap)return{mood:'think',say:'Nội dung cho chủ đề này đang được L&D chuẩn bị, nên hiện chưa có bài để học. Mình đã ghi lại câu hỏi của bạn thành một nhu cầu học để L&D ưu tiên.',gap:text,chips:[STARTERS[3]]}}return r}
 function recommendRaw(text,done){
  const q=norm(text);
  if(q===norm(STARTERS[0]))return{mood:'happy',say:'Tuyệt. Bạn muốn AI gánh bớt phần nào trong công việc trước?',chips:['Viết email cho khách','Review kịch bản & storyboard','Đọc brief dài','Xem cập nhật AI tuần này']};
@@ -407,7 +408,7 @@ function App(){
   ${route==='learn'&&html`<${Learn} ...${P}/>`}
   ${route==='library'&&html`<${Library} ...${P}/>`}
   ${route==='race'&&html`<${Race} ...${P}/>`}
-  <p className="foot">Bản pilot · nội dung có nhãn "Mẫu" là nội dung minh họa. Module đang mở: Khóa Giao tiếp · Module 1. Tiến độ được lưu theo tài khoản của bạn.</p>
+  <p className="foot">Bản pilot · thư viện chỉ hiện nội dung đã có thể học, các khóa khác sẽ được L&D bổ sung dần. Tiến độ được lưu theo tài khoản của bạn.</p>
   ${toast&&html`<div className="toast" role="status">${toast}</div>`}
   ${cel[0]&&html`<div className="modal" onClick=${()=>setCel(q=>q.slice(1))}><div className="paper" onClick=${e=>e.stopPropagation()}><span className="tape t1"></span><${Pip} size="140" mood="cheer"/><h2 style=${{margin:'16px 0 8px'}}>${cel[0].title}</h2><p>${cel[0].line}</p><button className="btn" onClick=${()=>setCel(q=>q.slice(1))}>Học tiếp</button></div></div>`}`;
 }
@@ -472,7 +473,7 @@ function Home({me,ui,go,send,open,rank,rankList,toggleSave}){
   </div>
  </div></section>
 
- <section className="fields">${Object.entries(PILLARS).map(([k,p])=>{const items=ALL.filter(u=>u.p===k);const courses=[...new Set(items.map(u=>u.c))];return html`<div key=${k} className="field" style=${{'--c':p.col,'--bg-c':`var(--${k}-bg)`}}><h3>${p.n}</h3><p>${p.d}</p><ul>${(k==='ai'?[...new Set(AI.map(a=>a.cat))]:courses).slice(0,4).map(c=>html`<li key=${c}>${c}</li>`)}</ul><button className="btn soft" onClick=${()=>{try{sessionStorage.setItem('fhub-tab',k)}catch(e){}go('library')}}>Khám phá ${items.length} mục</button></div>`})}</section>`;
+ <section className="fields">${Object.entries(PILLARS).map(([k,p])=>{const items=ALL.filter(u=>u.p===k);const courses=[...new Set(items.map(u=>u.c))];return html`<div key=${k} className="field" style=${{'--c':p.col,'--bg-c':`var(--${k}-bg)`}}><h3>${p.n}</h3><p>${p.d}</p><ul>${(k==='ai'?[...new Set(AI.map(a=>a.cat))]:courses).slice(0,4).map(c=>html`<li key=${c}>${c}</li>`)}</ul>${items.length?html`<button className="btn soft" onClick=${()=>{try{sessionStorage.setItem('fhub-tab',k)}catch(e){}go('library')}}>Khám phá ${items.length} mục</button>`:html`<p className="small soon">Nội dung đang được L&D chuẩn bị</p>`}</div>`})}</section>`;
 }
 
 function RecCard({o,main,open}){
@@ -560,10 +561,10 @@ function Library({me,open}){
  const items=ALL.filter(u=>(q?true:u.p===tab)&&(!nq||norm(u.t+' '+u.c+' '+u.tags.join(' ')).includes(nq)));
  const groups={};items.forEach(u=>{const k=u.g;(groups[k]=groups[k]||{});(groups[k][u.c]=groups[k][u.c]||[]).push(u)});
  return html`<section className="band"><div className="wrap">
-  <h1>Thư viện kiến thức</h1><p className="small">Thích tự duyệt? Toàn bộ F.Learning Knowledge Map ở một chỗ.</p>
+  <h1>Thư viện kiến thức</h1><p className="small">Mọi nội dung đã có thể học trong Hub. Các khóa khác sẽ được L&D bổ sung dần.</p>
   <input className="search" value=${q} onInput=${e=>setQ(e.target.value)} placeholder="Tìm trong toàn bộ kiến thức…" aria-label="Tìm kiến thức"/>
   ${!q&&html`<div className="tabs">${Object.entries(PILLARS).map(([k,p])=>html`<button key=${k} className=${tab===k?'on':''} onClick=${()=>setTab(k)}>${p.n}</button>`)}</div>`}
-  ${!items.length&&html`<p>Không có kết quả. Thử hỏi Pip — nhu cầu của bạn sẽ được ghi lại cho L&D.</p>`}
+  ${!items.length&&html`<p className="small" style=${{marginTop:16}}>${q?'Không có kết quả. Thử hỏi Pip, nhu cầu của bạn sẽ được ghi lại cho L&D.':'Nội dung ở mục này đang được L&D chuẩn bị. Bạn có thể hỏi Pip để ghi lại điều bạn muốn học.'}</p>`}
   ${Object.entries(groups).map(([g,cs])=>html`<div key=${g} style=${{marginTop:24}}><h3 style=${{marginBottom:4}}>${g}</h3>
    ${Object.entries(cs).map(([c,us])=>html`<details key=${c} open=${us.length<=3||!!q}><summary>${c} <span className="small">${us.filter(u=>me.done[u.id]).length}/${us.length} đã xong</span></summary>
     ${us.map(u=>html`<div key=${u.id} className="item">${dotFor(u)}<button style=${{flex:1,textAlign:'left'}} onClick=${()=>open({kind:kindOf(u),title:u.t,ids:[u.id]},'library')}><b>${u.t}</b><span className="small">${u.s||u.why||''} · ${u.m} phút${me.done[u.id]?' · ✓':''}</span></button></div>`)}</details>`)}</div>`)}

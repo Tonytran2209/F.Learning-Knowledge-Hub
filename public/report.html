@@ -228,7 +228,7 @@ $('date').onchange=()=>{if($('date').value){st.date=$('date').value;load()}};
 $('team').onchange=()=>{st.team=$('team').value;load()};
 $('module').onchange=()=>{st.module=$('module').value;load()};
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.refresh)load()});
-API.get('/api/content').then(c=>{AI_TITLES=Object.fromEntries(c.ai.map(a=>[a.id,a.t]))}).catch(()=>{});
+API.get('/api/content').then(c=>{AI_TITLES=c.titles||Object.fromEntries(c.ai.map(a=>[a.id,a.t]))}).catch(()=>{});
 API.get('/api/me').then(m=>{me=m;
  if(m.user.role==='admin'){return API.get('/api/config').then(c=>{TEAMS=c.teams;$('team').innerHTML=`<option value="all">Tất cả team</option>`+c.teams.map(t=>`<option>${esc(t)}</option>`).join('')+`<option value="none">Chưa phân team</option>`;$('team').hidden=false;st.team='all'})}
 }).then(load);
