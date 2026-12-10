@@ -101,6 +101,16 @@ nav .acct .av{width:36px;height:36px;font-size:14px}
  nav .acct .av{width:40px;height:40px}
 }
 .av{font-family:Inter,system-ui,sans-serif}
+
+/* phones: a true pill dock with icon-only tabs; labels stay for screen readers and as tooltips */
+@media(max-width:640px){
+ nav{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);height:60px;padding:6px;gap:4px;border-radius:999px;justify-content:center;bottom:calc(12px + env(safe-area-inset-bottom))}
+ nav button[data-t]{flex:none;width:56px;height:48px;padding:0;gap:0;border-radius:999px}
+ nav button[data-t] svg{width:22px;height:22px}
+ nav button[data-t] .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ nav .acct{width:48px;height:48px;margin-left:4px;border-radius:50%}
+ nav .acct .av{width:40px;height:40px}
+}
 </style>
 </head>
 <body>
@@ -137,10 +147,10 @@ nav .acct .av{width:36px;height:36px;font-size:14px}
  <iframe id="f-admin" title="Quản trị L&amp;D" data-src="admin.html"></iframe>
 </div>
 <nav aria-label="Điều hướng">
- <button data-t="hub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="lg">Knowledge Hub</span><span class="sh">Hub</span></button>
- <button data-t="course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="M18 8h2v12"/><path d="M8 9h6M8 13h6"/></svg>Khóa học</button>
- <button data-t="report" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Báo cáo</button>
- <button data-t="admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/></svg>Quản trị</button>
+ <button data-t="hub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">Knowledge Hub</span></button>
+ <button data-t="course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="M18 8h2v12"/><path d="M8 9h6M8 13h6"/></svg><span class="lbl">Khóa học</span></button>
+ <button data-t="report" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span class="lbl">Báo cáo</span></button>
+ <button data-t="admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl">Quản trị</span></button>
  <button class="acct" id="acct" aria-haspopup="true" aria-expanded="false" aria-controls="menu" title="Tài khoản"><span class="av" id="av"></span><span class="who"><b id="whoName"></b></span></button>
 </nav>
 <div class="menu" id="menu" role="dialog" aria-label="Tài khoản của bạn" hidden>
@@ -158,7 +168,7 @@ const $=id=>document.getElementById(id);
 function show(t){
  if(!tabs.includes(t))t='hub';
  tabs.forEach(k=>{const f=$('f-'+k);const on=k===t;if(on&&!f.src)f.src=f.dataset.src;f.classList.toggle('on',on)});
- document.querySelectorAll('nav button[data-t]').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-current',on?'page':'false')});
+ document.querySelectorAll('nav button[data-t]').forEach(b=>{b.title=b.textContent.trim();const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-current',on?'page':'false')});
 }
 // pages ask the shell to switch tab (e.g. Hub → "Mở khóa học"), and to refresh after progress elsewhere
 addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};
