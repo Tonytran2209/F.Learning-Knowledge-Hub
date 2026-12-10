@@ -153,3 +153,14 @@ test('report digests: Monday 9:00 weekly and the 1st monthly, leads get their te
   assert.match(outbox.at(-1).subject, /tháng 12\/2026/);
   mail.enabled = false;
 });
+
+test('retrying a checked practice never grants extra XP or rewrites first-attempt reporting', () => {
+  const u = mk('retry@f.vn', 'Retry'), item = 'comm-m1:' + COURSE.checks[0];
+  assert.ok(recordEvent(u, { type: 'practice_check', item, correct: false }).ok);
+  assert.ok(recordEvent(u, { type: 'practice_check', item, correct: true }).dup);
+  const me = buildMe(u);
+  assert.equal(me.xp, 10);
+  assert.equal(me.modules[0].n, 1);
+  const ev = db.prepare("SELECT correct FROM events WHERE user_id=? AND type='practice_check'").all(u.id);
+  assert.deepEqual(ev.map(e => e.correct), [0]);
+});
