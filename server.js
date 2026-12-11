@@ -7,6 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { DatabaseSync, backup } from 'node:sqlite';
+import { createModuleBuilder } from './ai-modules.js';
 import { pathToFileURL } from 'node:url';
 import { XP_RULES, TRACK_ONLY, vnDay, addDays, periodRange, daysBetween, isDay, GOAL_DAYS, streak, longestStreak, badgesFor, BADGES, moduleError, moduleInfo } from './lib.js';
 
@@ -327,6 +328,7 @@ export function recordEvent(u, { type, item = '', meta = null, correct = null })
   // course items are "<module id>:<item id>"
   const mod = COURSE_LIST[type] && modById(item.split(':')[0]);
   if (COURSE_LIST[type] && !(mod && mod[COURSE_LIST[type]].includes(item.slice(mod.id.length + 1)))) return { error: 'Không thuộc khóa học' };
+  if (mod && !mod.published) return u.role==='admin'?{ok:true,preview:true}:{error:'Module chưa được xuất bản'};
   if (type === 'unit_complete' && MODS.some(m => m.unit === item)) return { error: 'Đơn vị này hoàn thành qua khóa học' };
   const metaStr = meta == null ? null : JSON.stringify(meta).slice(0, 2000);
   if (type === 'path_complete') {
@@ -349,6 +351,7 @@ export function recordEvent(u, { type, item = '', meta = null, correct = null })
 
 const lastBeat = new Map(); // shortcut: in-memory rate limit, fine for a single Railway replica
 export function beat(u, page) {
+  if(modById(page)&&!modById(page).published)return;
   page = modById(page) ? page : 'hub'; // course pages beat with their module id
   const now = Date.now();
   if (now - (lastBeat.get(u.id) || 0) < 25e3) return;
@@ -530,6 +533,7 @@ export async function backupTo(file) {
 
 async function admin(req, res, url, me) {
   const p = url.pathname, m = req.method;
+  if (p.startsWith('/api/admin/ai/')) return moduleBuilder.admin(req,res,url,me);
   if (p === '/api/admin/users' && m === 'GET')
     return send(res, 200, q(`SELECT u.id, u.name, u.email, u.team, u.role, u.created_at, u.hash!='' has_pin, COALESCE(SUM(e.xp),0) xp, MAX(e.day) last
       FROM users u LEFT JOIN events e ON e.user_id=u.id WHERE u.role!='admin' GROUP BY u.id ORDER BY u.team='' DESC, u.team, u.name`));
@@ -603,6 +607,8 @@ async function admin(req, res, url, me) {
     const b = await readBody(req), d = b.data;
     const err = moduleError(d); if (err) return send(res, 400, { error: err });
     if (d.id !== mm[1]) return send(res, 400, { error: 'Không đổi được id của module đã có' });
+    const generated = one('SELECT status FROM ai_module_jobs WHERE module_id=?', d.id);
+    if (generated || JSON.parse(one('SELECT json FROM modules WHERE id=?', d.id)?.json || '{}').aiJob) return send(res,409,{error:'Module AI được quản lý tại mục Bản nháp AI; bản đã xuất bản giữ nguyên để bảo toàn tracking.'});
     const old = modById(d.id);
     if (old && !b.force) { // removing an item learners already did would silently drop their progress
       const info = moduleInfo(d), keep = new Set([...info.reads, ...info.checks, ...info.reflections]);
@@ -652,9 +658,9 @@ const send = async (res, code, body) => {
   if (out.length > 1024 && wantsGzip(res)) { out = await gzip(out); h['Content-Encoding'] = 'gzip'; }
   res.writeHead(code, h); res.end(out);
 };
-function readBody(req) {
+function readBody(req, max = 65536) {
   return new Promise((ok, bad) => {
-    let s = ''; req.on('data', c => { s += c; if (s.length > 65536) { bad(new Error('too big')); req.destroy(); } });
+    req.setEncoding('utf8'); let s = ''; req.on('error', bad); req.on('data', c => { s += c; if (Buffer.byteLength(s) > max) { bad(new Error('too big')); req.destroy(); } });
     req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch { bad(new Error('bad json')); } });
   });
 }
@@ -662,6 +668,7 @@ const str = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 
 async function api(req, res, url) {
   const p = url.pathname, m = req.method;
+  if (p.startsWith('/api/ai-worker/')) return moduleBuilder.worker(req,res,url);
   if (p === '/api/health') return send(res, 200, { ok: true });
   if (p === '/api/config') return send(res, 200, { teams: TEAMS, needCode: !!PILOT_CODE, mail: mail.enabled });
   if (p.startsWith('/api/learner/') && m === 'POST') {
@@ -703,6 +710,7 @@ async function api(req, res, url) {
   if (p === '/api/content' && m === 'GET') return send(res, 200, listContent(false));
   if (p === '/api/module' && m === 'GET') {
     const id = url.searchParams.get('id'), list = published();
+    if(id && !list.some(x=>x.id===id) && u.role!=='admin')return send(res,404,{error:'Module chưa được xuất bản'});
     const mod = (id && (u.role === 'admin' ? modById(id) : list.find(x => x.id === id))) || list[0];
     if (!mod) return send(res, 404, { error: 'Chưa có module nào được mở' });
     return send(res, 200, { module: JSON.parse(one('SELECT json FROM modules WHERE id=?', mod.id).json), modules: list.map(x => ({ id: x.id, title: x.title })),
@@ -776,6 +784,7 @@ async function serveStatic(req, res, url) {
 const staticCache = new Map();
 
 await seedAdmins(process.env.ADMIN_ACCOUNTS || '');
+export const moduleBuilder=createModuleBuilder({db,send,readBody,loadModules,limited});
 
 export const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -789,6 +798,7 @@ export const server = http.createServer(async (req, res) => {
   }
 });
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const moduleTimer=setInterval(()=>moduleBuilder.pump(),5000);moduleTimer.unref();moduleBuilder.pump();
   server.listen(PORT, () => console.log(`Knowledge Hub on :${PORT}`));
   // Housekeeping every hour: drop expired sessions/links, and keep one SQLite snapshot per day (last 14) in DATA_DIR/backups.
   // These protect against app/data mistakes; losing the whole volume needs Railway's volume backups too.
@@ -809,8 +819,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   // Railway stops the old container with SIGTERM on every deploy: finish open requests, close SQLite cleanly, exit 0
   // (dying on the signal made the replaced deployment show as "Crashed" / "Deployment failed").
   const stop = sig => {
-    console.log(`${sig} received, shutting down`);
-    server.close(async () => { await Promise.allSettled([...backupJobs]); db.close(); process.exit(0); });
+    console.log(`${sig} received, shutting down`);const aiStopped=moduleBuilder.stop();clearInterval(moduleTimer);
+    server.close(async () => { await Promise.allSettled([...backupJobs,aiStopped]); db.close(); process.exit(0); });
     server.closeIdleConnections?.();
     // The OS closes SQLite on the deadline; do not close a connection with a backup still in flight.
     setTimeout(() => process.exit(0), 8000).unref();

@@ -42,6 +42,7 @@ npm test           # self-check: điểm, module 70%, streak, báo cáo
 | `APP_URL` | Địa chỉ gốc dùng trong link email | `https://$RAILWAY_PUBLIC_DOMAIN` |
 | `OPENAI_API_KEY` | Bật Pip AI: câu hỏi tự do được OpenAI đọc hiểu để chọn bài trong danh mục. Để trống = Pip so khớp từ khóa như cũ | tắt |
 | `OPENAI_MODEL` | Model OpenAI cho Pip | `gpt-5-nano` |
+| `MODULE_AI_MODEL` | Model Responses/Structured Outputs để dựng module nháp | `OPENAI_MODEL` hoặc `gpt-5-nano` |
 
 ## Tài khoản: 2 luồng
 
@@ -143,3 +144,33 @@ Cụm mũi tên tròn và bộ đếm là điều hướng duy nhất của bài
 Sidebar ẩn scrollbar nhưng vẫn giữ cuộn bằng chuột/cảm ứng và có thể focus để cuộn bằng bàn phím. Các thao tác đánh dấu đã đọc, kiểm tra/làm lại và lưu phản tư vẫn nằm trong bài; quy tắc XP và tiến độ không đổi.
 
 Trên mobile (≤760px), tên phần ở bên trái thanh điều hướng cũng là nút mở mục lục dropdown; không còn hàng Mục lục riêng. Dropdown nằm dưới thanh sticky, tự đóng khi chọn bài, bấm ngoài hoặc Escape; mục lục trở về sidebar khi chuyển sang desktop. Các vòng tròn mũi tên hiển thị 32px với icon 16px trên cả desktop/mobile, giữ vùng bấm 44px.
+
+## Admin: dựng module nháp từ tài liệu bằng AI
+
+Quản trị → **Dựng module AI** → upload PDF, DOCX, TXT hoặc Markdown (tối đa 8 MB) → chọn dịch vụ → nhập tên khóa/module, đối tượng và mục tiêu → **Tạo bản nháp**. Công việc chạy nền; đóng trang không làm mất việc đang chạy.
+
+- **OpenAI API:** cấu hình `OPENAI_API_KEY` trên server. `MODULE_AI_MODEL` chọn model riêng cho dựng bài (mặc định `OPENAI_MODEL`, rồi `gpt-5-nano`); model phải hỗ trợ Responses, Structured Outputs và loại file cần dùng. API có phí riêng. PDF/DOCX gửi trực tiếp dưới dạng file, TXT/MD gửi nội dung; `store:false`, không gửi danh tính học viên. Không tự thử lại khi lỗi để tránh phát sinh phí ngoài ý muốn.
+- **Codex CLI trên Mac:** không cần API key trên Hub. Mac chủ động nhận việc bằng token riêng; không mở port và không gửi thông tin đăng nhập Codex lên Hub. Codex vẫn gửi nội dung tới dịch vụ AI qua tài khoản đã đăng nhập, không chạy mô hình offline. Hạn mức/chi phí theo tài khoản Codex.
+
+Khi công việc **Chờ duyệt**, mở **Duyệt bản nháp**, đối chiếu trích dẫn với tài liệu gốc, sửa nội dung/đáp án trong JSON, lưu, và **Xem thử module**. Xác nhận đã duyệt mới bật **Xuất bản vào Hub**. Nếu có admin khác lưu trước, phải tải lại để tránh ghi đè. Trích dẫn TXT/MD được kiểm tra có trong nguồn; PDF/DOCX cần admin tự đối chiếu. AI có thể hiểu sai nội dung dù trích dẫn đúng: luôn duyệt đáp án trước khi xuất bản.
+
+Module xuất bản dùng renderer và luật hiện có: 5 XP/bài đọc, 10 XP/bài thực hành hoặc phản tư, thưởng 30 XP ở ≥70% hoạt động; lần kiểm tra sai vẫn ghi nhận đã thực hiện, làm lại không cộng trùng và báo cáo giữ kết quả lần đầu. ID module/hoạt động do server tạo, không do AI quyết định. Theo dõi tiến độ, lưu trạng thái, thời gian học và báo cáo dùng cùng hệ thống. Xuất bản đồng thời tạo đơn vị kiến thức trong Hub và danh mục của Pip; Pip gợi ý được bài và Hub mở đúng module. Bản nháp chỉ admin xem được, không cộng XP/thời gian khi xem thử. Nội dung AI được chuyển sang schema cố định và escape HTML, không thực thi HTML/script do AI cung cấp.
+
+Bản đã xuất bản giữ nguyên để bảo toàn tiến độ; khi thay đổi tài liệu, tạo module mới. Xóa tài liệu nguồn/công việc đã xuất bản không xóa module hay tiến độ. Tài liệu nguồn và bản nháp nằm trong SQLite, được sao lưu cùng dữ liệu Hub; chỉ admin và kết nối Mac được cấp quyền nhận việc mới tải được. Tổng kho nguồn giới hạn 100 MB, tối đa 20 việc chờ/đang chạy và 10 upload/giờ/admin. Xóa công việc cũ để giải phóng kho. Cần HTTPS khi chạy thật.
+
+### Kết nối Mac (Terminal zsh)
+
+1. Dùng Node.js 24+, clone/cập nhật repo chứa tính năng này, cài Codex CLI mới nhất và chạy `codex login` trên Mac. PDF cần `brew install poppler` (`pdftotext`); DOCX dùng `/usr/bin/textutil` của macOS. PDF scan không có chữ cần OCR trước; trình kết nối không tự OCR. Tối đa 150.000 ký tự đã trích xuất mỗi tài liệu qua CLI; chia nhỏ tài liệu nếu vượt giới hạn.
+2. Trong **Dựng module AI → Kết nối Codex CLI trên Mac**, tạo mã kết nối. Mã chỉ hiện một lần; server chỉ lưu hash, tối đa 5 kết nối/admin.
+3. Từ thư mục repo, chạy (thay URL bằng origin Hub thật, không thêm đường dẫn):
+
+```zsh
+read -s 'HUB_WORKER_TOKEN?Dán mã kết nối rồi Enter: '; export HUB_WORKER_TOKEN
+HUB_URL=https://your-hub.example node scripts/codex-module-worker.mjs
+```
+
+Token không được ghi vào lịch sử lệnh. Có thể chọn model CLI qua `CODEX_MODULE_MODEL`, hoặc đường dẫn Codex qua `CODEX_BIN`. Dùng `--once` để nhận một việc rồi thoát. Để Terminal tiếp tục chạy khi muốn nhận thêm việc; Ctrl-C để dừng. Thu hồi token trên trang admin khi không dùng nữa, và `unset HUB_WORKER_TOKEN` trên Mac. Không đưa token, API key hay file auth của Codex vào Git.
+
+Mỗi lần dựng bài, CLI chạy trong thư mục tạm riêng, sandbox read-only, bỏ qua cấu hình/rules cá nhân, tắt shell, browser, apps, web search, code mode và multi-agent. Token Hub được loại khỏi môi trường tiến trình Codex. Đầu vào gửi qua stdin; kết quả JSON theo schema được xác thực lại trên server. File tạm được xóa sau khi xong; nếu máy tắt đột ngột có thể cần dọn thư mục `hub-module-*` trong thư mục tạm của hệ điều hành. Phiên CLI ephemeral, không ghi lịch sử hội thoại thông thường; cơ chế lưu giữ phía nhà cung cấp vẫn theo tài khoản sử dụng.
+
+Mac offline: việc chờ. Mất kết nối/thoát giữa chừng: quyền nhận việc hết hạn sau 2 phút, việc được đưa lại vào hàng đợi và kết quả từ phiên cũ bị từ chối. Dựng quá 10 phút hoặc CLI lỗi: công việc báo lỗi; xem trạng thái và bấm **Thử lại** sau khi xử lý. Server restart không tự gọi lại OpenAI đang chạy; admin quyết định thử lại. API key và đăng nhập CLI thật cần cấu hình riêng sau triển khai; bộ test dùng provider/CLI giả để không phát sinh phí.
