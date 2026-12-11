@@ -99,11 +99,11 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
   }
   function showReview(j) {
     selected = j; const editable = j.status === 'review';
-    const diagrams = j.draft.reads.filter(r=>r.diagram);
-    const citations = [...diagrams.map(r=>({title:'Sơ đồ · '+r.diagram.title,source:r.diagram.source})), ...j.draft.reads.map(r => ({title:r.title,source:r.source})), ...j.draft.practice.map(p => ({title:p.label,source:p.source}))];
+    const diagrams = j.draft.reads.filter(r=>r.diagram), reframes=j.draft.reads.filter(r=>r.reframe), visuals=j.draft.reads.filter(r=>r.diagram||r.reframe);
+    const citations = [...reframes.map(r=>({title:'Đổi góc nhìn · '+r.title,source:r.reframe.source})), ...diagrams.map(r=>({title:'Sơ đồ · '+r.diagram.title,source:r.diagram.source})), ...j.draft.reads.map(r => ({title:r.title,source:r.source})), ...j.draft.practice.map(p => ({title:p.label,source:p.source}))];
     $('aiReview').innerHTML = `<section class="paper ai-builder ai-review"><header class="ai-section-heading"><h2>${esc(j.draft.title)}</h2><span class="ai-job-status" data-status="${esc(j.status)}">${statuses[j.status]}</span></header><p>${esc(j.draft.summary)}</p>
       <div class="acts"><a class="mini" href="course.html?m=${encodeURIComponent(j.module_id)}" target="_blank" rel="noopener">Xem thử module ${HubIcon('external')}</a><a class="mini" href="${path}/jobs/${j.id}/source">Tải tài liệu gốc</a><button class="mini" id="aiCloseReview">Đóng</button></div>
-      ${diagrams.length?`<section class="ai-diagram-preview"><h3>Sơ đồ bài học (${diagrams.length})</h3>${diagrams.map(r=>renderDiagram(r.diagram)).join('')}</section>`:''}
+      ${visuals.length?`<section class="ai-diagram-preview"><h3>Góc nhìn &amp; sơ đồ</h3>${visuals.map(r=>`<div class="ai-visual-lesson"><h4>${esc(r.title)}</h4>${r.reframe?`<div class="ai-reframe-preview"><div><small>Góc nhìn ban đầu</small>${esc(r.reframe.from)}</div><div><small>Góc nhìn mới</small>${esc(r.reframe.to)}</div></div>`:''}${renderDiagram(r.diagram)}</div>`).join('')}</section>`:''}
       <details class="ai-disclosure ai-citations"><summary>Đối chiếu trích dẫn (${citations.length} trích dẫn)</summary>${citations.map(c=>`<p><b>${esc(c.title)} · ${esc(c.source.location)}</b><br><q>${esc(c.source.quote)}</q></p>`).join('')}</details>
       <form id="aiReviewForm"><details class="ai-disclosure ai-json"><summary>Chỉnh sửa nội dung &amp; đáp án</summary><div class="ai-disclosure-body"><label for="aiDraft">Nội dung JSON</label><textarea id="aiDraft" class="code" spellcheck="false" ${editable?'':'readonly'}>${esc(JSON.stringify(j.draft,null,2))}</textarea>
       ${editable?'<button class="mini" id="aiSave">Lưu thay đổi</button>':''}</div></details>

@@ -1,0 +1,47 @@
+# Quy chuẩn dựng module từ tài liệu — tham chiếu Module 1
+
+Tham chiếu biên tập: `seed/modules/comm-m1.json`, “Module 1: Xây dựng nền tảng nội tâm”. Học cách dẫn dắt, quan hệ kiến thức và độ ngắn gọn; không lấy kiến thức, tên mô hình, nguồn hay đáp án của Module 1 đưa vào tài liệu khác.
+
+## 1. Một bài đọc, một thay đổi người học có thể thực hiện
+
+Dẫn theo mạch: **tình huống → ý chính → đổi góc nhìn (khi phù hợp) → mô hình trực quan (khi phù hợp) → câu chốt áp dụng**.
+
+- `title`: nêu vấn đề/kỹ năng cụ thể; ưu tiên động từ như “Làm dịu…”, “Nhìn lại…”, không đặt “Tổng quan kiến thức 1”.
+- `scenario`: 2–3 câu ngắn, xưng “bạn”, có bối cảnh công việc, một trở ngại và câu hỏi cần xử lý. Có thể viết ví dụ giả định để minh họa; phải ghi rõ “Ví dụ giả định:”, không kể nó như sự kiện hay trích dẫn có thật trong tài liệu. Không tự thêm kết luận chuyên môn ngoài nguồn.
+- `insights`: ưu tiên 3–4 ý, mỗi ý một câu giải thích cơ chế hoặc hành động; không chép lại nguyên đoạn nguồn. Giải nghĩa thuật ngữ ngay lần đầu, dùng tiếng Việt dễ hiểu; giữ thuật ngữ gốc khi cần đối chiếu.
+- `reframe`: chỉ dùng khi bài có nhận thức/hành động cần điều chỉnh. `from` diễn đạt phản ứng cũ trong tình huống, `to` đưa góc nhìn có căn cứ và một hành động khả thi; không hứa chắc kết quả, không “tích cực hóa” để phủ nhận khó khăn. Ví dụ có thể giả định, nhưng `source` phải chứng minh nguyên tắc đổi góc nhìn. Không phù hợp thì null.
+- `takeaway`: một câu trả lời “Lần tới, tôi làm gì khác đi?”. Không chỉ lặp lại tên chủ đề hoặc viết khẩu hiệu.
+
+Module 1 dẫn từ nỗi lo trước buổi thuyết trình đến cách nhận diện, nhìn lại suy nghĩ và tập trung vào phần đã chuẩn bị. Đây là ví dụ về mạch diễn giải, không phải kiến thức được phép sao chép vào mọi module.
+
+## 2. Chọn hình theo quan hệ, không theo hình thức trang trí
+
+| Quan hệ trong nguồn | `diagram.type` | Cách diễn đạt |
+| --- | --- | --- |
+| Các bước bắt buộc theo thứ tự | `process` | Nhãn hành động, mũi tên theo thứ tự; không tự thêm vòng lặp. |
+| Kết quả quay lại tác động điểm khởi đầu | `cycle` | Nêu từng liên hệ và lý do quay lại; chỉ tạo cycle khi nguồn có vòng lặp. |
+| Các nguyên tắc/khía cạnh song song quanh một chủ đề | `hub` | Tiêu đề là chủ đề chung, các mục ngang hàng; không đánh số thứ tự hay nối bằng mũi tên. |
+| Các thành phần cùng nâng đỡ một năng lực/hệ thống | `pillars` | Tiêu đề là năng lực được nâng đỡ, mỗi mục là một trụ và vai trò của nó; không biến thành quy trình. |
+
+Tham chiếu Module 1: Confidence Cycle dùng vòng lặp; các nguyên tắc “bật lại sau vấp ngã” dùng nhóm; thể chất, cảm xúc và tinh thần dùng trụ cột. Không suy rằng mọi tài liệu đều có các mô hình này.
+
+- Mỗi bài tối đa một sơ đồ, 2–6 mục. Nhãn ngắn, cùng cấp độ khái quát; mô tả mỗi mục nói vai trò/cơ chế, không lặp lại nhãn. Với hub/pillars, trường `steps` chỉ là các mục dữ liệu, không có ý nghĩa thứ tự.
+- `caption`: 1–2 câu giải thích quan hệ của toàn mô hình và ý nghĩa áp dụng; không liệt kê lại các nhãn. Với cycle phải nói kết quả củng cố/điều chỉnh điểm đầu thế nào; hub nói các nguyên tắc cùng giải quyết vấn đề gì; pillars nói các trụ cùng nâng đỡ năng lực nào.
+- `source.location` và `source.quote`: dẫn đoạn có đủ căn cứ cho các mục và quan hệ. Không dùng một từ khóa để chứng minh cả mô hình. Nếu nguồn không hỗ trợ quan hệ thì đổi loại sơ đồ hoặc dùng null; không tự sáng tác framework có vẻ hợp lý.
+- Không ép có sơ đồ ở mọi bài. Không nhét toàn bộ bài đọc vào sơ đồ, không sao chép nguyên văn dài vào từng ô. Hub quyết định màu, bố cục, mũi tên; AI chỉ trả dữ liệu, không HTML/SVG/Mermaid/CSS, URL hoặc mã.
+
+## 3. Bài tập nối tiếp đúng điều vừa học
+
+Mỗi mục kiến thức quan trọng cần được áp dụng hoặc kiểm tra. Câu hỏi dùng tình huống công việc cụ thể; đáp án nhiễu là sai lầm hợp lý và chỉ có một đáp án đúng với trắc nghiệm. `explanation` giải thích vì sao đúng bằng nguyên tắc trong nguồn, không chỉ nhắc tên đáp án.
+
+Chọn rank cho trình tự có căn cứ, match cho khái niệm/vai trò, fill cho quan hệ cần nhớ, phản tư để người học liên hệ trải nghiệm hoặc viết hành động/câu trả lời cụ thể. Không ép đủ mọi loại bài. Không hỏi khái niệm chưa được giải thích trong reads, không để sơ đồ và đáp án dùng tên hay thứ tự mâu thuẫn. Không mặc định lựa chọn B luôn đúng.
+
+## 4. Tự kiểm trước khi trả bản nháp; admin duyệt trước xuất bản
+
+1. Mỗi bài giải quyết một vấn đề, tình huống–ý chính–câu chốt cùng hướng; ví dụ giả định được nhận diện rõ.
+2. Mọi kiến thức/quan hệ đều từ tài liệu admin cung cấp; quy chuẩn và Module 1 chỉ là mẫu biên tập.
+3. Loại sơ đồ khớp quan hệ; caption giải thích được hình; reframe có căn cứ; không có thì dùng null.
+4. Bài tập chỉ hỏi điều đã học, đáp án đúng và nhất quán với bài đọc/sơ đồ; mỗi hoạt động có trích dẫn thật.
+5. JSON đúng schema và giới hạn. Không tự chọn ID, điểm XP, tracking, trạng thái duyệt hay xuất bản; Hub quản lý các phần này. Không xuất bản thay admin.
+
+Đây là hướng dẫn biên tập, không thay thế kiểm chứng chuyên môn. Admin đối chiếu nội dung, quan hệ sơ đồ, trích dẫn và đáp án trong bản nháp trước khi xuất bản. Trích dẫn tồn tại trong nguồn không tự chứng minh cách diễn giải là đúng.
