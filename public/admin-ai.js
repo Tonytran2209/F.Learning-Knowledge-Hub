@@ -14,9 +14,8 @@ window.ModuleAI = (() => {
     <div class="ai-content"><h2>Tạo module từ tài liệu</h2>
     <form id="aiUpload" class="ai-fields">
       <div><label for="aiFile">Tài liệu bài học</label><input id="aiFile" type="file" accept=".pdf,.docx,.txt,.md" aria-describedby="aiFileHint" required><p class="small field-hint" id="aiFileHint">PDF, DOCX, TXT, Markdown · tối đa 8 MB</p></div>
-      <div class="grid2"><div><label for="aiTitle">Tên module</label><input id="aiTitle" required maxlength="200"></div><div><label for="aiCourse">Khóa học</label><input id="aiCourse" required maxlength="120"></div></div>
-      <div><label for="aiGoals">Mục tiêu bài học</label><textarea id="aiGoals" required maxlength="2000">Hiểu và áp dụng nội dung tài liệu</textarea></div>
-      <details class="ai-disclosure"><summary>Tùy chọn nội dung</summary><div class="ai-disclosure-body"><label for="aiAudience">Đối tượng học</label><input id="aiAudience" value="Nhân viên" required maxlength="200"></div></details>
+      <p class="small field-hint">AI tự đặt tên và phân loại theo thư viện.</p>
+      <div id="aiUploadProgress" class="ai-upload-progress" hidden role="status"></div>
     </form></div>
     <aside class="ai-settings" aria-labelledby="aiSettingsTitle"><h3 id="aiSettingsTitle">Thiết lập AI</h3>
       <fieldset class="ai-providers"><legend class="sr-only">Chọn dịch vụ AI</legend>
@@ -62,17 +61,41 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
     $('aiAvailability').textContent = !p ? 'Bật một AI để tạo bản nháp' : p === 'openai' ? (config.openai ? 'API sẵn sàng · phí riêng' : 'Chưa cấu hình API key trên server') : (config.workers.some(w=>w.online&&w.cli_status==='ready')?'Mac đã kết nối · sẵn sàng nhận việc':config.workers.some(w=>w.online)?'Mac đã kết nối · kiểm tra đăng nhập CLI':'Mac offline · công việc sẽ chờ');
     $('aiCreate').disabled = uploading || !p || (p === 'openai' && !config.openai);
   }
+  const duration = ms => ms < 60000 ? `${Math.max(1,Math.ceil(ms/1000))} giây` : `${Math.ceil(ms/60000)} phút`;
+  function taskProgress(j) {
+    if(!['queued','running'].includes(j.status))return '';
+    const elapsed = j.started_at ? j.server_now-j.started_at : 0;
+    const remaining = j.status==='queued' ? j.estimated_ms*(j.queue_ahead+1) : j.estimated_ms-elapsed;
+    const time = j.waiting_connection ? 'Chờ kết nối AI · chưa thể ước tính' : remaining>0 ? `Còn khoảng ${duration(remaining)}${j.estimate_samples?'':' · ước tính ban đầu'}` : 'Đang lâu hơn dự kiến · vẫn xử lý';
+    const label = j.status==='queued' ? (j.waiting_connection?'Chờ Mac/API sẵn sàng':`Đã nhận tài liệu · ${j.queue_ahead?`${j.queue_ahead} tác vụ phía trước`:'Sắp bắt đầu'}`) : ({reading:'Đang đọc tài liệu',generating:'AI đang dựng nội dung',validating:'Đang kiểm tra bản nháp'}[j.stage] || 'Đang dựng nội dung');
+    return `<div class="ai-task-progress"><span>${esc(label)}</span><span class="small">${esc(time)}</span><div class="ai-processing-track" aria-hidden="true"><i></i></div></div>`;
+  }
+  const statusIcon = status => ['queued','running'].includes(status) ? '<span class="ai-processing-spinner" aria-hidden="true"></span>' : ['review','published'].includes(status) ? '<svg class="ai-done-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' : '';
+  function uploadState(text, percent) {
+    const el=$('aiUploadProgress');if(!el)return;el.hidden=false;el.innerHTML=`<span class="ai-processing-spinner" aria-hidden="true"></span><span>${esc(text)}</span>${percent===undefined?'':`<progress max="100" value="${percent}" aria-label="Tiến độ tải tài liệu">${percent}%</progress>`}`;
+  }
+  function uploadFile(file, query) {
+    return new Promise((resolve,reject)=>{
+      const xhr=new XMLHttpRequest();xhr.open('POST',path+'/jobs?'+query);xhr.setRequestHeader('Content-Type','application/octet-stream');xhr.timeout=120000;
+      xhr.upload.onprogress=e=>uploadState(e.loaded===e.total?'Đang kiểm tra tài liệu…':`Đang tải ${file.name}…`,e.lengthComputable?Math.round(e.loaded/e.total*100):undefined);
+      xhr.onload=()=>{try{const b=JSON.parse(xhr.responseText);if(xhr.status<200||xhr.status>=300)throw new Error(b.error||'Không thể nhận tài liệu');resolve(b)}catch(e){reject(e)}};
+      xhr.onerror=()=>reject(new Error('Mất kết nối khi tải. Kiểm tra hàng chờ trước khi gửi lại.'));xhr.ontimeout=()=>reject(new Error('Tải quá lâu. Kiểm tra hàng chờ trước khi gửi lại.'));xhr.send(file);
+    });
+  }
   async function refresh() {
     if (loading || !$('aiJobs')) return; loading = true;
     try {
       jobs = await request('/jobs'); if (!$('aiJobs')) return;
       const snapshot = JSON.stringify(jobs); if(snapshot === jobsSnapshot)return; jobsSnapshot = snapshot;
+      const focused = $('aiJobs').contains(document.activeElement) ? {...document.activeElement.dataset} : null;
       $('aiJobCount').textContent = jobs.length ? `${jobs.length} module` : '';
-      $('aiJobs').innerHTML = jobs.map(j => `<div class="ai-job"><div class="ai-job-content"><div class="ai-job-heading"><b>${esc(j.title)}</b><span class="ai-job-status" data-status="${esc(j.status)}">${statuses[j.status] || esc(j.status)}</span></div><span class="small ai-job-file" title="${esc(j.filename)}">${esc(j.filename)}</span><details class="ai-job-meta"><summary>Chi tiết</summary><p class="small">${j.provider==='openai'?'OpenAI API':'Codex Mac'} · ${esc(j.model || 'Mặc định')}</p></details>${j.error?`<p class="small ai-job-error">${esc(j.error)}</p>`:''}</div><div class="acts">
+      $('aiJobs').innerHTML = jobs.map(j => `<div class="ai-job"><div class="ai-job-content"><div class="ai-job-heading"><b>${esc(j.title)}</b><span class="ai-job-status" data-status="${esc(j.status)}">${statusIcon(j.status)}${statuses[j.status] || esc(j.status)}</span></div><span class="small ai-job-file" title="${esc(j.filename)}">${esc(j.filename)}</span><details class="ai-job-meta"><summary>Chi tiết</summary><p class="small">${j.provider==='openai'?'OpenAI API':'Codex Mac'} · ${esc(j.model || 'Mặc định')}</p></details>${taskProgress(j)}${j.error?`<p class="small ai-job-error">${esc(j.error)}</p>`:''}</div><div class="acts">
         ${['review','published'].includes(j.status)?`<button class="mini" data-ai-review="${j.id}">${j.status==='review'?'Duyệt bản nháp':'Xem'}</button>`:''}
         ${j.status==='failed'?`<button class="mini" data-ai-retry="${j.id}">Thử lại</button>`:''}
         ${j.status!=='running'?`<button class="mini quiet" data-ai-delete="${j.id}">${j.status==='published'?'Xóa nguồn':'Xóa'}</button>`:''}</div></div>`).join('') || '<p class="empty">Chưa có bản nháp</p>';
-    } catch(e) { message('aiJobMsg', e.message, true); } finally { loading = false; }
+    if(focused){for(const key of ['aiReview','aiRetry','aiDelete'])if(focused[key]){const button=$('aiJobs').querySelector(`[data-ai-${key.slice(2).toLowerCase()}="${CSS.escape(focused[key])}"]`);button?.focus({preventScroll:true});break}}
+      message('aiJobMsg','');
+    } catch(e) { message('aiJobMsg', 'Không cập nhật được trạng thái. Đang thử lại…', true); } finally { loading = false; }
   }
   function showReview(j) {
     selected = j; const editable = j.status === 'review';
@@ -108,13 +131,13 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
     $('aiUpload').onsubmit = async e => {
       e.preventDefault(); if(uploading)return; const p=provider();if(!config || !p || (p==='openai'&&!config.openai))return message('aiUploadMsg','Bật dịch vụ AI đã được cấu hình trước khi tạo bản nháp.',true); const file = $('aiFile').files[0]; if (!file) return;
       if (file.size > 8*1024*1024) return message('aiUploadMsg','Tài liệu tối đa 8 MB.',true);
-      uploading = true; $('aiCreate').disabled = true; message('aiUploadMsg','Đang upload…');
+      uploading = true; $('aiCreate').disabled = true; $('aiCreate').textContent='Đang nhận tài liệu…'; $('aiFile').disabled=true; $('aiUpload').setAttribute('aria-busy','true'); message('aiUploadMsg',''); uploadState('Đang tải '+file.name+'…',0);
       try {
-        const query = new URLSearchParams({provider:p,model:$('aiModel').value,filename:file.name,title:$('aiTitle').value,course:$('aiCourse').value,audience:$('aiAudience').value,goals:$('aiGoals').value});
-        const r = await fetch(path+'/jobs?'+query,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream'},body:file});
-        const b = await r.json(); if(!r.ok)throw new Error(b.error);
-        message('aiUploadMsg','Đã nhận tài liệu. Theo dõi tại Nháp & lịch sử.'); await refresh();
-      } catch(e) { message('aiUploadMsg',e.message,true); } finally { uploading = false; if($('aiCreate'))availability(); }
+        const query = new URLSearchParams({provider:p,model:$('aiModel').value,filename:file.name});
+        await uploadFile(file,query);
+        $('aiFile').value='';
+        message('aiUploadMsg','Đã thêm vào hàng chờ. Có thể chọn tài liệu tiếp theo.'); await refresh();
+      } catch(e) { message('aiUploadMsg',e.message,true); } finally { uploading = false; if($('aiCreate')){$('aiFile').disabled=false;$('aiUpload').removeAttribute('aria-busy');$('aiUploadProgress').hidden=true;$('aiCreate').textContent='Tạo bản nháp';availability();} }
     };
     $('aiPair').onsubmit = async e => {
       e.preventDefault(); const button = e.currentTarget.querySelector('button'); button.disabled = true;
@@ -136,7 +159,7 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
       try { await request('/workers/'+b.dataset.aiRevoke,'DELETE'); await connections(); } catch(e) { message('aiPairMsg',e.message,true); b.disabled=false; }
     };
     try { await connections(); await refresh(); } catch(e) { message('aiUploadMsg',e.message,true); }
-    clearInterval(timer); timer=setInterval(()=>{if(!$('aiJobs')){clearInterval(timer);return}if(!document.hidden){refresh();if($('aiMacSetup')?.open||provider()==='codex')connections({rebuildModel:false}).catch(()=>{})}},5000);
+    clearInterval(timer); timer=setInterval(()=>{if(!$('aiJobs')){clearInterval(timer);return}if(!document.hidden){refresh();if($('aiMacSetup')?.open||provider()==='codex')connections({rebuildModel:false}).catch(()=>{})}},2000);
   }
   async function openReview(id){try{showReview(await request('/jobs/'+encodeURIComponent(id)));$('aiReview').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){message('aiJobMsg',e.message,true)}}
   return {render,mount,openReview};

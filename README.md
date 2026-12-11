@@ -147,7 +147,9 @@ Trên mobile (≤760px), tên phần ở bên trái thanh điều hướng cũng
 
 ## Admin: dựng module nháp từ tài liệu bằng AI
 
-Quản trị → **Module khóa học → Dựng module từ tài liệu** → upload PDF, DOCX, TXT hoặc Markdown (tối đa 8 MB) → chọn dịch vụ → nhập tên khóa/module, đối tượng và mục tiêu → **Tạo bản nháp**. Công việc chạy nền; đóng trang không làm mất việc đang chạy.
+Quản trị → **Module khóa học → Dựng module từ tài liệu** → upload PDF, DOCX, TXT hoặc Markdown (tối đa 8 MB) → chọn dịch vụ → **Tạo bản nháp**. AI tự đặt tên module, phân loại khóa học, mô tả và tags theo tài liệu và tham chiếu tối đa 40 module trong thư viện. ID module/hoạt động do Hub cấp, không do AI chọn. Công việc chạy nền; đóng trang không làm mất việc đang chạy.
+
+Khi gửi, form hiển thị tiến độ tải và kiểm tra file; chỉ xóa input sau khi server nhận thành công. Hàng chờ cập nhật mỗi 2 giây khi tab hiển thị, báo bước đọc tài liệu / dựng nội dung / kiểm tra bản nháp; dấu check xuất hiện khi sẵn sàng duyệt. Thời gian còn lại là ước tính theo tối đa 10 lượt hoàn tất cùng dịch vụ/model (ban đầu 5 phút cho CLI, 2 phút cho API), gồm số việc chờ phía trước; không hiện đếm ngược khi chưa có kết nối sẵn sàng. Thời gian thực có thể vượt ước tính. Bộ kết nối Mac cần cập nhật script để báo chi tiết các bước; bản cũ vẫn nhận việc bình thường.
 
 - **OpenAI API:** cấu hình `OPENAI_API_KEY` trên server. `MODULE_AI_MODEL` chọn model mặc định cho dựng bài (mặc định `OPENAI_MODEL`, rồi `gpt-6.1-terra`); model phải hỗ trợ Responses, Structured Outputs và loại file cần dùng. API có phí riêng. PDF/DOCX gửi trực tiếp dưới dạng file, TXT/MD gửi nội dung; `store:false`, không gửi danh tính học viên. Không tự thử lại khi lỗi để tránh phát sinh phí ngoài ý muốn.
 - **Codex CLI trên Mac:** không cần API key trên Hub. Mac chủ động nhận việc bằng token riêng; không mở port và không gửi thông tin đăng nhập Codex lên Hub. Codex vẫn gửi nội dung tới dịch vụ AI qua tài khoản đã đăng nhập, không chạy mô hình offline. Hạn mức/chi phí theo tài khoản Codex.
