@@ -30,13 +30,15 @@ nav .acct[aria-expanded=true]{background:rgba(255,255,255,.12)}
 .acct .who b{font-size:14px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .role{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;color:#1f2a44;white-space:nowrap}
 .r-learner{background:#c3cdb5}.r-lead{background:#c9bfe6}.r-admin{background:#f6a58f}
-.menu{position:fixed;width:min(320px,calc(100vw - 16px));background:#fbf8f2;color:#1f2a44;border-radius:14px;padding:18px;box-shadow:0 18px 40px rgba(0,0,0,.3);z-index:10}
-.menu .head{display:flex;gap:12px;align-items:center;margin-bottom:12px}.menu .head .av{width:44px;height:44px;font-size:18px}
-.menu .head b{display:block;font-size:16px}.menu .head span{font-size:13px;color:#5d6680;word-break:break-all}
-.menu dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 12px;font-size:14px}.menu dt{color:#5d6680}.menu dd{margin:0;font-weight:600}
-.menu .can{font-size:13px;color:#5d6680;background:#f3eee5;border-radius:10px;padding:8px 12px;margin:0 0 14px}
-.menu .bye{width:100%;min-height:44px;border:1.5px solid #e2dacb;border-radius:999px;background:#fff;color:#c4504a;font:600 15px Inter,sans-serif;cursor:pointer}
-.menu .bye:focus-visible{outline:3px solid #f07a5a;outline-offset:2px}
+.menu{position:fixed;width:min(288px,calc(100vw - 16px));background:#fbf8f2;color:#1f2a44;border:1px solid #e2dacb;border-radius:14px;padding:16px;box-shadow:0 8px 24px rgba(31,42,68,.16);z-index:10}
+.menu:focus{outline:none}
+.menu .head{display:flex;gap:12px;align-items:center;margin-bottom:12px}.menu .head .av{width:36px;height:36px;font-size:15px}
+.menu .identity{min-width:0;flex:1}.menu .head b{display:block;font-size:15px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}.menu .head .email{display:block;font-size:13px;color:#5d6680;line-height:1.5;overflow-wrap:anywhere}
+.menu .account-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}.menu .account-team{font-size:12px;color:#5d6680;overflow-wrap:anywhere}
+.menu .role{font-size:11px;font-weight:500;line-height:20px;padding:0 8px;white-space:normal}
+.menu .can{font-size:12px;line-height:1.5;color:#5d6680;margin:0 0 12px}
+.menu .bye{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;border:0;border-top:1px solid #e2dacb;border-radius:0;background:none;padding:12px 0 0;color:#b53f39;font:500 14px Inter,sans-serif;cursor:pointer;text-align:left}
+.menu .bye:focus-visible{outline:2px solid #f07a5a;outline-offset:2px;border-radius:8px}
 @media(max-width:640px){nav button{font-size:13px;gap:5px}.acct .who{display:none}nav .acct{padding:0 4px}}
 [hidden]{display:none!important}
 /* auth */
@@ -73,9 +75,6 @@ nav button{font-weight:600;border-radius:14px}
 .av{font-weight:700}
 .acct .who b{font-weight:600}
 .role{font-weight:700;border-radius:999px;padding:1px 8px;line-height:18px}
-.menu{border-radius:14px;padding:20px}
-.menu .bye{border-radius:999px;border:1.5px solid #e2dacb;box-shadow:none;font-weight:700}
-.menu .head b{font-weight:700}
 .sh{display:none}
 @media(max-width:640px){
  nav{gap:2px;padding-left:4px;padding-right:4px}
@@ -173,11 +172,11 @@ nav{bottom:calc(80px + env(safe-area-inset-bottom));z-index:8;transform-origin:b
  <button data-t="admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl">Quản trị</span></button>
  <button class="acct" id="acct" aria-haspopup="true" aria-expanded="false" aria-controls="menu" title="Tài khoản"><span class="av" id="av"></span><span class="who"><b id="whoName"></b></span></button>
 </nav>
-<div class="menu" id="menu" role="dialog" aria-label="Tài khoản của bạn" hidden>
- <div class="head"><span class="av" id="mAv"></span><div><b id="mName"></b><span id="mEmail"></span></div></div>
- <dl><dt>Vai trò</dt><dd><span class="role" id="mRole"></span></dd><dt>Team</dt><dd id="mTeam"></dd></dl>
+<div class="menu" id="menu" role="dialog" aria-label="Tài khoản của bạn" aria-describedby="mCan" tabindex="-1" hidden>
+ <div class="head"><span class="av" id="mAv" aria-hidden="true"></span><div class="identity"><b id="mName"></b><span class="email" id="mEmail"></span></div></div>
+ <div class="account-meta"><span class="role" id="mRole"></span><span class="account-team" id="mTeam"></span></div>
  <p class="can" id="mCan"></p>
- <button class="bye" id="logout">Đăng xuất</button>
+ <button class="bye" id="logout"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Đăng xuất</button>
 </div>
 </div>
 <script src="api.js"></script>
@@ -233,22 +232,22 @@ function startApp(me){
  addEventListener('hashchange',()=>show(location.hash.slice(1)));
  show(location.hash.slice(1));
 }
-const ROLE={learner:['Học viên','Bạn học trong Hub và Khóa học. Tiến độ và XP được lưu theo tài khoản này.'],
- lead:['Team Lead','Bạn học như học viên và xem được Báo cáo của team mình.'],
- admin:['Quản trị L&D','Bạn xem Báo cáo mọi team và quản lý học viên, bài AI, danh mục, module, dữ liệu. Quản trị không xuất hiện trong báo cáo hay bảng xếp hạng.']};
+const ROLE={learner:['Học viên','Tiến độ và XP được lưu vào tài khoản.'],
+ lead:['Team Lead','Học tập và xem báo cáo của team.'],
+ admin:['Quản trị L&D','Quản lý Hub và xem báo cáo mọi team.']};
 const COLORS=['#f6a58f','#c3cdb5','#c9bfe6','#e5d3b8','#b9c7dc','#e9b7bd'];
 function setAccount(u){
  const r=ROLE[u.role]||ROLE.learner,ini=(u.name||'?').trim().charAt(0).toUpperCase(),col=u.role==='admin'?'#f6a58f':COLORS[u.id%COLORS.length];
  [$('av'),$('mAv')].forEach(e=>{e.textContent=ini;e.style.background=col});
  $('whoName').textContent=$('mName').textContent=u.name;$('mEmail').textContent=u.email;
  $('mRole').textContent=r[0];$('mRole').className='role r-'+u.role;
- $('mTeam').textContent=u.team||'Chưa phân team';$('mCan').textContent=r[1];
+ $('mTeam').textContent=u.team?'Team '+u.team:'Chưa phân team';$('mCan').textContent=r[1];
  $('acct').title=`${u.name} · ${r[0]}`;
 }
 // the menu opens right above the account chip, right edges aligned, kept inside the viewport
 function placeMenu(){const r=$('acct').getBoundingClientRect(),m=$('menu'),w=m.offsetWidth;
- m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';m.style.bottom=(innerHeight-r.top+8)+'px'}
-const menuOpen=o=>{$('menu').hidden=!o;$('acct').setAttribute('aria-expanded',o);if(o){placeMenu();$('logout').focus()}};
+ m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';m.style.bottom=(innerHeight-r.top+8)+'px';m.style.maxHeight=Math.max(0,r.top-16)+'px'}
+const menuOpen=o=>{$('menu').hidden=!o;$('acct').setAttribute('aria-expanded',o);if(o){placeMenu();$('menu').focus()}};
 addEventListener('resize',()=>{if(!$('menu').hidden)placeMenu()});
 $('navToggle').onclick=()=>setNavigation($('navToggle').getAttribute('aria-expanded')!=='true');
 $('acct').onclick=e=>{e.stopPropagation();menuOpen($('menu').hidden)};
