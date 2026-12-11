@@ -7,6 +7,7 @@
 <title>Khóa học · F.Learning Knowledge Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rethink+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="learning-diagrams.css">
 <style>
 /* VOICE: warm companion, grown-up; same world as the Knowledge Hub
    RULE: learner only ever sees content + action — no "Learning Goal" copy (admin-only)
@@ -328,6 +329,7 @@ html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
 
 <script src="api.js"></script>
 <script type="module">
+import { renderDiagram } from './learning-diagrams.js';
 import { courseSteps, stepPosition } from './course-navigation.js';
 import { freshPractice, practiceCorrect, practiceReady, restorePractice, practiceAttempted } from './course-state.js';
 {
@@ -372,6 +374,7 @@ function renderReadCurrent(){
    ${r.insights&&r.insights.length?`<ul class="ins">${r.insights.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
    ${r.reframe?`<div class="reframe"><div class="box from">${r.reframe.from}</div><div class="arrow">→</div><div class="box to">${r.reframe.to}</div></div>`:''}
    ${r.concept?`<div class="concept"><b>${r.concept.name}</b>${r.concept.svg||''}<span class="small">${r.concept.caption||''}</span></div>`:''}
+   ${renderDiagram(r.diagram)}
    ${r.takeaway?`<div class="takeaway">${r.takeaway}</div>`:''}
    <div class="actRow"><span class="src">${r.src||''}</span>${done?'<span class="tag done">✓ Đã đọc · +'+EXP_READ+' XP</span>':`<button class="btn soft" data-a="read" data-v="${r.id}">Đánh dấu đã đọc</button>`}</div>
   </article>`;

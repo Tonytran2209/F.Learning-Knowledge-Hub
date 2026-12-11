@@ -1,3 +1,4 @@
+import { diagramError } from './public/learning-diagrams.js';
 // Pure rules shared by the server and tests: points, dates (Asia/Ho_Chi_Minh), streak, badges, pilot course.
 
 // Course modules live in the DB (seeded from seed/modules/*.json, edited by L&D in the admin tab).
@@ -16,6 +17,7 @@ export function moduleError(m) {
     if (!ID.test(r?.id || '') || seen.has(r.id)) return `reads: id "${r?.id}" thiếu, sai dạng hoặc bị trùng`;
     seen.add(r.id);
     if (!txt(r.title)) return `reads ${r.id}: thiếu title`;
+    const error = diagramError(r.diagram); if(error)return `reads ${r.id}: ${error}`;
   }
   for (const p of m.practice) {
     const at = `practice ${p?.id}`;

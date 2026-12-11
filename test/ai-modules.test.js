@@ -13,7 +13,7 @@ const source = 'Lắng nghe trước khi phản hồi. Hỏi để hiểu. Tóm 
 const cite = { location:'Mục 1',quote:'Lắng nghe trước khi phản hồi.' };
 const base = {label:'Lắng nghe',source:cite,explanation:'Lắng nghe trước khi phản hồi.'};
 export const draft = { title:'Lắng nghe từ tài liệu',course:'Kỹ năng giao tiếp',summary:'Lắng nghe và hỏi để hiểu.',tags:['Lắng nghe'],
-  reads:[{title:'Lắng nghe',scenario:'Đồng nghiệp chia sẻ khó khăn.',insights:['Hỏi để hiểu.'],takeaway:'Tóm tắt điều đã nghe.',source:cite}],
+  reads:[{title:'Lắng nghe',scenario:'Đồng nghiệp chia sẻ khó khăn.',insights:['Hỏi để hiểu.'],takeaway:'Tóm tắt điều đã nghe.',source:cite,diagram:{type:'process',title:'Lắng nghe trước khi phản hồi',steps:[{title:'Lắng nghe',description:'Nghe trước khi phản hồi.'},{title:'Hỏi',description:'Hỏi để hiểu.'},{title:'Tóm tắt',description:'Tóm tắt điều đã nghe.'}],source:{location:'Mục 1',quote:source}}}],
   practice:[
     {...base,type:'mc',question:'Nên làm gì trước?',choices:['Lắng nghe','Ngắt lời'],correctIndex:0},
     {...base,type:'rank',question:'Sắp xếp',steps:['Lắng nghe','Hỏi','Tóm tắt']},
@@ -79,7 +79,7 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   const event={type:'course_read',item:moduleId+':r1'};
   assert.equal((await call('/api/events?summary=0',{method:'POST',role:'learner',body:event})).status,400);
   assert.deepEqual((await call('/api/events?summary=0',{method:'POST',body:event})).b,{ok:true,preview:true});assert.equal(buildMe(admin).xp,0);beat(admin,moduleId);assert.equal(db.prepare('SELECT COUNT(*) n FROM activity WHERE user_id=?').get(admin.id).n,0);
-  const module=(await call('/api/module?id='+moduleId)).b.module;
+  const module=(await call('/api/module?id='+moduleId)).b.module;assert.deepEqual(module.reads[0].diagram,draft.reads[0].diagram);
   const summaries=await call('/api/admin/modules?summary=1');assert.equal(summaries.status,200);const summary=summaries.b.find(m=>m.id===moduleId);assert.equal(summary.title,module.title);assert.equal(summary.data,undefined);assert.equal(summary.published,false);
   const detail=await call('/api/admin/modules/'+moduleId);assert.equal(detail.status,200);assert.deepEqual(detail.b.data,module);
   assert.equal((await call('/api/admin/modules?summary=1',{role:'learner'})).status,403);
@@ -135,7 +135,7 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   process.env.OPENAI_API_KEY='test-key';let release, seenBody;
   globalThis.fetch=(url,options)=>String(url).startsWith('https://api.openai.com/')?new Promise((r,reject)=>{options.signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true});seenBody=JSON.parse(options.body);release=()=>r(new Response(JSON.stringify({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(draft)}]}]}),{status:200}))}):originalFetch(url,options);
   const apiJob=await upload('openai',source,'lesson.txt','gpt-6.2-sol');assert.equal(apiJob.status,202);
-  await new Promise(r=>setImmediate(r));assert.ok(release);assert.equal((await originalFetch(baseURL+'/api/health')).status,200);assert.equal(seenBody.model,'gpt-6.2-sol');assert.equal((await call('/api/admin/ai/jobs/'+apiJob.b.id)).b.model,'gpt-6.2-sol');assert.equal(seenBody.store,false);assert.equal(seenBody.text.format.strict,true);release();await moduleBuilder.pump();
+  await new Promise(r=>setImmediate(r));assert.ok(release);assert.equal((await originalFetch(baseURL+'/api/health')).status,200);assert.equal(seenBody.model,'gpt-6.2-sol');assert.equal((await call('/api/admin/ai/jobs/'+apiJob.b.id)).b.model,'gpt-6.2-sol');assert.equal(seenBody.store,false);assert.equal(seenBody.text.format.strict,true);assert.ok(seenBody.text.format.schema.properties.reads.items.properties.diagram);assert.match(seenBody.input[0].content[0].text,/SƠ ĐỒ/);release();await moduleBuilder.pump();
   assert.equal((await call('/api/admin/ai/jobs/'+apiJob.b.id)).b.status,'review');
   globalThis.fetch=(url,options)=>String(url).startsWith('https://api.openai.com/')?Promise.resolve(new Response('{}',{status:429})):originalFetch(url,options);
   const failed=await upload('openai');await new Promise(r=>setImmediate(r));await moduleBuilder.pump();assert.equal((await call('/api/admin/ai/jobs/'+failed.b.id)).b.status,'failed');

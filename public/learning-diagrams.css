@@ -1,0 +1,18 @@
+.learning-diagram{margin:0 0 28px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--soft);color:var(--ink);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.learning-diagram figcaption{display:grid;gap:4px;margin-bottom:18px}
+.learning-diagram-kind{font-size:12px;color:var(--mute)}
+.learning-diagram figcaption strong{font-size:16px;font-weight:600}
+.learning-diagram-steps{list-style:none;margin:0;padding:0;display:grid;gap:28px}
+.learning-diagram-step{position:relative;display:flex;align-items:flex-start;gap:12px;padding:14px 16px;background:var(--paper);border:1px solid var(--line);border-radius:12px;min-width:0}
+.learning-diagram-step strong{display:block;font-size:14px;font-weight:600;line-height:1.45}
+.learning-diagram-step p{margin:4px 0 0;color:var(--mute);font-size:13px;line-height:1.5}
+.learning-diagram-number{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--coralfill,#f07a5a);color:#1f2a44;font-size:12px;font-weight:700}
+.learning-diagram-arrow{position:absolute;top:100%;left:28px;height:28px;display:grid;place-items:center;color:var(--mute)}
+.learning-diagram svg{display:block;width:22px;height:22px;flex:none}
+.learning-diagram-loop{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;color:var(--mute);font-size:12px}
+.learning-diagram--cycle .learning-diagram-steps{position:relative;padding-left:22px}
+.learning-diagram--cycle .learning-diagram-steps::before{content:'';position:absolute;left:0;top:27px;bottom:27px;width:20px;border:2px solid var(--coral,#f07a5a);border-right:0;border-radius:12px 0 0 12px}
+.learning-diagram--cycle .learning-diagram-steps::after{content:'';position:absolute;left:15px;top:24px;width:6px;height:6px;border:solid var(--coral,#f07a5a);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.learning-diagram-source{margin:12px 0 0;color:var(--mute);font-size:12px}
+.ai-diagram-preview{margin:24px 0}.ai-diagram-preview h3{font-size:16px;margin:0 0 16px}.ai-diagram-preview .learning-diagram:last-child{margin-bottom:0}
+@media(max-width:560px){.learning-diagram{padding:14px;margin-bottom:20px}.learning-diagram-step{padding:12px;gap:10px}.learning-diagram-arrow{left:24px}}
