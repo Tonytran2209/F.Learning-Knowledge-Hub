@@ -119,9 +119,8 @@ input,select{padding:0 16px}
 html.embedded{--dock:80px}
 @media(max-width:640px){html.embedded{--dock:88px}}
 html.embedded body{padding-bottom:var(--dock)}
-.ai-builder{min-width:0}.ai-builder input,.ai-builder select,.ai-builder textarea{max-width:100%;box-sizing:border-box}.ai-builder input[type=file]{border-radius:12px;height:auto;padding:12px}.ai-builder input[type=checkbox]{width:auto}.ai-builder textarea:not(.code){width:100%;min-height:90px}.ai-builder .code{width:100%;min-height:360px}.ai-builder p,.ai-builder .it{overflow-wrap:anywhere}.ai-builder summary{cursor:pointer}.ai-builder form>.acts{margin-top:16px}
-.ai-providers{border:0;padding:0;margin:20px 0}.ai-providers legend{font-weight:700;margin-bottom:12px}.ai-switch-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ai-switch-card{border:1px solid var(--line);border-radius:16px;padding:16px}.ai-switch-card label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}.ai-switch-card p{margin:8px 0 0}.ai-switch-card:has(input:checked){border-color:var(--coral)}.ai-builder input.ai-switch{appearance:none;width:44px;min-width:44px;height:26px;min-height:26px;padding:3px;border:0;box-shadow:none;background:var(--mute);position:relative;cursor:pointer}.ai-switch:before{content:'';display:block;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}.ai-builder input.ai-switch:checked{background:var(--coral)}.ai-switch:checked:before{transform:translateX(18px)}.ai-model{margin-top:16px}#moduleManager>summary{cursor:pointer;padding:16px;border:1px solid var(--line);border-radius:16px;font-weight:700}#moduleEditor{margin-top:16px}#moduleEditor .row{flex-wrap:wrap;gap:12px}#moduleEditor select{max-width:100%;min-width:0}#moduleEditor .acts{min-width:0;flex-wrap:wrap}@media(max-width:640px){.ai-switch-row{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.ai-switch:before{transition:none}}
 </style>
+<link rel="stylesheet" href="admin-modules.css">
 </head>
 <body>
 <header class="top"><div class="in">
@@ -228,25 +227,26 @@ const TEMPLATE=id=>({id,unit:'',course:'Tên khóa',title:'Module mới',
  more:[{t:'Tên tài liệu',s:'Nguồn',d:'Mô tả ngắn'}]});
 let modSel='';
 function renderModuleWorkspace(){
- return `<details id="moduleManager"><summary>Danh sách module &amp; chỉnh sửa thủ công (${mods.length})</summary><div id="moduleEditor">${renderModules()}</div></details>`+ModuleAI.render();
+ return `<div class="module-workspace"><details id="moduleManager" class="paper module-manager"><summary>Module hiện có (${mods.length})</summary><div id="moduleEditor">${renderModules()}</div></details>${ModuleAI.render()}</div>`;
 }
 function bindModuleSelect(){const ms=$('modSel');if(ms)ms.onchange=()=>{modSel=ms.value;drawModuleEditor()}}
 function drawModuleEditor(){if(!$('moduleEditor'))return;$('moduleEditor').innerHTML=renderModules();bindModuleSelect()}
 async function reloadModules({preserveEditor=false}={}){
- const draft=preserveEditor&&$('modJson')?{id:modSel,json:$('modJson').value,published:$('modPub').checked}:null;
+ const draft=preserveEditor&&$('modJson')?{id:modSel,json:$('modJson').value,published:$('modPub').checked,open:document.querySelector('.module-manual-json')?.open}:null;
  const pending=preserveEditor?mods.filter(m=>!m.updated_at):[];
  mods=await API.get('/api/admin/modules');mods.push(...pending.filter(m=>!mods.some(x=>x.id===m.id)));drawModuleEditor();
- if(draft&&draft.id===modSel&&$('modJson')){$('modJson').value=draft.json;$('modPub').checked=draft.published}
- const summary=document.querySelector('#moduleManager>summary');if(summary)summary.textContent=`Danh sách module & chỉnh sửa thủ công (${mods.length})`;
+ if(draft&&draft.id===modSel&&$('modJson')){$('modJson').value=draft.json;$('modPub').checked=draft.published;document.querySelector('.module-manual-json').open=!!draft.open}
+ const summary=document.querySelector('#moduleManager>summary');if(summary)summary.textContent=`Module hiện có (${mods.length})`;
 }
 function renderModules(){
  const m=mods.find(x=>x.id===modSel)||mods[0];if(m)modSel=m.id;
  const units=content.units.map(u=>u.id);
- return paper(2,`<div class="row"><h2 style="margin:0">Module khóa học</h2><div class="acts">
+ return paper(2,`<div class="row"><h2 style="margin:0">Chỉnh sửa module</h2><div class="acts">
    <select id="modSel" class="mini" aria-label="Chọn module">${mods.map(x=>`<option value="${esc(x.id)}" ${x.id===modSel?'selected':''}>${esc(x.data.course?x.data.course+' · ':'')}${esc(x.data.title)}${x.published?'':' (nháp)'}</option>`).join('')}</select>
    <button class="mini" data-m="new">Module mới</button>${m?`<a class="mini" href="course.html?m=${encodeURIComponent(m.id)}" target="_blank" rel="noopener">Xem thử ↗</a>`:''}</div></div>
-  <p class="small">Nội dung module viết dạng JSON. Mỗi hoạt động có <code>id</code> riêng — tiến độ của học viên gắn với id nên đừng đổi id của mục đã có người làm. Các loại bài thực hành: <code>mc</code> (trắc nghiệm), <code>rank</code> (sắp xếp), <code>match</code> (nối cặp), <code>fill</code> (điền chỗ trống), <code>reflect</code> (phản tư). <code>unit</code> là id đơn vị kiến thức trong danh mục mà module này hoàn thành${m&&m.data.unit&&!units.includes(m.data.unit)?` — <b>id "${esc(m.data.unit)}" chưa có trong danh mục</b>`:''}. Module hoàn thành khi học viên làm ≥70% hoạt động (đọc + thực hành).</p>
-  ${m?.data.aiJob?`<p>Duyệt module AI ngay bên dưới tại mục <button class="mini" data-open-ai>Dựng module AI</button>. Module đã xuất bản giữ nguyên để bảo toàn tiến độ.</p>`:m?`<form id="modForm"><textarea class="code" id="modJson" spellcheck="false" aria-label="Nội dung module (JSON)">${esc(JSON.stringify(m.data,null,1))}</textarea>
+  <details class="ai-disclosure module-json-help"><summary>Hướng dẫn chỉnh sửa</summary><div class="ai-disclosure-body"><p class="small">Giữ nguyên ID hoạt động đã có người học. Hỗ trợ trắc nghiệm, sắp xếp, nối cặp, điền từ và phản tư. Module hoàn thành ở ≥70% hoạt động; <code>unit</code> liên kết module với danh mục Hub.</p></div></details>
+  ${m&&m.data.unit&&!units.includes(m.data.unit)?`<p class="small">Chưa có trong danh mục Hub: <code>${esc(m.data.unit)}</code></p>`:''}
+  ${m?.data.aiJob?`<p><button class="mini" data-open-ai>Mở khu vực dựng AI</button> <span class="small">Module đã xuất bản giữ nguyên tiến độ</span></p>`:m?`<form id="modForm"><details class="ai-disclosure module-manual-json"><summary>Nội dung module (JSON)</summary><div class="ai-disclosure-body"><textarea class="code" id="modJson" spellcheck="false" aria-label="Nội dung module (JSON)">${esc(JSON.stringify(m.data,null,1))}</textarea></div></details>
   <label class="check"><input type="checkbox" id="modPub" ${m.published?'checked':''}> Mở cho học viên</label>
   <div class="acts" style="margin-top:14px"><button class="btn">Lưu module</button></div><div class="msg" id="mMsg" role="alert"></div></form>`:'<p class="empty">Chưa có module.</p>'}`);
 }
@@ -267,6 +267,7 @@ function renderData(){
 async function load(){
  document.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.s===sec);b.setAttribute('aria-selected',b.dataset.s===sec)});
  $('title').textContent=TITLES[sec];
+ document.querySelector('.seg button.on')?.scrollIntoView({block:'nearest',inline:'center'});
  try{
   if(sec==='users')users=await API.get('/api/admin/users');
   if(sec==='ai'||sec==='units'||sec==='modules')content=await API.get('/api/admin/content');
@@ -316,7 +317,7 @@ document.addEventListener('click',async e=>{
  }
  if(m&&m.dataset.m==='new'){const id=prompt('id cho module mới (chữ thường không dấu, số, gạch ngang — ví dụ comm-m2):','comm-m2');if(!id)return;
   if(mods.some(x=>x.id===id)){alert('id này đã có');return}
-  mods.push({id,published:false,data:TEMPLATE(id)});modSel=id;drawModuleEditor();
+  mods.push({id,published:false,data:TEMPLATE(id)});modSel=id;drawModuleEditor();document.querySelector('.module-manual-json').open=true;
   const msg=$('mMsg');msg.className='msg';msg.textContent='Module mới chưa được lưu — sửa nội dung rồi bấm "Lưu module".'}
 });
 
