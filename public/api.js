@@ -12,15 +12,15 @@ window.HubIcon = name => {
   return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${paths[name]||paths.next}"/></svg>`;
 };
 window.API = {
-  async call(method, path, body) {
-    const r = await fetch(path, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  async call(method, path, body, {signal} = {}) {
+    const r = await fetch(path, { method, signal, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
     const data = await r.json().catch(() => ({}));
     if (r.status === 401 && !/\/api\/(login|learner)$/.test(path)) { window.top.location.reload(); throw new Error('auth'); }
-    if (!r.ok) throw new Error(data.error || 'Có lỗi xảy ra');
+    if (!r.ok) throw Object.assign(new Error(data.error || 'Có lỗi xảy ra'), {status:r.status});
     return data;
   },
   get: p => API.call('GET', p),
-  post: (p, b = {}) => API.call('POST', p, b),
+  post: (p, b = {}, options) => API.call('POST', p, b, options),
   put: (p, b) => API.call('PUT', p, b),
   // Counts a 30-second block only if the learner touched this page in the last 60 s (hidden iframes never count).
   heartbeat(page, onMinutes) {
