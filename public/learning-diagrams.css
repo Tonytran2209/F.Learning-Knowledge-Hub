@@ -16,3 +16,19 @@
 .learning-diagram-source{margin:12px 0 0;color:var(--mute);font-size:12px}
 .ai-diagram-preview{margin:24px 0}.ai-diagram-preview h3{font-size:16px;margin:0 0 16px}.ai-diagram-preview .learning-diagram:last-child{margin-bottom:0}
 @media(max-width:560px){.learning-diagram{padding:14px;margin-bottom:20px}.learning-diagram-step{padding:12px;gap:10px}.learning-diagram-arrow{left:24px}}
+.learning-diagram-caption{margin:14px 0 0;font-size:14px;line-height:1.6;color:var(--ink)}
+.learning-diagram--hub .learning-diagram-steps,.learning-diagram--pillars .learning-diagram-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.learning-diagram--hub figcaption{justify-items:center;text-align:center}
+.learning-diagram--hub figcaption strong{padding:10px 18px;border:1px solid var(--line);border-radius:24px;background:var(--paper)}
+.learning-diagram--hub .learning-diagram-step,.learning-diagram--pillars .learning-diagram-step{background:light-dark(#fde6dc,#4a332b)}
+.learning-diagram--hub .learning-diagram-step:nth-child(3n+2),.learning-diagram--pillars .learning-diagram-step:nth-child(3n+2){background:light-dark(#ece6f7,#3a3456)}
+.learning-diagram--hub .learning-diagram-step:nth-child(3n),.learning-diagram--pillars .learning-diagram-step:nth-child(3n){background:light-dark(#e2eee7,#284133)}
+.learning-diagram--pillars figcaption strong{padding:12px;background:var(--sky1);color:#fff;text-align:center;border-radius:12px 12px 4px 4px}
+.learning-diagram--pillars .learning-diagram-steps{border-bottom:8px solid var(--sky1);padding-bottom:10px}
+.learning-diagram--pillars .learning-diagram-step{text-align:center;justify-content:center}
+.ai-reframe-preview{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 20px;font-size:14px;line-height:1.55}
+.ai-reframe-preview>div{padding:14px;border-radius:12px;background:light-dark(#fbeceb,#33232a)}
+.ai-reframe-preview>div:last-child{background:light-dark(#e9f3ed,#1d3328)}
+.ai-reframe-preview small{display:block;color:var(--mute);margin-bottom:6px}.ai-visual-lesson{margin-bottom:24px}.ai-visual-lesson h4{font-size:14px;margin:0 0 12px}
+@media(max-width:800px){.learning-diagram--hub .learning-diagram-steps,.learning-diagram--pillars .learning-diagram-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.learning-diagram--hub .learning-diagram-steps,.learning-diagram--pillars .learning-diagram-steps{grid-template-columns:1fr}.ai-reframe-preview{grid-template-columns:1fr}}

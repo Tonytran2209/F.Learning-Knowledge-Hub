@@ -13,7 +13,7 @@ const source = 'Lắng nghe trước khi phản hồi. Hỏi để hiểu. Tóm 
 const cite = { location:'Mục 1',quote:'Lắng nghe trước khi phản hồi.' };
 const base = {label:'Lắng nghe',source:cite,explanation:'Lắng nghe trước khi phản hồi.'};
 export const draft = { title:'Lắng nghe từ tài liệu',course:'Kỹ năng giao tiếp',summary:'Lắng nghe và hỏi để hiểu.',tags:['Lắng nghe'],
-  reads:[{title:'Lắng nghe',scenario:'Đồng nghiệp chia sẻ khó khăn.',insights:['Hỏi để hiểu.'],takeaway:'Tóm tắt điều đã nghe.',source:cite,diagram:{type:'process',title:'Lắng nghe trước khi phản hồi',steps:[{title:'Lắng nghe',description:'Nghe trước khi phản hồi.'},{title:'Hỏi',description:'Hỏi để hiểu.'},{title:'Tóm tắt',description:'Tóm tắt điều đã nghe.'}],source:{location:'Mục 1',quote:source}}}],
+  reads:[{title:'Lắng nghe',scenario:'Đồng nghiệp chia sẻ khó khăn.',insights:['Hỏi để hiểu.'],takeaway:'Tóm tắt điều đã nghe.',source:cite,reframe:{from:'Phản hồi ngay khi chưa hiểu.',to:'Lắng nghe, hỏi để hiểu rồi tóm tắt.',source:{location:'Mục 1',quote:source}},diagram:{type:'process',title:'Lắng nghe trước khi phản hồi',caption:'Lắng nghe giúp câu hỏi làm rõ đúng vấn đề, rồi tóm tắt để xác nhận đã hiểu.',steps:[{title:'Lắng nghe',description:'Nghe trước khi phản hồi.'},{title:'Hỏi',description:'Hỏi để hiểu.'},{title:'Tóm tắt',description:'Tóm tắt điều đã nghe.'}],source:{location:'Mục 1',quote:source}}}],
   practice:[
     {...base,type:'mc',question:'Nên làm gì trước?',choices:['Lắng nghe','Ngắt lời'],correctIndex:0},
     {...base,type:'rank',question:'Sắp xếp',steps:['Lắng nghe','Hỏi','Tóm tắt']},
@@ -115,7 +115,7 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   const c2=await upload('codex',source,'lesson.txt','gpt-6.2-sol');
   assert.equal((await call('/api/ai-worker/claim',{method:'POST',token,version:'1'})).status,409);
   const old=(await call('/api/ai-worker/claim',{method:'POST',token})).b.job;
-  assert.match(old.prompt,/THAM CHIẾU THƯ VIỆN/);assert.match(old.prompt,/Lắng nghe từ tài liệu/);
+  assert.match(old.prompt,/THAM CHIẾU THƯ VIỆN/);assert.match(old.prompt,/Quy chuẩn dựng module/);assert.match(old.prompt,/Lắng nghe từ tài liệu/);
   assert.equal((await call('/api/ai-worker/jobs/'+old.id+'/heartbeat',{method:'POST',token,lease:old.lease,body:{stage:'invented'}})).status,400);
   assert.equal((await call('/api/ai-worker/jobs/'+old.id+'/heartbeat',{method:'POST',token,lease:old.lease,body:{stage:'generating'}})).status,200);
   const runningJob=(await call('/api/admin/ai/jobs/'+old.id)).b;assert.equal(runningJob.stage,'generating');assert.ok(runningJob.started_at);assert.ok(runningJob.progress_at);
@@ -135,7 +135,7 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   process.env.OPENAI_API_KEY='test-key';let release, seenBody;
   globalThis.fetch=(url,options)=>String(url).startsWith('https://api.openai.com/')?new Promise((r,reject)=>{options.signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true});seenBody=JSON.parse(options.body);release=()=>r(new Response(JSON.stringify({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(draft)}]}]}),{status:200}))}):originalFetch(url,options);
   const apiJob=await upload('openai',source,'lesson.txt','gpt-6.2-sol');assert.equal(apiJob.status,202);
-  await new Promise(r=>setImmediate(r));assert.ok(release);assert.equal((await originalFetch(baseURL+'/api/health')).status,200);assert.equal(seenBody.model,'gpt-6.2-sol');assert.equal((await call('/api/admin/ai/jobs/'+apiJob.b.id)).b.model,'gpt-6.2-sol');assert.equal(seenBody.store,false);assert.equal(seenBody.text.format.strict,true);assert.ok(seenBody.text.format.schema.properties.reads.items.properties.diagram);assert.match(seenBody.input[0].content[0].text,/SƠ ĐỒ/);release();await moduleBuilder.pump();
+  await new Promise(r=>setImmediate(r));assert.ok(release);assert.equal((await originalFetch(baseURL+'/api/health')).status,200);assert.equal(seenBody.model,'gpt-6.2-sol');assert.equal((await call('/api/admin/ai/jobs/'+apiJob.b.id)).b.model,'gpt-6.2-sol');assert.equal(seenBody.store,false);assert.equal(seenBody.text.format.strict,true);assert.ok(seenBody.text.format.schema.properties.reads.items.properties.diagram);assert.match(seenBody.input[0].content[0].text,/SƠ ĐỒ/);assert.match(seenBody.input[0].content[0].text,/Quy chuẩn dựng module/);release();await moduleBuilder.pump();
   assert.equal((await call('/api/admin/ai/jobs/'+apiJob.b.id)).b.status,'review');
   globalThis.fetch=(url,options)=>String(url).startsWith('https://api.openai.com/')?Promise.resolve(new Response('{}',{status:429})):originalFetch(url,options);
   const failed=await upload('openai');await new Promise(r=>setImmediate(r));await moduleBuilder.pump();assert.equal((await call('/api/admin/ai/jobs/'+failed.b.id)).b.status,'failed');
