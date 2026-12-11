@@ -42,7 +42,7 @@ npm test           # self-check: điểm, module 70%, streak, báo cáo
 | `APP_URL` | Địa chỉ gốc dùng trong link email | `https://$RAILWAY_PUBLIC_DOMAIN` |
 | `OPENAI_API_KEY` | Bật Pip AI: câu hỏi tự do được OpenAI đọc hiểu để chọn bài trong danh mục. Để trống = Pip so khớp từ khóa như cũ | tắt |
 | `OPENAI_MODEL` | Model OpenAI cho Pip | `gpt-5-nano` |
-| `MODULE_AI_MODEL` | Model Responses/Structured Outputs để dựng module nháp | `OPENAI_MODEL` hoặc `gpt-5-nano` |
+| `MODULE_AI_MODEL` | Model Responses/Structured Outputs mặc định để dựng module nháp | `OPENAI_MODEL` hoặc `gpt-6.1-terra` |
 
 ## Tài khoản: 2 luồng
 
@@ -147,9 +147,9 @@ Trên mobile (≤760px), tên phần ở bên trái thanh điều hướng cũng
 
 ## Admin: dựng module nháp từ tài liệu bằng AI
 
-Quản trị → **Dựng module AI** → upload PDF, DOCX, TXT hoặc Markdown (tối đa 8 MB) → chọn dịch vụ → nhập tên khóa/module, đối tượng và mục tiêu → **Tạo bản nháp**. Công việc chạy nền; đóng trang không làm mất việc đang chạy.
+Quản trị → **Module khóa học → Dựng module từ tài liệu** → upload PDF, DOCX, TXT hoặc Markdown (tối đa 8 MB) → chọn dịch vụ → nhập tên khóa/module, đối tượng và mục tiêu → **Tạo bản nháp**. Công việc chạy nền; đóng trang không làm mất việc đang chạy.
 
-- **OpenAI API:** cấu hình `OPENAI_API_KEY` trên server. `MODULE_AI_MODEL` chọn model riêng cho dựng bài (mặc định `OPENAI_MODEL`, rồi `gpt-5-nano`); model phải hỗ trợ Responses, Structured Outputs và loại file cần dùng. API có phí riêng. PDF/DOCX gửi trực tiếp dưới dạng file, TXT/MD gửi nội dung; `store:false`, không gửi danh tính học viên. Không tự thử lại khi lỗi để tránh phát sinh phí ngoài ý muốn.
+- **OpenAI API:** cấu hình `OPENAI_API_KEY` trên server. `MODULE_AI_MODEL` chọn model mặc định cho dựng bài (mặc định `OPENAI_MODEL`, rồi `gpt-6.1-terra`); model phải hỗ trợ Responses, Structured Outputs và loại file cần dùng. API có phí riêng. PDF/DOCX gửi trực tiếp dưới dạng file, TXT/MD gửi nội dung; `store:false`, không gửi danh tính học viên. Không tự thử lại khi lỗi để tránh phát sinh phí ngoài ý muốn.
 - **Codex CLI trên Mac:** không cần API key trên Hub. Mac chủ động nhận việc bằng token riêng; không mở port và không gửi thông tin đăng nhập Codex lên Hub. Codex vẫn gửi nội dung tới dịch vụ AI qua tài khoản đã đăng nhập, không chạy mô hình offline. Hạn mức/chi phí theo tài khoản Codex.
 
 Khi công việc **Chờ duyệt**, mở **Duyệt bản nháp**, đối chiếu trích dẫn với tài liệu gốc, sửa nội dung/đáp án trong JSON, lưu, và **Xem thử module**. Xác nhận đã duyệt mới bật **Xuất bản vào Hub**. Nếu có admin khác lưu trước, phải tải lại để tránh ghi đè. Trích dẫn TXT/MD được kiểm tra có trong nguồn; PDF/DOCX cần admin tự đối chiếu. AI có thể hiểu sai nội dung dù trích dẫn đúng: luôn duyệt đáp án trước khi xuất bản.
@@ -161,7 +161,7 @@ Bản đã xuất bản giữ nguyên để bảo toàn tiến độ; khi thay �
 ### Kết nối Mac (Terminal zsh)
 
 1. Dùng Node.js 24+, clone/cập nhật repo chứa tính năng này, cài Codex CLI mới nhất và chạy `codex login` trên Mac. PDF cần `brew install poppler` (`pdftotext`); DOCX dùng `/usr/bin/textutil` của macOS. PDF scan không có chữ cần OCR trước; trình kết nối không tự OCR. Tối đa 150.000 ký tự đã trích xuất mỗi tài liệu qua CLI; chia nhỏ tài liệu nếu vượt giới hạn.
-2. Trong **Dựng module AI → Kết nối Codex CLI trên Mac**, tạo mã kết nối. Mã chỉ hiện một lần; server chỉ lưu hash, tối đa 5 kết nối/admin.
+2. Trong **Module khóa học → Kết nối Codex CLI trên Mac**, tạo mã kết nối. Mã chỉ hiện một lần; server chỉ lưu hash, tối đa 5 kết nối/admin.
 3. Từ thư mục repo, chạy (thay URL bằng origin Hub thật, không thêm đường dẫn):
 
 ```zsh
@@ -174,3 +174,13 @@ Token không được ghi vào lịch sử lệnh. Có thể chọn model CLI qu
 Mỗi lần dựng bài, CLI chạy trong thư mục tạm riêng, sandbox read-only, bỏ qua cấu hình/rules cá nhân, tắt shell, browser, apps, web search, code mode và multi-agent. Token Hub được loại khỏi môi trường tiến trình Codex. Đầu vào gửi qua stdin; kết quả JSON theo schema được xác thực lại trên server. File tạm được xóa sau khi xong; nếu máy tắt đột ngột có thể cần dọn thư mục `hub-module-*` trong thư mục tạm của hệ điều hành. Phiên CLI ephemeral, không ghi lịch sử hội thoại thông thường; cơ chế lưu giữ phía nhà cung cấp vẫn theo tài khoản sử dụng.
 
 Mac offline: việc chờ. Mất kết nối/thoát giữa chừng: quyền nhận việc hết hạn sau 2 phút, việc được đưa lại vào hàng đợi và kết quả từ phiên cũ bị từ chối. Dựng quá 10 phút hoặc CLI lỗi: công việc báo lỗi; xem trạng thái và bấm **Thử lại** sau khi xử lý. Server restart không tự gọi lại OpenAI đang chạy; admin quyết định thử lại. API key và đăng nhập CLI thật cần cấu hình riêng sau triển khai; bộ test dùng provider/CLI giả để không phát sinh phí.
+
+### Tab module và lựa chọn model
+
+**Module khóa học** quản lý cả module hiện có, chỉnh sửa thủ công (khối thu gọn ở đầu trang), dựng bài AI, bản nháp chờ duyệt và kết nối Mac. Link cũ `admin.html#generate` chuyển về `#modules`. Đổi module trong danh sách không xóa nội dung form AI đang nhập.
+
+Hai toggle **Codex CLI trên Mac** và **OpenAI API** loại trừ nhau: bật một cái tự tắt cái còn lại. Có thể tắt cả hai để chưa dùng AI; nút tạo nháp bị khóa. OpenAI chưa có API key vẫn cho xem/chọn model nhưng chưa cho gửi công việc.
+
+Model gợi ý gồm GPT-6.1 Terra, GPT-6.2 Sol và GPT-6.2 Astra, kèm mô tả giúp chọn theo tài liệu. Đây là danh sách gợi ý, không phải xác nhận quyền sử dụng của tài khoản. Tham khảo [model Codex hiện hành](https://learn.chatgpt.com/docs/models?surface=cli) và [GPT-6.2 Sol API](https://developers.openai.com/api/docs/models/gpt-6.2-sol). OpenAI còn hiển thị model mặc định do server cấu hình nếu khác danh sách. Model đã chọn được lưu theo công việc, hiện trong lịch sử và giữ nguyên khi thử lại. API dùng model đó trong Responses; Codex nhận model đó qua `--model`. Lựa chọn **Mặc định trên Mac** giữ cách dùng `CODEX_MODULE_MODEL` hoặc mặc định của CLI.
+
+**Cập nhật trình kết nối Mac sau khi nâng cấp Hub:** `git pull` trong repo đã checkout `main`, dừng chương trình cũ rồi chạy lại. Worker cũ vẫn nhận việc dùng model mặc định; công việc có chọn model cụ thể yêu cầu worker phiên bản 2 để tránh chạy nhầm model. Khi chuyển sang tính năng này, database tự thêm cột model, giữ nguyên module, bản nháp và dữ liệu tracking/XP trước đó.
