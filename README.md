@@ -166,10 +166,10 @@ Bản đã xuất bản giữ nguyên để bảo toàn tiến độ; khi thay �
 
 ```zsh
 read -s 'HUB_WORKER_TOKEN?Dán mã kết nối rồi Enter: '; export HUB_WORKER_TOKEN
-HUB_URL=https://your-hub.example node scripts/codex-module-worker.mjs
+HUB_URL=https://your-hub.example node scripts/install-mac-worker.mjs
 ```
 
-Token không được ghi vào lịch sử lệnh. Có thể chọn model CLI qua `CODEX_MODULE_MODEL`, hoặc đường dẫn Codex qua `CODEX_BIN`. Dùng `--once` để nhận một việc rồi thoát. Để Terminal tiếp tục chạy khi muốn nhận thêm việc; Ctrl-C để dừng. Thu hồi token trên trang admin khi không dùng nữa, và `unset HUB_WORKER_TOKEN` trên Mac. Không đưa token, API key hay file auth của Codex vào Git.
+Token không được ghi vào lịch sử lệnh. Có thể đặt model mặc định qua `CODEX_MODULE_MODEL` và đường dẫn Codex qua `CODEX_BIN` lúc cài. Không cần giữ Terminal mở sau khi cài. Nếu chỉ muốn chạy thủ công một lượt, dùng `scripts/codex-module-worker.mjs --once` với HUB_URL và HUB_WORKER_TOKEN. Thu hồi token trên trang admin khi không dùng nữa, và `unset HUB_WORKER_TOKEN` trên Mac. Không đưa token, API key hay file auth của Codex vào Git.
 
 Mỗi lần dựng bài, CLI chạy trong thư mục tạm riêng, sandbox read-only, bỏ qua cấu hình/rules cá nhân, tắt shell, browser, apps, web search, code mode và multi-agent. Token Hub được loại khỏi môi trường tiến trình Codex. Đầu vào gửi qua stdin; kết quả JSON theo schema được xác thực lại trên server. File tạm được xóa sau khi xong; nếu máy tắt đột ngột có thể cần dọn thư mục `hub-module-*` trong thư mục tạm của hệ điều hành. Phiên CLI ephemeral, không ghi lịch sử hội thoại thông thường; cơ chế lưu giữ phía nhà cung cấp vẫn theo tài khoản sử dụng.
 
@@ -184,3 +184,34 @@ Hai toggle **Codex CLI trên Mac** và **OpenAI API** loại trừ nhau: bật m
 Model gợi ý gồm GPT-6.1 Terra, GPT-6.2 Sol và GPT-6.2 Astra, kèm mô tả giúp chọn theo tài liệu. Đây là danh sách gợi ý, không phải xác nhận quyền sử dụng của tài khoản. Tham khảo [model Codex hiện hành](https://learn.chatgpt.com/docs/models?surface=cli) và [GPT-6.2 Sol API](https://developers.openai.com/api/docs/models/gpt-6.2-sol). OpenAI còn hiển thị model mặc định do server cấu hình nếu khác danh sách. Model đã chọn được lưu theo công việc, hiện trong lịch sử và giữ nguyên khi thử lại. API dùng model đó trong Responses; Codex nhận model đó qua `--model`. Lựa chọn **Mặc định trên Mac** giữ cách dùng `CODEX_MODULE_MODEL` hoặc mặc định của CLI.
 
 **Cập nhật trình kết nối Mac sau khi nâng cấp Hub:** `git pull` trong repo đã checkout `main`, dừng chương trình cũ rồi chạy lại. Worker cũ vẫn nhận việc dùng model mặc định; công việc có chọn model cụ thể yêu cầu worker phiên bản 2 để tránh chạy nhầm model. Khi chuyển sang tính năng này, database tự thêm cột model, giữ nguyên module, bản nháp và dữ liệu tracking/XP trước đó.
+
+### Bộ kết nối Mac tự chạy và điều khiển từ site
+
+Sau khi tạo mã kết nối tại Quản trị → Module khóa học → Kết nối Mac, dùng repo đã cập nhật và chạy trên Mac:
+
+```zsh
+read -s 'HUB_WORKER_TOKEN?Dán mã kết nối rồi Enter: '; export HUB_WORKER_TOKEN
+HUB_URL=https://your-hub.example node scripts/install-mac-worker.mjs
+unset HUB_WORKER_TOKEN
+```
+
+Trình cài kiểm tra Codex đã đăng nhập rồi tạo LaunchAgent riêng cho tài khoản macOS hiện tại. Cấu hình và các script nằm trong `~/Library/Application Support/F.Learning Knowledge Hub`; cấu hình chứa mã Hub có quyền `600`, thư mục quyền `700`, plist không chứa mã. Chỉ đường dẫn Node được tham chiếu từ nơi cài Node sẵn có. Không sao chép `auth.json` của Codex hoặc gửi thông tin đăng nhập lên Hub. Agent tự chạy khi đăng nhập Mac và được launchd khởi động lại nếu tiến trình thoát; máy ngủ/tắt mạng sẽ hiện offline và tiếp tục khi máy hoạt động trở lại.
+
+Trong **Kết nối Mac**, chủ kết nối có thể:
+
+- **Làm mới:** yêu cầu Mac kiểm tra phiên bản CLI và trạng thái `codex login status`, rồi cập nhật kết quả trên site. Không gọi model hoặc tạo phí sinh bài. Trạng thái “đã đăng nhập” là kết quả kiểm tra cục bộ; quyền dùng từng model được kiểm tra khi dựng bài.
+- **Kết nối lại:** yêu cầu bộ kết nối dừng và được launchd khởi động lại bằng cấu hình đã lưu. Nếu đang dựng bài, đợi công việc hoàn tất trước khi thực hiện. Lệnh chờ được lưu trong database và xác nhận bằng ID riêng, không bị mất khi tải lại trang.
+- **Thu hồi:** hủy mã kết nối. Muốn ghép lại cần mã mới và chạy lại trình cài trên Mac. Nút Kết nối lại không tạo hay thay mã đăng nhập.
+
+Hai thao tác đầu chỉ hỗ trợ agent mới (worker version 3). Nếu Mac offline, yêu cầu chờ đến khi Mac trở lại; site không thể đánh thức máy đang tắt hoặc đăng nhập ChatGPT thay người dùng. Nếu CLI hết đăng nhập, chạy `codex login` trên Mac rồi bấm Làm mới. Quyền truy cập model và hạn mức vẫn theo tài khoản Codex. Không có server HTTP mở cổng trên Mac và không nhận lệnh shell từ site; chỉ có hai thao tác cố định nêu trên.
+
+Giao diện cập nhật trạng thái mỗi 5 giây khi đang xem kết nối hoặc chọn Codex, giữ nguyên model và nội dung form đang nhập. CLI tự kiểm tra đăng nhập định kỳ khoảng một phút. Agent mới vẫn nhận job từ server phiên bản cũ; điều khiển từ site có hiệu lực sau khi backend mới được triển khai.
+
+Chờ công việc đang chạy hoàn tất trước khi cập nhật/cài lại agent. Trình cài từ chối dừng một job đang chạy hoặc khi chưa kiểm tra được trạng thái rảnh. Log nằm trong cùng thư mục riêng, không ghi mã kết nối hoặc đầu ra chứa thông tin đăng nhập. Để gỡ khỏi tài khoản macOS hiện tại:
+
+```zsh
+launchctl bootout "gui/$(id -u)/com.flearning.knowledgehub.codex"
+rm "$HOME/Library/LaunchAgents/com.flearning.knowledgehub.codex.plist"
+```
+
+Sau đó thu hồi kết nối trên site; khi không dùng nữa có thể xóa thư mục cấu hình riêng. PDF qua CLI vẫn cần `pdftotext`, DOCX cần macOS `textutil`, TXT/Markdown không cần công cụ trích xuất bổ sung.

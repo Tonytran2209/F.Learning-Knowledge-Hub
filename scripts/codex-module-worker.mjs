@@ -7,17 +7,18 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-export async function runOnce({ url = process.env.HUB_URL, token = process.env.HUB_WORKER_TOKEN, codex = process.env.CODEX_BIN || 'codex' } = {}) {
+export async function runOnce({ url = process.env.HUB_URL, token = process.env.HUB_WORKER_TOKEN, codex = process.env.CODEX_BIN || 'codex', onClaim = () => {}, signal, defaultModel = process.env.CODEX_MODULE_MODEL } = {}) {
   const base = new URL(url);
   if (base.username || base.password || base.search || base.hash || base.pathname !== '/' || (base.protocol !== 'https:' && !(base.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(base.hostname)))) throw new Error('HUB_URL cần là HTTPS origin (HTTP chỉ dùng localhost).');
   if (!/^[a-f0-9]{64}$/.test(token || '')) throw new Error('Thiếu HUB_WORKER_TOKEN hợp lệ.');
   const request = async (p, method = 'POST', body, lease) => {
-    const r = await fetch(new URL(p, base), { method, redirect: 'error', signal: AbortSignal.timeout(20000), headers: { Authorization: 'Bearer ' + token, 'X-Module-Worker-Version':'2', ...(lease ? { 'X-Job-Lease': lease } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(new URL(p, base), { method, redirect: 'error', signal: signal ? AbortSignal.any([signal,AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000), headers: { Authorization: 'Bearer ' + token, 'X-Module-Worker-Version':'2', ...(lease ? { 'X-Job-Lease': lease } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
     if (!r.ok) throw new Error('Hub: ' + r.status + ' ' + (await r.json()).error);
     return r;
   };
   const { job } = await (await request('/api/ai-worker/claim')).json();
   if (!job) return false;
+  onClaim();
   const dir = await mkdtemp(path.join(tmpdir(), 'hub-module-')), prefix = '/api/ai-worker/jobs/' + job.id;
   let child, lost = false, beating = false;
   const heartbeat = setInterval(async () => {
@@ -27,14 +28,16 @@ export async function runOnce({ url = process.env.HUB_URL, token = process.env.H
     finally { beating = false; }
   }, 30000);
   const exec = (bin, args, input = '', timeout = 60000) => new Promise((resolve, reject) => {
+    if(signal?.aborted)return reject(new Error('Bộ kết nối đang dừng'));
     const env = Object.fromEntries(['PATH','HOME','USER','LOGNAME','TMPDIR','LANG','LC_ALL','CODEX_HOME','HTTPS_PROXY','HTTP_PROXY','NO_PROXY'].filter(k => process.env[k] !== undefined).map(k => [k,process.env[k]]));
     let out = '', size = 0;
     child = spawn(bin, args, { cwd: dir, env, shell: false, stdio: ['pipe','pipe','pipe'] });
-    const timer = setTimeout(() => { child.kill('SIGKILL'); }, timeout);
+    const processChild=child, abort=()=>processChild.kill('SIGKILL');signal?.addEventListener('abort',abort,{once:true});
+    const timer = setTimeout(abort, timeout);
     child.stdout.on('data', b => { size += b.length; if (size > 2e6) child.kill('SIGKILL'); else out += b; });
     child.stderr.on('data', () => {});
-    child.on('error', e => { clearTimeout(timer); reject(new Error('Không chạy được ' + path.basename(bin) + ': ' + e.code)); });
-    child.on('close', code => { clearTimeout(timer); child = null; code === 0 ? resolve(out) : reject(new Error(path.basename(bin) + ' không hoàn tất (mã ' + code + '). Kiểm tra cài đặt/đăng nhập CLI và chạy lại.')); });
+    child.on('error', e => { clearTimeout(timer); signal?.removeEventListener('abort',abort); reject(new Error('Không chạy được ' + path.basename(bin) + ': ' + e.code)); });
+    child.on('close', code => { clearTimeout(timer); signal?.removeEventListener('abort',abort); child = null; code === 0 ? resolve(out) : reject(new Error(path.basename(bin) + ' không hoàn tất (mã ' + code + '). Kiểm tra cài đặt/đăng nhập CLI và chạy lại.')); });
     child.stdin.on('error', () => {}); child.stdin.end(input);
   });
   try {
@@ -54,7 +57,7 @@ export async function runOnce({ url = process.env.HUB_URL, token = process.env.H
       '-c','web_search="disabled"','-c','tools.view_image=false',
       ...['shell_tool','code_mode','apps','browser_use','browser_use_external','in_app_browser','multi_agent','hooks','image_generation','view_image'].flatMap(f => ['--disable',f]),
       '--enable','skip_host_skill_discovery','--output-schema',schema,'--output-last-message',output,'-'];
-    const model = job.model || process.env.CODEX_MODULE_MODEL;
+    const model = job.model || defaultModel;
     if (model) {
       if (!/^[a-z0-9][a-z0-9._:-]{0,99}$/.test(model)) throw new Error('Model Codex không hợp lệ.');
       args.splice(1, 0, '--model', model);

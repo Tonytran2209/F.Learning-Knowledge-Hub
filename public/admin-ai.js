@@ -2,14 +2,14 @@
 window.ModuleAI = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const $ = id => document.getElementById(id), path = '/api/admin/ai', statuses = {queued:'Đang chờ',running:'Đang dựng',review:'Chờ duyệt',published:'Đã xuất bản',failed:'Cần xử lý'};
-  let timer, config, selected, jobs = [], loading = false, uploading = false, onPublish = () => {}, models = {}, jobsSnapshot = '';
+  let timer, config, selected, jobs = [], loading = false, uploading = false, onPublish = () => {}, models = {}, jobsSnapshot = '', workersMarkup = '';
   async function request(p, method = 'GET', data) {
     const r = await fetch(path + p, { method, credentials:'same-origin', headers: data ? {'Content-Type':'application/json'} : {}, body:data ? JSON.stringify(data) : undefined });
     const b = await r.json(); if (!r.ok) throw new Error(b.error || 'Không thể xử lý'); return b;
   }
   const message = (id, text, error = false) => { const e = $(id); if(e) { e.textContent = text; e.className = 'msg' + (error ? ' err' : ''); } };
   function render() {
-    clearInterval(timer); selected = null; models = {}; uploading = false; jobsSnapshot = '';
+    clearInterval(timer); selected = null; models = {}; uploading = false; jobsSnapshot = ''; workersMarkup = '';
     return `<section class="paper ai-builder ai-compose">
     <div class="ai-content"><h2>Tạo module từ tài liệu</h2>
     <form id="aiUpload" class="ai-fields">
@@ -29,9 +29,9 @@ window.ModuleAI = (() => {
       <details id="aiMacSetup" class="ai-disclosure"><summary>Kết nối Mac</summary><div class="ai-disclosure-body">
         <div id="aiWorkers"></div><form id="aiPair" class="ai-fields"><div><label for="aiMacName">Tên máy</label><input id="aiMacName" value="Mac của tôi" maxlength="80" required></div><button class="mini">Tạo mã kết nối</button></form>
         <div id="aiToken" role="status"></div><div id="aiPairMsg" class="msg" role="status"></div>
-        <details class="ai-disclosure"><summary>Hướng dẫn trên Mac</summary><div class="ai-disclosure-body"><p class="small">Dùng Node.js 24+ và Codex CLI đã đăng nhập. Cập nhật repo, khởi động lại kết nối để nhận model từ Hub.</p>
+        <details class="ai-disclosure"><summary>Hướng dẫn trên Mac</summary><div class="ai-disclosure-body"><p class="small">Cài một lần trên Mac với Node.js 24+ và Codex CLI đã đăng nhập. Sau đó dùng Làm mới hoặc Kết nối lại ngay tại đây.</p>
         <pre><code>read -s 'HUB_WORKER_TOKEN?Dán mã kết nối rồi Enter: '; export HUB_WORKER_TOKEN
-HUB_URL=${esc(location.origin)} node scripts/codex-module-worker.mjs</code></pre>
+HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
         <p class="small">PDF cần pdftotext; DOCX dùng textutil trên macOS. Mã chỉ hiện một lần, không chia sẻ hoặc đưa vào Git.</p>
         <p class="small">Codex gửi tài liệu tới dịch vụ AI qua tài khoản trên Mac. Đây không phải xử lý offline. Hướng dẫn đầy đủ trong README.</p></div></details>
       </div></details>
@@ -41,20 +41,25 @@ HUB_URL=${esc(location.origin)} node scripts/codex-module-worker.mjs</code></pre
     <section class="paper ai-builder ai-history"><header class="ai-section-heading"><h2>Nháp &amp; lịch sử</h2><span class="small" id="aiJobCount"></span></header><div id="aiJobs" aria-live="polite">Đang tải…</div><div id="aiJobMsg" class="msg" role="status"></div></section>
     <div id="aiReview"></div>`;
   }
-  async function connections() {
+  async function connections({rebuildModel=true}={}) {
     config = await request('/config'); if (!$('aiWorkers')) return;
-    $('aiWorkers').innerHTML = config.workers.map(w => `<div class="it"><span><b>${esc(w.name)}</b><small>${w.last_seen ? esc(new Date(w.last_seen).toLocaleString('vi-VN')) : 'Chưa kết nối'}</small></span><button class="mini" data-ai-revoke="${esc(w.id)}">Thu hồi</button></div>`).join('') || '<p class="small">Chưa có kết nối Mac.</p>';
-    availability();
+    const states={ready:'Codex đã đăng nhập',signed_out:'Codex chưa đăng nhập',missing:'Chưa có Codex CLI',error:'CLI cần kiểm tra',unknown:'Chưa kiểm tra CLI'};
+    const markup=config.workers.map(w=>`<div class="mac-worker"><b>${esc(w.name)}</b><small>${w.online?'Mac online':'Mac offline'} · ${states[w.cli_status]||states.unknown}</small>${w.cli_version?`<small>CLI ${esc(w.cli_version)}${w.last_checked?' · '+esc(new Date(w.last_checked).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})):''}</small>`:''}
+      ${w.pending?`<small role="status">${w.command==='reconnect'?(w.busy?'Kết nối lại sau khi dựng xong':'Chờ Mac kết nối lại'):'Chờ Mac làm mới trạng thái'}</small>`:''}${w.last_error?`<small class="mac-error">${esc(w.last_error)}</small>`:''}
+      <div class="acts"><button class="mini" data-ai-action="refresh" data-ai-worker="${esc(w.id)}" ${w.pending||w.worker_version<3?'disabled':''}>Làm mới</button><button class="mini" data-ai-action="reconnect" data-ai-worker="${esc(w.id)}" ${w.pending||w.worker_version<3?'disabled':''}>Kết nối lại</button><button class="mini quiet" data-ai-revoke="${esc(w.id)}">Thu hồi</button></div>
+      ${w.worker_version<3?'<small>Cài bộ kết nối mới để điều khiển từ site</small>':''}</div>`).join('')||'<p class="small">Chưa có kết nối Mac</p>';
+    if(markup!==workersMarkup){const focus=document.activeElement?.dataset;workersMarkup=markup;$('aiWorkers').innerHTML=markup;if(focus?.aiAction){const button=$('aiWorkers').querySelector(`[data-ai-action="${focus.aiAction}"][data-ai-worker="${focus.aiWorker}"]`);if(button&&!button.disabled)button.focus()}}
+    availability(rebuildModel);
   }
   const provider = () => $('aiCodex')?.checked ? 'codex' : $('aiOpenAI')?.checked ? 'openai' : '';
-  function availability() {
+  function availability(rebuildModel=true) {
     if (!config || !$('aiAvailability')) return;
     const p = provider(), settings = config.providers[p], select = $('aiModel');
     select.disabled = !p;
-    select.innerHTML = settings ? settings.models.map(m=>`<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('') : '<option value="">Bật một dịch vụ AI trước</option>';
-    if(settings)select.value = models[p] ?? settings.defaultModel;
+    if(rebuildModel)select.innerHTML = settings ? settings.models.map(m=>`<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('') : '<option value="">Bật một dịch vụ AI trước</option>';
+    if(rebuildModel&&settings)select.value = models[p] ?? settings.defaultModel;
     $('aiModelHint').textContent = settings?.models.find(m=>m.id===select.value)?.description || '';
-    $('aiAvailability').textContent = !p ? 'Bật một AI để tạo bản nháp' : p === 'openai' ? (config.openai ? 'API sẵn sàng · phí riêng' : 'Chưa cấu hình API key trên server') : 'Mac cần chạy kết nối để nhận việc';
+    $('aiAvailability').textContent = !p ? 'Bật một AI để tạo bản nháp' : p === 'openai' ? (config.openai ? 'API sẵn sàng · phí riêng' : 'Chưa cấu hình API key trên server') : (config.workers.some(w=>w.online&&w.cli_status==='ready')?'Mac đã kết nối · sẵn sàng nhận việc':config.workers.some(w=>w.online)?'Mac đã kết nối · kiểm tra đăng nhập CLI':'Mac offline · công việc sẽ chờ');
     $('aiCreate').disabled = uploading || !p || (p === 'openai' && !config.openai);
   }
   async function refresh() {
@@ -125,11 +130,13 @@ HUB_URL=${esc(location.origin)} node scripts/codex-module-worker.mjs</code></pre
       } catch(e) { message('aiJobMsg',e.message,true); } finally { b.disabled=false; }
     };
     $('aiWorkers').onclick = async e => {
+      const action=e.target.closest('[data-ai-action]');
+      if(action){action.disabled=true;try{const r=await request('/workers/'+action.dataset.aiWorker+'/'+action.dataset.aiAction,'POST');message('aiPairMsg',r.busy&&action.dataset.aiAction==='reconnect'?'Sẽ kết nối lại sau khi dựng xong.':'Đã gửi yêu cầu tới Mac.');await connections({rebuildModel:false})}catch(e){message('aiPairMsg',e.message,true);action.disabled=false}return}
       const b=e.target.closest('[data-ai-revoke]'); if(!b || !confirm('Thu hồi kết nối Mac này?'))return; b.disabled=true;
       try { await request('/workers/'+b.dataset.aiRevoke,'DELETE'); await connections(); } catch(e) { message('aiPairMsg',e.message,true); b.disabled=false; }
     };
     try { await connections(); await refresh(); } catch(e) { message('aiUploadMsg',e.message,true); }
-    clearInterval(timer); timer=setInterval(()=>{if(!$('aiJobs')){clearInterval(timer);return}if(!document.hidden)refresh()},5000);
+    clearInterval(timer); timer=setInterval(()=>{if(!$('aiJobs')){clearInterval(timer);return}if(!document.hidden){refresh();if($('aiMacSetup')?.open||provider()==='codex')connections({rebuildModel:false}).catch(()=>{})}},5000);
   }
   async function openReview(id){try{showReview(await request('/jobs/'+encodeURIComponent(id)));$('aiReview').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){message('aiJobMsg',e.message,true)}}
   return {render,mount,openReview};

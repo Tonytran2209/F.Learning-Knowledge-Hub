@@ -14,6 +14,9 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
     CREATE TABLE IF NOT EXISTS ai_module_workers(id TEXT PRIMARY KEY, owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, last_seen INTEGER, created_at INTEGER NOT NULL);`);
   if (!q('PRAGMA table_info(ai_module_jobs)').some(c => c.name === 'model')) db.exec("ALTER TABLE ai_module_jobs ADD COLUMN model TEXT NOT NULL DEFAULT ''");
+  const workerColumns = {worker_version:'INTEGER NOT NULL DEFAULT 2',cli_status:"TEXT NOT NULL DEFAULT 'unknown'",cli_version:"TEXT NOT NULL DEFAULT ''",last_checked:'INTEGER',last_error:"TEXT NOT NULL DEFAULT ''",command:'TEXT',command_id:'TEXT',command_at:'INTEGER',acked_command_id:'TEXT'};
+  const existingWorkerColumns = new Set(q('PRAGMA table_info(ai_module_workers)').map(c=>c.name));
+  for(const [name,type] of Object.entries(workerColumns))if(!existingWorkerColumns.has(name))db.exec(`ALTER TABLE ai_module_workers ADD COLUMN ${name} ${type}`);
   // Never silently pay for a second run after a server restart.
   run("UPDATE ai_module_jobs SET status='failed',error='Server đã khởi động lại. Hãy bấm Thử lại.',lease=NULL WHERE provider='openai' AND status='running'");
   let running = null, stopped = false, controller;
@@ -92,18 +95,29 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
   async function admin(req, res, url, me) {
     try {
       expire(); const p = url.pathname, method = req.method;
-      if (p === '/api/admin/ai/config') return send(res, 200, { ...config(), workers: q('SELECT id,name,last_seen FROM ai_module_workers WHERE owner=?', me.id) });
+      if (p === '/api/admin/ai/config') return send(res, 200, { ...config(), workers: q(`SELECT id,name,last_seen,worker_version,cli_status,cli_version,last_checked,last_error,command,command_id,command_at,acked_command_id FROM ai_module_workers WHERE owner=?`, me.id).map(w=>({...w,online:!!w.last_seen&&Date.now()-w.last_seen<90000,pending:!!w.command_id&&w.command_id!==w.acked_command_id,busy:!!one("SELECT 1 FROM ai_module_jobs WHERE worker_id=? AND status='running'",w.id)})) });
       if (p === '/api/admin/ai/workers' && method === 'POST') {
         const b = await readBody(req); if (q('SELECT id FROM ai_module_workers WHERE owner=?', me.id).length >= 5) throw fail(400, 'Tối đa 5 kết nối Mac. Thu hồi kết nối cũ trước.');
         const id = crypto.randomUUID(), token = crypto.randomBytes(32).toString('hex');
         run('INSERT INTO ai_module_workers(id,owner,name,token_hash,created_at) VALUES(?,?,?,?,?)', id, me.id, String(b.name || 'Mac').slice(0, 80), hash(token), Date.now());
         return send(res, 201, { id, token });
       }
-      const wm = /^\/api\/admin\/ai\/workers\/([a-f0-9-]+)$/.exec(p);
-      if (wm && method === 'DELETE') {
-        run('DELETE FROM ai_module_workers WHERE id=? AND owner=?', wm[1], me.id);
-        run("UPDATE ai_module_jobs SET status='queued',worker_id=NULL,lease=NULL WHERE worker_id=? AND status='running'", wm[1]);
-        return send(res, 200, { ok: true });
+      const wm = /^\/api\/admin\/ai\/workers\/([a-f0-9-]+)(?:\/(refresh|reconnect))?$/.exec(p);
+      if (wm) {
+        const w=one('SELECT * FROM ai_module_workers WHERE id=? AND owner=?',wm[1],me.id);
+        if(!w)throw fail(404,'Không tìm thấy kết nối Mac của bạn');
+        if(wm[2]&&method==='POST'){
+          if(w.worker_version<3)throw fail(409,'Cần cập nhật trình kết nối Mac để dùng điều khiển từ site');
+          if(w.command_id&&w.command_id!==w.acked_command_id)throw fail(409,'Đang chờ Mac xử lý yêu cầu trước');
+          if(limited('mac-control:'+me.id,30,60000))throw fail(429,'Thử lại sau ít phút');
+          const commandId=crypto.randomUUID();run('UPDATE ai_module_workers SET command=?,command_id=?,command_at=? WHERE id=?',wm[2],commandId,Date.now(),w.id);
+          return send(res,202,{ok:true,commandId,busy:!!one("SELECT 1 FROM ai_module_jobs WHERE worker_id=? AND status='running'",w.id)});
+        }
+        if(!wm[2]&&method==='DELETE'){
+          run('DELETE FROM ai_module_workers WHERE id=? AND owner=?',w.id,me.id);
+          run("UPDATE ai_module_jobs SET status='queued',worker_id=NULL,lease=NULL WHERE worker_id=? AND status='running'",w.id);
+          return send(res,200,{ok:true});
+        }
       }
       if (p === '/api/admin/ai/jobs' && method === 'GET') return send(res, 200, q('SELECT id,owner,provider,model,status,filename,mime,source_hash,title,course,audience,goals,module_id,error,revision,created_at,updated_at FROM ai_module_jobs ORDER BY created_at DESC LIMIT 100'));
       if (p === '/api/admin/ai/jobs' && method === 'POST') {
@@ -151,6 +165,17 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
       const w = token && one("SELECT w.* FROM ai_module_workers w JOIN users u ON u.id=w.owner WHERE w.token_hash=? AND u.role='admin'", hash(token));
       if (!w) throw fail(401, 'Kết nối Mac không hợp lệ hoặc đã thu hồi');
       expire(); run('UPDATE ai_module_workers SET last_seen=? WHERE id=?', Date.now(), w.id);
+      if(url.pathname==='/api/ai-worker/connection'){
+        if(req.method==='GET')return send(res,200,{command:w.command_id&&w.command_id!==w.acked_command_id?{id:w.command_id,type:w.command}:null,busy:!!one("SELECT 1 FROM ai_module_jobs WHERE worker_id=? AND status='running'",w.id)});
+        if(req.method!=='POST')throw fail(405,'Phương thức không hỗ trợ');
+        const b=await readBody(req);
+        const fresh=one("SELECT w.* FROM ai_module_workers w JOIN users u ON u.id=w.owner WHERE w.id=? AND w.token_hash=? AND u.role='admin'",w.id,hash(token));
+        if(!fresh)throw fail(401,'Kết nối đã thu hồi');
+        if(!['ready','signed_out','missing','error'].includes(b.cliStatus)||typeof b.cliVersion!=='string'||b.cliVersion.length>80)throw fail(400,'Trạng thái CLI không hợp lệ');
+        if(b.commandId&&b.commandId!==fresh.command_id)throw fail(409,'Yêu cầu đã thay đổi');
+        run('UPDATE ai_module_workers SET worker_version=3,cli_status=?,cli_version=?,last_checked=?,last_error=?,acked_command_id=COALESCE(?,acked_command_id),last_seen=? WHERE id=?',b.cliStatus,b.cliVersion,Number.isSafeInteger(b.checkedAt)&&b.checkedAt>Date.now()-120000?Math.min(b.checkedAt,Date.now()):Date.now(),String(b.error||'').slice(0,300),b.commandId||null,Date.now(),w.id);
+        return send(res,200,{ok:true});
+      }
       if (url.pathname === '/api/ai-worker/claim' && req.method === 'POST') {
         const j = one("SELECT * FROM ai_module_jobs WHERE provider='codex' AND status='queued' AND owner=? ORDER BY created_at LIMIT 1", w.owner);
         if (!j) return send(res, 200, { job: null });

@@ -1,0 +1,48 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { runConnection,validateConnection,checkCli } from '../scripts/mac-connection.mjs';
+process.env.DATA_DIR=fs.mkdtempSync(path.join(os.tmpdir(),'hub-mac-'));
+const {server,db,moduleBuilder}=await import('../server.js');
+const until=async fn=>{for(let i=0;i<250;i++){if(await fn())return;await new Promise(r=>setTimeout(r,20))}throw new Error('Timed out')};
+test('connection validation rejects credential/redirect tricks',()=>{
+  for(const url of ['file:///tmp/secret','http://example.com','https://x@y.test','https://a.test/path','https://a.test/?token=secret'])assert.throws(()=>validateConnection({url,token:'a'.repeat(64)}));
+  assert.throws(()=>validateConnection({url:'https://a.test',token:'bad'}));
+  assert.equal(validateConnection({url:'https://a.test',token:'a'.repeat(64)}).url,'https://a.test');
+});
+test('owner-only refresh/reconnect, durable acknowledgement, CLI health and daemon reconnect',async t=>{
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=`http://127.0.0.1:${server.address().port}`;
+  const controller=new AbortController(),originalFetch=globalThis.fetch;let daemon;
+  t.after(async()=>{globalThis.fetch=originalFetch;controller.abort();await daemon;await moduleBuilder.stop();server.closeAllConnections();await new Promise(r=>server.close(r));db.close();fs.rmSync(process.env.DATA_DIR,{recursive:true,force:true})});
+  const mk=(n,role,token)=>{const u=db.prepare("INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,'BD',?,'s','h',0) RETURNING *").get(n+'@test.vn',n,role);db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(token,u.id,Date.now());return u};
+  mk('admin','admin','a'.repeat(64));mk('other','admin','b'.repeat(64));mk('learner','learner','c'.repeat(64));
+  const call=async(p,{method='GET',body,cookie='a',token}={})=>{const r=await fetch(url+p,{method,headers:{Cookie:'sid='+cookie.repeat(64),...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});return{status:r.status,body:await r.json()}};
+  const paired=await call('/api/admin/ai/workers',{method:'POST',body:{name:'Mac test'}});const{id,token}=paired.body;
+  const action=(a,cookie='a')=>call('/api/admin/ai/workers/'+id+'/'+a,{method:'POST',cookie});
+  assert.equal((await action('refresh')).status,409,'legacy workers require upgrade');
+  const health={cliStatus:'ready',cliVersion:'9.1.0',checkedAt:Date.now()};
+  assert.equal((await call('/api/ai-worker/connection',{method:'POST',token,body:health})).status,200);
+  const config=(await call('/api/admin/ai/config')).body;assert.equal(config.workers[0].online,true);assert.equal(config.workers[0].worker_version,3);assert.equal(config.workers[0].token_hash,undefined);
+  assert.equal((await action('refresh','b')).status,404);assert.equal((await action('reconnect','c')).status,403);assert.equal((await call('/api/admin/ai/workers/'+id,{method:'DELETE',cookie:'b'})).status,404);
+  const cmd=await action('refresh');assert.equal(cmd.status,202);assert.equal((await action('reconnect')).status,409);
+  const pending=(await call('/api/ai-worker/connection',{token})).body.command;assert.equal(pending.id,cmd.body.commandId);assert.equal(pending.type,'refresh');
+  assert.equal((await call('/api/ai-worker/connection',{method:'POST',token,body:{...health,commandId:'stale'}})).status,409);
+  assert.equal((await call('/api/ai-worker/connection',{method:'POST',token,body:{...health,commandId:pending.id}})).status,200);assert.equal((await call('/api/ai-worker/connection',{token})).body.command,null);
+  const fake=path.join(process.env.DATA_DIR,'codex-fixture.mjs');fs.writeFileSync(fake,`#!/usr/bin/env node\nif(process.env.HUB_WORKER_TOKEN)process.exit(8);if(process.argv.includes('--version'))console.log('codex-cli 9.1.0');else if(process.argv.includes('login')){process.exit(0)}else process.exit(9);\n`,{mode:0o700});
+  process.env.HUB_WORKER_TOKEN='secret-not-for-child';assert.equal((await checkCli(fake)).cliStatus,'ready');delete process.env.HUB_WORKER_TOKEN;
+  assert.equal((await checkCli('/missing/codex')).cliStatus,'missing');
+  globalThis.fetch=(u,o)=>String(u).endsWith('/api/ai-worker/claim')&&o?.headers?.['X-Module-Worker-Version']==='2'?Promise.resolve(new Response(JSON.stringify({job:null}))):originalFetch(u,o);
+  daemon=runConnection({url,token,codexBin:fake},{signal:controller.signal,pollMs:30});
+  const refresh=await action('refresh');await until(async()=>{const w=(await call('/api/admin/ai/config')).body.workers[0];return w.acked_command_id===refresh.body.commandId&&!w.pending});
+  // A reconnect waits for a running generation; it must never abandon its lease.
+  const upload=await fetch(url+'/api/admin/ai/jobs?'+new URLSearchParams({provider:'codex',filename:'source.txt',title:'Test',course:'Test'}),{method:'POST',headers:{Cookie:'sid='+ 'a'.repeat(64)},body:'Tài liệu thử'});assert.equal(upload.status,202);
+  const claimed=await call('/api/ai-worker/claim',{method:'POST',token});const job=claimed.body.job;assert.ok(job);
+  const reconnect=await action('reconnect');assert.equal(reconnect.status,202);assert.equal(reconnect.body.busy,true);
+  await new Promise(r=>setTimeout(r,180));assert.equal((await call('/api/admin/ai/config')).body.workers[0].pending,true);
+  const finished=await fetch(url+'/api/ai-worker/jobs/'+job.id+'/result',{method:'POST',headers:{Authorization:'Bearer '+token,'X-Job-Lease':job.lease,'Content-Type':'application/json'},body:JSON.stringify({error:'Kết thúc dữ liệu thử'})});assert.equal(finished.status,200);
+  const result=await daemon;assert.equal(result.restart,true);daemon=undefined;
+  const after=(await call('/api/admin/ai/config')).body.workers[0];assert.equal(after.pending,false);assert.equal(after.acked_command_id,reconnect.body.commandId);
+  await call('/api/admin/ai/workers/'+id,{method:'DELETE'});assert.equal((await call('/api/ai-worker/connection',{token})).status,401);
+});
