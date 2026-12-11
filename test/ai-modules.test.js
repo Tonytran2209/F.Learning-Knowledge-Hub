@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { createModuleBuilder } from '../ai-modules.js';
 import { runOnce } from '../scripts/codex-module-worker.mjs';
 import { moduleFromDraft } from '../ai-module-content.js';
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(),'hub-ai-'));
@@ -19,6 +21,21 @@ export const draft = { title:'Lắng nghe từ tài liệu',course:'Kỹ năng g
     {...base,type:'fill',template:'{0} trước khi {1}.',bank:['Lắng nghe','phản hồi','ngắt lời'],answers:['Lắng nghe','phản hồi']},
     {...base,type:'reflect',title:'Áp dụng',prompt:'Bạn sẽ lắng nghe như thế nào trong cuộc họp tới?'}] };
 
+test('existing database gains per-job model without losing queued work', async () => {
+  const old = new DatabaseSync(':memory:');
+  old.exec(`CREATE TABLE ai_module_jobs(id TEXT PRIMARY KEY, owner INTEGER NOT NULL, provider TEXT NOT NULL,
+    status TEXT NOT NULL, filename TEXT NOT NULL, mime TEXT NOT NULL, source BLOB NOT NULL, source_hash TEXT NOT NULL,
+    title TEXT NOT NULL, course TEXT NOT NULL, audience TEXT NOT NULL, goals TEXT NOT NULL, module_id TEXT UNIQUE NOT NULL,
+    draft TEXT, error TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL DEFAULT 0, lease TEXT, worker_id TEXT,
+    lease_until INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    INSERT INTO ai_module_jobs(id,owner,provider,status,filename,mime,source,source_hash,title,course,audience,goals,module_id,created_at,updated_at)
+    VALUES('legacy',1,'codex','queued','lesson.txt','text/plain',X'61','hash','Title','Course','All','Learn','ai-old',0,0)`);
+  const builder = createModuleBuilder({db:old});
+  const j = old.prepare("SELECT * FROM ai_module_jobs WHERE id='legacy'").get();
+  assert.equal(j.model,'');assert.equal(j.status,'queued');assert.equal(j.title,'Title');
+  await builder.stop();old.close();
+});
+
 test('draft mapping rejects bad answers/citations and makes model text safe for native renderer', () => {
   const job={id:'j',module_id:'ai-test',filename:'lesson.txt',source_hash:'hash'};
   const m=moduleFromDraft(draft,job,source); assert.equal(m.practice.length,5);assert.equal(m.practice[0].ans,'a');assert.deepEqual(m.practice[1].order,['a','b','c']);
@@ -34,14 +51,16 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   t.after(async()=>{globalThis.fetch=originalFetch;await moduleBuilder.stop();server.closeAllConnections();await new Promise(r=>server.close(r));db.close();fs.rmSync(process.env.DATA_DIR,{recursive:true,force:true})});
   const mk=(name,role,token)=>{const u=db.prepare('INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES(?,?,\'BD\',?,\'s\',\'h\',0) RETURNING *').get(name+'@test.vn',name,role);db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(token,u.id,Date.now());return u};
   const admin=mk('Admin','admin','a'.repeat(64)), learner=mk('Learner','learner','b'.repeat(64));
-  const call=async(p,{method='GET',body,role='admin',token,lease,raw}={})=>{
-    const r=await fetch(baseURL+p,{method,headers:{Cookie:'sid='+(role==='learner'?'b':'a').repeat(64),...(token?{Authorization:'Bearer '+token}:{}),...(lease?{'X-Job-Lease':lease}:{}),...(body?{'Content-Type':'application/json'}:{})},body:raw??(body?JSON.stringify(body):undefined)});
+  const call=async(p,{method='GET',body,role='admin',token,lease,raw,version='2'}={})=>{
+    const r=await fetch(baseURL+p,{method,headers:{Cookie:'sid='+(role==='learner'?'b':'a').repeat(64),...(token?{Authorization:'Bearer '+token,'X-Module-Worker-Version':version}:{}),...(lease?{'X-Job-Lease':lease}:{}),...(body?{'Content-Type':'application/json'}:{})},body:raw??(body?JSON.stringify(body):undefined)});
     return {status:r.status,b:await r.json()};
   };
-  const upload=(provider='codex',raw=source,filename='lesson.txt')=>call('/api/admin/ai/jobs?'+new URLSearchParams({provider,filename,title:'Lắng nghe',course:'Giao tiếp'}),{method:'POST',raw});
+  const upload=(provider='codex',raw=source,filename='lesson.txt',model)=>call('/api/admin/ai/jobs?'+new URLSearchParams({provider,filename,title:'Lắng nghe',course:'Giao tiếp',...(model!==undefined?{model}:{})}),{method:'POST',raw});
   assert.equal((await call('/api/admin/ai/jobs',{role:'learner'})).status,403);
   assert.equal((await upload('codex','not pdf','lesson.pdf')).status,400);
   assert.equal((await upload('openai')).status,400);
+  const settings=(await call('/api/admin/ai/config')).b;assert.ok(settings.providers.codex.models.some(m=>m.id==='gpt-6.2-sol'));
+  assert.equal((await upload('codex',source,'lesson.txt','--unsafe')).status,400);
   const created=await upload();assert.equal(created.status,202);const id=created.b.id,moduleId=created.b.moduleId;
   assert.equal((await call('/api/admin/ai/jobs/'+id+'/source',{role:'learner'})).status,403);
   const paired=await call('/api/admin/ai/workers',{method:'POST',body:{name:'Test Mac'}});assert.equal(paired.status,201);const token=paired.b.token;
@@ -87,7 +106,9 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   assert.equal((await call('/api/admin/modules/'+moduleId,{method:'PUT',body:{data:module,published:true}})).status,409);
 
   // Expired leases, revoked Mac and actual runner with a fake CLI (no provider charge).
-  const c2=await upload();const old=(await call('/api/ai-worker/claim',{method:'POST',token})).b.job;
+  const c2=await upload('codex',source,'lesson.txt','gpt-6.2-sol');
+  assert.equal((await call('/api/ai-worker/claim',{method:'POST',token,version:'1'})).status,409);
+  const old=(await call('/api/ai-worker/claim',{method:'POST',token})).b.job;
   db.prepare('UPDATE ai_module_jobs SET lease_until=0 WHERE id=?').run(c2.b.id);
   const fresh=(await call('/api/ai-worker/claim',{method:'POST',token})).b.job;assert.notEqual(old.lease,fresh.lease);
   assert.equal((await call('/api/ai-worker/jobs/'+old.id+'/result',{method:'POST',token,lease:old.lease,body:{draft}})).status,409);
@@ -95,15 +116,16 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   assert.equal((await call('/api/ai-worker/claim',{method:'POST',token})).status,401);
   const token2=(await call('/api/admin/ai/workers',{method:'POST',body:{name:'Runner'}})).b.token;
   const fake=path.join(process.env.DATA_DIR,'fake-codex');
-  fs.writeFileSync(fake,`#!/usr/bin/env node\nimport fs from 'node:fs';\nif(process.env.HUB_WORKER_TOKEN)process.exit(2);\nconst a=process.argv; if(!a.includes('read-only')||!a.includes('--ignore-user-config')||!a.includes('shell_tool'))process.exit(3);\nlet s='';for await(const b of process.stdin)s+=b;if(!s.includes('Lắng nghe trước khi phản hồi.'))process.exit(4);\nfs.writeFileSync(a[a.indexOf('--output-last-message')+1],${JSON.stringify(JSON.stringify(draft))});\n`,{mode:0o700});
-  assert.equal(await runOnce({url:baseURL,token:token2,codex:fake}),true);
+  fs.writeFileSync(fake,`#!/usr/bin/env node\nimport fs from 'node:fs';\nif(process.env.HUB_WORKER_TOKEN)process.exit(2);\nconst a=process.argv; if(a[a.indexOf('--model')+1]!=='gpt-6.2-sol')process.exit(5);\nif(!a.includes('read-only')||!a.includes('--ignore-user-config')||!a.includes('shell_tool'))process.exit(3);\nlet s='';for await(const b of process.stdin)s+=b;if(!s.includes('Lắng nghe trước khi phản hồi.'))process.exit(4);\nfs.writeFileSync(a[a.indexOf('--output-last-message')+1],${JSON.stringify(JSON.stringify(draft))});\n`,{mode:0o700});
+  process.env.CODEX_MODULE_MODEL='gpt-6.1-terra';
+  assert.equal(await runOnce({url:baseURL,token:token2,codex:fake}),true);delete process.env.CODEX_MODULE_MODEL;
   assert.equal((await call('/api/admin/ai/jobs/'+c2.b.id)).b.status,'review');assert.equal(await runOnce({url:baseURL,token:token2,codex:fake}),false);
 
   // Background OpenAI generation uses Responses structured output, never blocks health.
   process.env.OPENAI_API_KEY='test-key';let release, seenBody;
   globalThis.fetch=(url,options)=>String(url).startsWith('https://api.openai.com/')?new Promise((r,reject)=>{options.signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true});seenBody=JSON.parse(options.body);release=()=>r(new Response(JSON.stringify({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(draft)}]}]}),{status:200}))}):originalFetch(url,options);
-  const apiJob=await upload('openai');assert.equal(apiJob.status,202);
-  await new Promise(r=>setImmediate(r));assert.ok(release);assert.equal((await originalFetch(baseURL+'/api/health')).status,200);assert.equal(seenBody.store,false);assert.equal(seenBody.text.format.strict,true);release();await moduleBuilder.pump();
+  const apiJob=await upload('openai',source,'lesson.txt','gpt-6.2-sol');assert.equal(apiJob.status,202);
+  await new Promise(r=>setImmediate(r));assert.ok(release);assert.equal((await originalFetch(baseURL+'/api/health')).status,200);assert.equal(seenBody.model,'gpt-6.2-sol');assert.equal((await call('/api/admin/ai/jobs/'+apiJob.b.id)).b.model,'gpt-6.2-sol');assert.equal(seenBody.store,false);assert.equal(seenBody.text.format.strict,true);release();await moduleBuilder.pump();
   assert.equal((await call('/api/admin/ai/jobs/'+apiJob.b.id)).b.status,'review');
   globalThis.fetch=(url,options)=>String(url).startsWith('https://api.openai.com/')?Promise.resolve(new Response('{}',{status:429})):originalFetch(url,options);
   const failed=await upload('openai');await new Promise(r=>setImmediate(r));await moduleBuilder.pump();assert.equal((await call('/api/admin/ai/jobs/'+failed.b.id)).b.status,'failed');
