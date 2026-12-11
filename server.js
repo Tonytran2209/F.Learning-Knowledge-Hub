@@ -600,9 +600,17 @@ async function admin(req, res, url, me) {
     return send(res, 200, { id });
   }
   // course modules (JSON written by L&D, validated here)
-  if (p === '/api/admin/modules' && m === 'GET')
+  if (p === '/api/admin/modules' && m === 'GET') {
+    if (url.searchParams.get('summary') === '1') return send(res,200,q(`SELECT id,published,updated_at,
+      json_extract(json,'$.title') title,json_extract(json,'$.course') course,json_extract(json,'$.unit') unit,json_extract(json,'$.aiJob') aiJob
+      FROM modules ORDER BY sort,id`).map(r=>({...r,published:!!r.published})));
     return send(res, 200, q('SELECT id, sort, published, json, updated_at FROM modules ORDER BY sort, id').map(r => ({ id: r.id, published: !!r.published, updated_at: r.updated_at, data: JSON.parse(r.json) })));
+  }
   const mm = /^\/api\/admin\/modules\/([a-z0-9-]{2,23})$/.exec(p);
+  if(mm && m==='GET'){
+    const row=one('SELECT id,published,json,updated_at FROM modules WHERE id=?',mm[1]);
+    return row?send(res,200,{id:row.id,published:!!row.published,updated_at:row.updated_at,data:JSON.parse(row.json)}):send(res,404,{error:'Không tìm thấy module'});
+  }
   if (mm && m === 'PUT') {
     const b = await readBody(req), d = b.data;
     const err = moduleError(d); if (err) return send(res, 400, { error: err });

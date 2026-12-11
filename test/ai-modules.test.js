@@ -79,6 +79,11 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   assert.equal((await call('/api/events?summary=0',{method:'POST',role:'learner',body:event})).status,400);
   assert.deepEqual((await call('/api/events?summary=0',{method:'POST',body:event})).b,{ok:true,preview:true});assert.equal(buildMe(admin).xp,0);beat(admin,moduleId);assert.equal(db.prepare('SELECT COUNT(*) n FROM activity WHERE user_id=?').get(admin.id).n,0);
   const module=(await call('/api/module?id='+moduleId)).b.module;
+  const summaries=await call('/api/admin/modules?summary=1');assert.equal(summaries.status,200);const summary=summaries.b.find(m=>m.id===moduleId);assert.equal(summary.title,module.title);assert.equal(summary.data,undefined);assert.equal(summary.published,false);
+  const detail=await call('/api/admin/modules/'+moduleId);assert.equal(detail.status,200);assert.deepEqual(detail.b.data,module);
+  assert.equal((await call('/api/admin/modules?summary=1',{role:'learner'})).status,403);
+  assert.equal((await call('/api/admin/modules/'+moduleId,{role:'learner'})).status,403);
+  assert.equal((await call('/api/admin/modules/not-existing')).status,404);
   assert.equal((await call('/api/admin/modules/'+moduleId,{method:'PUT',body:{data:module,published:true}})).status,409);
   assert.equal((await call('/api/admin/ai/jobs/'+id+'/publish',{method:'POST',body:{revision:review.revision}})).status,400);
   assert.equal((await call('/api/admin/ai/jobs/'+id,{method:'PUT',body:{revision:0,draft}})).status,409);

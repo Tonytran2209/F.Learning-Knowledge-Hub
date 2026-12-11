@@ -73,7 +73,7 @@ HUB_URL=${esc(location.origin)} node scripts/codex-module-worker.mjs</code></pre
     selected = j; const editable = j.status === 'review';
     const citations = [...j.draft.reads.map(r => ({title:r.title,source:r.source})), ...j.draft.practice.map(p => ({title:p.label,source:p.source}))];
     $('aiReview').innerHTML = `<section class="paper ai-builder ai-review"><header class="ai-section-heading"><h2>${esc(j.draft.title)}</h2><span class="ai-job-status" data-status="${esc(j.status)}">${statuses[j.status]}</span></header><p>${esc(j.draft.summary)}</p>
-      <div class="acts"><a class="mini" href="course.html?m=${encodeURIComponent(j.module_id)}" target="_blank" rel="noopener">Xem thử module ↗</a><a class="mini" href="${path}/jobs/${j.id}/source">Tải tài liệu gốc</a><button class="mini" id="aiCloseReview">Đóng</button></div>
+      <div class="acts"><a class="mini" href="course.html?m=${encodeURIComponent(j.module_id)}" target="_blank" rel="noopener">Xem thử module ${HubIcon('external')}</a><a class="mini" href="${path}/jobs/${j.id}/source">Tải tài liệu gốc</a><button class="mini" id="aiCloseReview">Đóng</button></div>
       <details class="ai-disclosure ai-citations"><summary>Đối chiếu trích dẫn (${citations.length} hoạt động)</summary>${citations.map(c=>`<p><b>${esc(c.title)} · ${esc(c.source.location)}</b><br><q>${esc(c.source.quote)}</q></p>`).join('')}</details>
       <form id="aiReviewForm"><details class="ai-disclosure ai-json"><summary>Chỉnh sửa nội dung &amp; đáp án</summary><div class="ai-disclosure-body"><label for="aiDraft">Nội dung JSON</label><textarea id="aiDraft" class="code" spellcheck="false" ${editable?'':'readonly'}>${esc(JSON.stringify(j.draft,null,2))}</textarea>
       ${editable?'<button class="mini" id="aiSave">Lưu thay đổi</button>':''}</div></details>
@@ -131,5 +131,6 @@ HUB_URL=${esc(location.origin)} node scripts/codex-module-worker.mjs</code></pre
     try { await connections(); await refresh(); } catch(e) { message('aiUploadMsg',e.message,true); }
     clearInterval(timer); timer=setInterval(()=>{if(!$('aiJobs')){clearInterval(timer);return}if(!document.hidden)refresh()},5000);
   }
-  return {render,mount};
+  async function openReview(id){try{showReview(await request('/jobs/'+encodeURIComponent(id)));$('aiReview').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){message('aiJobMsg',e.message,true)}}
+  return {render,mount,openReview};
 })();
