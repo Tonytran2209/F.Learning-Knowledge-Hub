@@ -121,6 +121,7 @@ html.embedded{--dock:80px}
 html.embedded body{padding-bottom:var(--dock)}
 </style>
 <link rel="stylesheet" href="admin-modules.css">
+<link rel="stylesheet" href="controls.css">
 </head>
 <body>
 <header class="top"><div class="in">
@@ -225,28 +226,57 @@ const TEMPLATE=id=>({id,unit:'',course:'Tên khóa',title:'Module mới',
   {type:'fill',id:'fill1',label:'Điền chỗ trống',report:'Điền chỗ trống',hint:'',tpl:'Câu có {0} và {1}.',bank:['từ 1','từ 2'],ans:['từ 1','từ 2']},
   {type:'reflect',id:'ref1',label:'Phản tư',title:'Bài phản tư',prompt:'Câu hỏi để học viên viết suy nghĩ…'}],
  more:[{t:'Tên tài liệu',s:'Nguồn',d:'Mô tả ngắn'}]});
-let modSel='';
+let modSel='',modulePage=0,moduleSearch='',moduleCourse='',moduleStatus='',moduleRequest=0;
+const moduleCache=new Map(), MODULE_PAGE_SIZE=20;
+const moduleMeta=m=>({...m,title:m.title??m.data?.title??'',course:m.course??m.data?.course??'',unit:m.unit??m.data?.unit??''});
+const normModule=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
 function renderModuleWorkspace(){
- return `<div class="module-workspace"><details id="moduleManager" class="paper module-manager"><summary>Module hiện có (${mods.length})</summary><div id="moduleEditor">${renderModules()}</div></details>${ModuleAI.render()}</div>`;
+ return `<div class="module-workspace"><details id="moduleManager" class="paper module-manager"><summary>Module hiện có (${mods.length})</summary><div id="moduleLibrary">${renderModuleLibrary()}</div><div id="moduleEditor">${modSel?renderModules():''}</div></details>${ModuleAI.render()}</div>`;
 }
-function bindModuleSelect(){const ms=$('modSel');if(ms)ms.onchange=()=>{modSel=ms.value;drawModuleEditor()}}
-function drawModuleEditor(){if(!$('moduleEditor'))return;$('moduleEditor').innerHTML=renderModules();bindModuleSelect()}
+function renderModuleLibrary(){
+ const courses=[...new Set(mods.map(m=>moduleMeta(m).course))].sort((a,b)=>a.localeCompare(b,'vi'));
+ return `<div class="module-tools"><div><label for="moduleSearch">Tìm module</label><input id="moduleSearch" type="search" placeholder="Tên module, khóa học hoặc ID" value="${esc(moduleSearch)}"></div><div><label for="moduleCourse">Khóa học</label><select id="moduleCourse"><option value="">Tất cả</option>${courses.map(c=>`<option value="${esc(c||'__none__')}" ${(c||'__none__')===moduleCourse?'selected':''}>${esc(c||'Chưa phân khóa')}</option>`).join('')}</select></div><div><label for="moduleStatus">Trạng thái</label><select id="moduleStatus"><option value="">Tất cả</option><option value="published" ${moduleStatus==='published'?'selected':''}>Đã mở</option><option value="draft" ${moduleStatus==='draft'?'selected':''}>Bản nháp</option></select></div></div>
+ <div class="module-list-heading"><span id="moduleResults" class="small"></span><button class="mini" data-m="new">${HubIcon('plus')} Module mới</button></div><div id="moduleRows"></div><div class="module-pagination"><button class="mini" id="modulePrev" aria-label="Trang module trước">${HubIcon('back')}</button><span id="modulePage" class="small" role="status"></span><button class="mini" id="moduleNext" aria-label="Trang module tiếp">${HubIcon('next')}</button></div><div id="moduleLibraryMsg" class="msg" role="alert"></div>`;
+}
+function renderModuleRows(){
+ if(!$('moduleRows'))return;
+ const needle=normModule(moduleSearch),all=mods.map(moduleMeta).filter(m=>(!needle||normModule(`${m.title} ${m.course} ${m.id}`).includes(needle))&&(!moduleCourse||(m.course||'__none__')===moduleCourse)&&(!moduleStatus||!!m.published===(moduleStatus==='published')));
+ const pages=Math.max(1,Math.ceil(all.length/MODULE_PAGE_SIZE));modulePage=Math.max(0,Math.min(modulePage,pages-1));
+ $('moduleRows').innerHTML=all.slice(modulePage*MODULE_PAGE_SIZE,(modulePage+1)*MODULE_PAGE_SIZE).map(m=>`<div class="module-list-row ${m.id===modSel?'selected':''}"><div><b>${esc(m.title)}</b><span class="small">${esc(m.course||'Chưa phân khóa')} · ${esc(m.id)}</span></div><span class="module-state">${!m.updated_at?'Chưa lưu':m.published?'Đã mở':'Nháp'}</span><button class="mini" data-module-edit="${esc(m.id)}" aria-label="Chỉnh sửa ${esc(m.title)}">${HubIcon('edit')} Sửa</button></div>`).join('')||'<p class="empty">Không tìm thấy module phù hợp</p>';
+ $('moduleResults').textContent=`${all.length} / ${mods.length} module`;$('modulePage').textContent=`${modulePage+1} / ${pages}`;$('modulePrev').disabled=modulePage===0;$('moduleNext').disabled=modulePage>=pages-1;
+}
+function bindModuleSelect(){
+ if(!$('moduleSearch'))return;
+ for(const [id,set] of [['moduleSearch',v=>moduleSearch=v],['moduleCourse',v=>moduleCourse=v],['moduleStatus',v=>moduleStatus=v]])$(id)[id==='moduleSearch'?'oninput':'onchange']=()=>{set($(id).value);modulePage=0;renderModuleRows()};
+ $('modulePrev').onclick=()=>{modulePage--;renderModuleRows()};$('moduleNext').onclick=()=>{modulePage++;renderModuleRows()};renderModuleRows();
+}
+function moduleDirty(){const m=moduleCache.get(modSel);return m&&$('modJson')&&($('modJson').value!==JSON.stringify(m.data,null,1)||$('modPub').checked!==m.published)}
+async function openModule(id){
+ if(id===modSel&&moduleCache.has(id)&&$('moduleEditor')?.querySelector('section')){$('moduleEditor').scrollIntoView({block:'start',behavior:'smooth'});return}
+ if(id!==modSel&&moduleDirty()&&!confirm('Module đang có thay đổi chưa lưu. Bỏ thay đổi để mở module khác?'))return;
+ modSel=id;const request=++moduleRequest;$('moduleEditor').textContent='Đang tải module…';
+ try{const meta=mods.find(m=>m.id===id);let m=moduleCache.get(id);if(!m||m.updated_at!==meta?.updated_at){m=await API.get('/api/admin/modules/'+encodeURIComponent(id));moduleCache.set(id,m)}
+  if(request!==moduleRequest||!$('moduleEditor'))return;drawModuleEditor();renderModuleRows();$('moduleEditor').scrollIntoView({block:'start',behavior:'smooth'});
+ }catch(e){if(request===moduleRequest&&$('moduleEditor'))$('moduleEditor').textContent=e.message}
+}
+function drawModuleEditor(){if(!$('moduleEditor'))return;$('moduleEditor').innerHTML=modSel?renderModules():''}
 async function reloadModules({preserveEditor=false}={}){
  const draft=preserveEditor&&$('modJson')?{id:modSel,json:$('modJson').value,published:$('modPub').checked,open:document.querySelector('.module-manual-json')?.open}:null;
  const pending=preserveEditor?mods.filter(m=>!m.updated_at):[];
- mods=await API.get('/api/admin/modules');mods.push(...pending.filter(m=>!mods.some(x=>x.id===m.id)));drawModuleEditor();
+ mods=await API.get('/api/admin/modules?summary=1');mods.push(...pending.filter(m=>!mods.some(x=>x.id===m.id)));
+ if(modSel&&!mods.some(m=>m.id===modSel))modSel='';
+ if(modSel&&!preserveEditor)moduleCache.set(modSel,await API.get('/api/admin/modules/'+encodeURIComponent(modSel)));
+ if($('moduleLibrary')){$('moduleLibrary').innerHTML=renderModuleLibrary();bindModuleSelect()}drawModuleEditor();
  if(draft&&draft.id===modSel&&$('modJson')){$('modJson').value=draft.json;$('modPub').checked=draft.published;document.querySelector('.module-manual-json').open=!!draft.open}
  const summary=document.querySelector('#moduleManager>summary');if(summary)summary.textContent=`Module hiện có (${mods.length})`;
 }
 function renderModules(){
- const m=mods.find(x=>x.id===modSel)||mods[0];if(m)modSel=m.id;
+ const m=moduleCache.get(modSel);if(!m)return '';
  const units=content.units.map(u=>u.id);
- return paper(2,`<div class="row"><h2 style="margin:0">Chỉnh sửa module</h2><div class="acts">
-   <select id="modSel" class="mini" aria-label="Chọn module">${mods.map(x=>`<option value="${esc(x.id)}" ${x.id===modSel?'selected':''}>${esc(x.data.course?x.data.course+' · ':'')}${esc(x.data.title)}${x.published?'':' (nháp)'}</option>`).join('')}</select>
-   <button class="mini" data-m="new">Module mới</button>${m?`<a class="mini" href="course.html?m=${encodeURIComponent(m.id)}" target="_blank" rel="noopener">Xem thử ↗</a>`:''}</div></div>
+ return paper(2,`<div class="row"><div><h2>${esc(m.data.title)}</h2><p class="small">${esc(m.data.course||'Chưa phân khóa')} · ${esc(m.id)}</p></div><div class="acts"><a class="mini" href="course.html?m=${encodeURIComponent(m.id)}" target="_blank" rel="noopener">Xem thử ${HubIcon('external')}</a><button class="mini" data-m="close">${HubIcon('close')} Đóng</button></div></div>
   <details class="ai-disclosure module-json-help"><summary>Hướng dẫn chỉnh sửa</summary><div class="ai-disclosure-body"><p class="small">Giữ nguyên ID hoạt động đã có người học. Hỗ trợ trắc nghiệm, sắp xếp, nối cặp, điền từ và phản tư. Module hoàn thành ở ≥70% hoạt động; <code>unit</code> liên kết module với danh mục Hub.</p></div></details>
   ${m&&m.data.unit&&!units.includes(m.data.unit)?`<p class="small">Chưa có trong danh mục Hub: <code>${esc(m.data.unit)}</code></p>`:''}
-  ${m?.data.aiJob?`<p><button class="mini" data-open-ai>Mở khu vực dựng AI</button> <span class="small">Module đã xuất bản giữ nguyên tiến độ</span></p>`:m?`<form id="modForm"><details class="ai-disclosure module-manual-json"><summary>Nội dung module (JSON)</summary><div class="ai-disclosure-body"><textarea class="code" id="modJson" spellcheck="false" aria-label="Nội dung module (JSON)">${esc(JSON.stringify(m.data,null,1))}</textarea></div></details>
+  ${m?.data.aiJob?`<p><button class="mini" data-open-ai data-ai-job="${esc(m.data.aiJob)}">${HubIcon('edit')} ${m.published?'Xem bản AI':'Duyệt bản nháp AI'}</button> <span class="small">Module đã xuất bản giữ nguyên tiến độ</span></p>`:m?`<form id="modForm"><details class="ai-disclosure module-manual-json"><summary>Nội dung module (JSON)</summary><div class="ai-disclosure-body"><textarea class="code" id="modJson" spellcheck="false" aria-label="Nội dung module (JSON)">${esc(JSON.stringify(m.data,null,1))}</textarea></div></details>
   <label class="check"><input type="checkbox" id="modPub" ${m.published?'checked':''}> Mở cho học viên</label>
   <div class="acts" style="margin-top:14px"><button class="btn">Lưu module</button></div><div class="msg" id="mMsg" role="alert"></div></form>`:'<p class="empty">Chưa có module.</p>'}`);
 }
@@ -271,7 +301,7 @@ async function load(){
  try{
   if(sec==='users')users=await API.get('/api/admin/users');
   if(sec==='ai'||sec==='units'||sec==='modules')content=await API.get('/api/admin/content');
-  if(sec==='modules'||sec==='units')mods=await API.get('/api/admin/modules');
+  if(sec==='modules'||sec==='units')mods=await API.get('/api/admin/modules'+(sec==='modules'?'?summary=1':''));
   draw();
  }catch(e){$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}
 }
@@ -287,7 +317,9 @@ document.addEventListener('change',async e=>{const s=e.target.closest('[data-tea
  try{await API.post(`/api/admin/users/${s.dataset.team}`,{team:s.value});tellParent();load()}catch(err){alert(err.message);s.disabled=false}});
 
 document.addEventListener('click',async e=>{
- if(e.target.closest('[data-open-ai]')){$('aiUpload').scrollIntoView({behavior:'smooth',block:'center'});return}
+ const pick=e.target.closest('[data-module-edit]');if(pick){await openModule(pick.dataset.moduleEdit);return}
+ if(e.target.closest('[data-m=close]')){if(moduleDirty()&&!confirm('Bỏ thay đổi chưa lưu?'))return;moduleRequest++;modSel='';drawModuleEditor();renderModuleRows();return}
+ const aiJob=e.target.closest('[data-open-ai]');if(aiJob){await ModuleAI.openReview(aiJob.dataset.aiJob);return}
  const dg=e.target.closest('[data-dg]');
  if(dg){const msg=$('dgMsg');msg.className='msg';msg.textContent='Đang gửi…';dg.disabled=true;
   try{const r=await API.post('/api/admin/digest-test',{period:dg.dataset.dg});msg.textContent=`Đã gửi tới ${r.to}. Hãy kiểm tra hộp thư (cả mục Spam).`}
@@ -315,9 +347,9 @@ document.addEventListener('click',async e=>{
   if(a==='close'){editing=null;draw();return}
   if(a==='toggle'){c.disabled=true;try{await API.put(`/api/admin/content/${c.dataset.id}`,{hidden:c.dataset.h==='1'});tellParent();load()}catch(err){alert(err.message);c.disabled=false}return}
  }
- if(m&&m.dataset.m==='new'){const id=prompt('id cho module mới (chữ thường không dấu, số, gạch ngang — ví dụ comm-m2):','comm-m2');if(!id)return;
+ if(m&&m.dataset.m==='new'){if(moduleDirty()&&!confirm('Bỏ thay đổi chưa lưu để tạo module mới?'))return;const id=prompt('id cho module mới (chữ thường không dấu, số, gạch ngang — ví dụ comm-m2):','comm-m2');if(!id)return;
   if(mods.some(x=>x.id===id)){alert('id này đã có');return}
-  mods.push({id,published:false,data:TEMPLATE(id)});modSel=id;drawModuleEditor();document.querySelector('.module-manual-json').open=true;
+  const entry={id,published:false,data:TEMPLATE(id)};mods.push(entry);moduleCache.set(id,entry);modSel=id;moduleRequest++;drawModuleEditor();renderModuleRows();document.querySelector('.module-manual-json').open=true;
   const msg=$('mMsg');msg.className='msg';msg.textContent='Module mới chưa được lưu — sửa nội dung rồi bấm "Lưu module".'}
 });
 
