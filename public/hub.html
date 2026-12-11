@@ -169,9 +169,30 @@ summary{cursor:pointer;font-weight:500;font-size:15px;color:var(--ink2);min-heig
 .week i.d{background:var(--coralfill);color:#1f2433;font-weight:700}
 .week i.p{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--mute)}
 .week i.t{box-shadow:inset 0 0 0 2px var(--coralfill)}
-.lb{display:grid;gap:4px}
-.lb div{display:grid;grid-template-columns:28px 32px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 12px;border-radius:var(--r-ctl);font-variant-numeric:tabular-nums}
-.lb .you{background:var(--peach);color:#1f2433}
+/* Only rank rows get a grid; nested score bars must remain plain blocks. */
+.leaderboard-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.leaderboard-heading h2{font-size:20px;line-height:1.3;margin:0 0 4px}
+.leaderboard-heading .small{font-size:13px}
+.leaderboard-count{flex:none;font-size:12px;color:var(--mute);white-space:nowrap;padding-top:4px}
+.leaderboard-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.leaderboard-row{display:grid;grid-template-columns:28px 32px minmax(0,1fr) calc(var(--score-digits,3) * 1ch + 24px);align-items:center;gap:12px;padding:12px 8px;border-radius:12px;font-variant-numeric:tabular-nums}
+.leaderboard-row+.leaderboard-row{border-top:1px solid var(--line)}
+.leaderboard-row.you{background:var(--raised);box-shadow:inset 3px 0 var(--coralfill);border-color:transparent}
+.leaderboard-rank{font-size:13px;font-weight:500;color:var(--mute)}
+.leaderboard-person{min-width:0}
+.leaderboard-name{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.leaderboard-name b{font-weight:500;font-size:15px;overflow-wrap:anywhere;min-width:0}
+.leaderboard-you{flex:none;font-size:12px;color:var(--mute)}
+.leaderboard-score{text-align:right;font-size:15px;font-weight:600;white-space:nowrap;align-self:start;padding-top:2px}
+.leaderboard-score small{font-size:12px;font-weight:400;color:var(--mute);margin-left:4px}
+.leaderboard-track{height:4px;border-radius:999px;background:var(--raised);overflow:hidden}
+.leaderboard-row.you .leaderboard-track{background:var(--line)}
+.leaderboard-fill{height:100%;border-radius:inherit;background:var(--mute)}
+.leaderboard-row.you .leaderboard-fill{background:var(--coralfill)}
+.leaderboard-note{font-size:12px;color:var(--mute);line-height:1.6;margin:16px 0 0}
+.leaderboard-viewer{padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.leaderboard-empty{font-size:14px;color:var(--mute);padding:16px 0;margin:0}
+@media(max-width:480px){.leaderboard-heading{gap:12px;flex-wrap:wrap}.leaderboard-row{grid-template-columns:24px 28px minmax(0,1fr) calc(var(--score-digits,3) * 1ch + 24px);gap:8px;padding:12px 4px}.leaderboard-row .av{width:28px;height:28px;font-size:12px}.leaderboard-score{text-align:right;font-size:14px}.leaderboard-name{gap:4px;flex-wrap:wrap}}
 .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:600;color:#fff;font-size:14px}
 .bar{height:6px;border-radius:3px;background:var(--raised);overflow:hidden}.bar i{display:block;height:100%;background:var(--coralfill);border-radius:3px}
 .xp{margin:16px 0 0;display:grid;gap:4px;font-size:14px}
@@ -405,7 +426,7 @@ function App(){
      recs:r.recs.filter(x=>byId[x.id]).map(x=>opt(modOf(x.id)?'single':kindOf(byId[x.id]),byId[x.id].t,[x.id],x.why))});
     if(r.me)applyMe(r.me)})
    .catch(e=>{setTyping(false);if(/nhiều/.test(e.message))reply({say:e.message,mood:'think'});else local(text)})};
- const rankList=me.peers.map((p,i)=>({n:p.you?'Bạn':p.name,xp:p.you?me.weekXp:p.xp,c:p.you?'#f07a5a':COLORS[i%COLORS.length],you:p.you})).sort((a,b)=>b.xp-a.xp);
+ const rankList=me.peers.map((p,i)=>({n:p.name,xp:p.you?me.weekXp:p.xp,c:p.you?'#f07a5a':COLORS[i%COLORS.length],you:p.you})).sort((a,b)=>b.xp-a.xp);
  const rank=rankList.findIndex(r=>r.you)+1;
  const P={me,ui,setUi,go,send,open,track,toggleSave,rankList,rank,typing,route,setMe:applyMe,flash};
  const mood=cel.length?'cheer':typing?'think':(ui.chat.length&&ui.chat[ui.chat.length-1].mood)||'happy';
@@ -480,7 +501,7 @@ function Home({me,ui,go,send,open,rank,rankList,toggleSave}){
     <div><dt>Chuỗi học</dt><dd><${Ico} n="sun"/>${me.streak} ngày</dd><span className="small">Cuối tuần được bảo vệ</span></div>
     <div><dt>XP tuần này</dt><dd>${me.weekXp} XP</dd><span className="small">${rank?`Hạng #${rank} · tổng ${me.xp} XP`:`Tổng ${me.xp} XP`}</span></div>
    </dl>
-   <p className="small foot2">${!rank?'Tài khoản quản trị không tham gia đường đua':next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}`:'Bạn đang dẫn đầu đường đua tuần này'}</p>
+   <p className="small foot2">${!rank?'Tài khoản quản trị không tham gia đường đua':me.weekXp<=0?'Hoàn thành một bài học để bắt đầu tuần mới':next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}`:'Bạn đang dẫn đầu đường đua tuần này'}</p>
    <button className="btn soft" onClick=${()=>go('race')}>Mở Đường đua học tập</button>
   </div>
  </div></section>
@@ -588,6 +609,9 @@ function Race({me,setMe,flash,rankList,rank}){
  const today=isoVN();const mon=addDays(today,-((dow(today)+6)%7));const set=new Set(me.days);
  const wk=[...Array(7)].map((_,i)=>{const k=addDays(mon,i);const we=dow(k)===0||dow(k)===6;return{l:['T2','T3','T4','T5','T6','T7','CN'][i],c:set.has(k)?'d':k===today?'t':we?'p':'',x:set.has(k)?'✓':+k.slice(8)}});
  const top=Math.max(1,rankList[0]?rankList[0].xp:1);const next=rankList[rank-2];
+ const fmtWeek=d=>d.slice(8)+'/'+d.slice(5,7),hasWeekXp=rankList.some(r=>r.xp>0);
+ const scoreDigits=Math.max(3,...rankList.map(r=>r.xp.toLocaleString('vi-VN').length));
+ const raceNote=!hasWeekXp?'Chưa có XP trong tuần này':!rank?'':me.weekXp<=0?'Hoàn thành một bài học để bắt đầu tuần mới':next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}`:'Bạn đang dẫn đầu tuần này';
  const setGoal=g=>API.post('/api/goal',{goal:g}).then(setMe).catch(e=>flash(e.message));
  const submit=e=>{e.preventDefault();if(share.trim().length<8)return flash('Mô tả ngắn quá');API.post('/api/shares',{text:share}).then(m=>{setMe(m);setShare('');flash('Đã gửi cho L&D duyệt')}).catch(er=>flash(er.message))};
  const ST={pending:'Đang chờ L&D duyệt',validated:'Đã được duyệt ✓',rejected:'Chưa được duyệt'};
@@ -605,9 +629,16 @@ function Race({me,setMe,flash,rankList,rank}){
     <dl className="xp">${[['Đọc bài AI, tình huống',5],['Kiến thức, thực hành, phản tư',10],['Áp dụng, lộ trình, bài tích hợp',20],['Xong một module',30],['Tài liệu được L&D duyệt',15]].map(([l,v])=>html`<div key=${l}><dt>${l}</dt><dd>+${v}</dd></div>`)}</dl></div>
   </div>
   <div className="two" style=${{marginTop:24}}>
-   <div className="paper"><span className="tape t4"></span><h2>Tuần này · ${me.user.team?'team '+me.user.team:'chưa phân team'}</h2><p className="small">${!rank?'Tài khoản quản trị không tham gia đường đua.':next?`Còn ${next.xp-me.weekXp+1} XP để vượt ${next.n}`:'Bạn đang dẫn đầu, đều đặn lắm'}</p>
-    ${!rankList.length&&html`<p className="small" style=${{marginTop:16}}>Chưa có học viên nào trong team này.</p>`}
-    <div className="lb">${rankList.map((r,i)=>html`<div key=${i} className=${r.you?'you':''}><b>#${i+1}</b><span className="av" style=${{background:r.c}}>${r.n[0]}</span><span>${r.n}<div className="bar"><i style=${{width:Math.round(r.xp/top*100)+'%'}}></i></div></span><b>${r.xp} XP</b></div>`)}</div></div>
+   <section className="paper leaderboard" aria-label="Xếp hạng XP tuần của team">
+    <header className="leaderboard-heading"><div><h2>XP tuần này</h2><div className="small">${me.user.team?'Team '+me.user.team:'Chưa phân team'} · <time dateTime=${mon}>${fmtWeek(mon)}</time> – <time dateTime=${addDays(mon,6)}>${fmtWeek(addDays(mon,6))}</time></div></div><span className="leaderboard-count">${rankList.length} học viên</span></header>
+    ${rankList.length?html`<ol className="leaderboard-list" style=${{'--score-digits':scoreDigits}}>${rankList.map((r,i)=>html`<li key=${i} className=${'leaderboard-row'+(r.you?' you':'')} aria-current=${r.you?'true':null}>
+     <span className="leaderboard-rank" aria-label=${r.xp>0?'Hạng '+(i+1):'Chưa xếp hạng'}>${r.xp>0?'#'+(i+1):'—'}</span><span className="av" aria-hidden="true" style=${{background:r.c,color:r.you?'#1f2433':undefined}}>${Array.from(r.n.trim())[0]||'?'}</span>
+     <div className="leaderboard-person"><div className="leaderboard-name"><b>${r.n}</b>${r.you&&html`<span className="leaderboard-you">Bạn</span>`}</div><div className="leaderboard-track" aria-hidden="true"><div className="leaderboard-fill" style=${{width:Math.round(r.xp/top*100)+'%'}}></div></div></div>
+     <span className="leaderboard-score">${r.xp.toLocaleString('vi-VN')}<small>XP</small></span></li>`)}</ol>`:html`<p className="leaderboard-empty">Chưa có học viên trong team này</p>`}
+    ${rankList.length>0&&html`<p className="leaderboard-note">${hasWeekXp?'Thanh so sánh XP với người dẫn đầu':raceNote}</p>`}
+    ${rank>0&&hasWeekXp&&html`<p className="leaderboard-note">${raceNote}</p>`}
+    ${me.user.role==='admin'&&html`<p className="leaderboard-note leaderboard-viewer">Quản trị chỉ xem, không tham gia xếp hạng</p>`}
+   </section>
    <div className="paper"><h2>Cột mốc</h2>
     <div className="ms" style=${{marginTop:12}}>${BADGES.map(b=>html`<div key=${b[0]} className=${me.badges.includes(b[0])?'on':''}><b>${b[1]}</b><br/><span className="small">${b[2]}</span></div>`)}</div></div>
   </div>
