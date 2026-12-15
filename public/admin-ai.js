@@ -2,7 +2,7 @@
 window.ModuleAI = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const $ = id => document.getElementById(id), path = '/api/admin/ai', statuses = {queued:'Đang chờ',running:'Đang dựng',review:'Chờ duyệt',published:'Đã xuất bản',failed:'Cần xử lý'};
-  let renderDiagram, renderBlocks, timer, config, selected, jobs = [], loading = false, uploading = false, onPublish = () => {}, models = {}, jobsSnapshot = '', workersMarkup = '';
+  let renderDiagram, renderBlocks, diagramError, blocksError, DIAGRAM_TYPES, DIAGRAM_ICONS, timer, config, selected, jobs = [], loading = false, uploading = false, onPublish = () => {}, models = {}, jobsSnapshot = '', workersMarkup = '';
   async function request(p, method = 'GET', data) {
     const r = await fetch(path + p, { method, credentials:'same-origin', headers: data ? {'Content-Type':'application/json'} : {}, body:data ? JSON.stringify(data) : undefined });
     const b = await r.json(); if (!r.ok) throw new Error(b.error || 'Không thể xử lý'); return b;
@@ -67,8 +67,43 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
     const elapsed = j.started_at ? j.server_now-j.started_at : 0;
     const remaining = j.status==='queued' ? j.estimated_ms*(j.queue_ahead+1) : j.estimated_ms-elapsed;
     const time = j.waiting_connection ? 'Chờ kết nối AI · chưa thể ước tính' : remaining>0 ? `Còn khoảng ${duration(remaining)}${j.estimate_samples?'':' · ước tính ban đầu'}` : 'Đang lâu hơn dự kiến · vẫn xử lý';
-    const label = j.status==='queued' ? (j.waiting_connection?'Chờ Mac/API sẵn sàng':`Đã nhận tài liệu · ${j.queue_ahead?`${j.queue_ahead} tác vụ phía trước`:'Sắp bắt đầu'}`) : ({reading:'Đang đọc tài liệu',generating:'AI đang dựng nội dung',validating:'Đang kiểm tra bản nháp'}[j.stage] || 'Đang dựng nội dung');
+    const label = j.status==='queued' ? (j.waiting_connection?'Chờ Mac/API sẵn sàng':`${j.pass==='review'?'Chờ AI soát lại':'Đã nhận tài liệu'} · ${j.queue_ahead?`${j.queue_ahead} tác vụ phía trước`:'Sắp bắt đầu'}`) : j.pass==='review' ? 'AI đang soát bản nháp' : ({reading:'Đang đọc tài liệu',generating:'AI đang dựng nội dung',validating:'Đang kiểm tra bản nháp'}[j.stage] || 'Đang dựng nội dung');
     return `<div class="ai-task-progress"><span>${esc(label)}</span><span class="small">${esc(time)}</span><div class="ai-processing-track" aria-hidden="true"><i></i></div></div>`;
+  }
+  const loadRenderer = async () => { if (!renderDiagram) ({renderDiagram, renderBlocks, diagramError, blocksError, DIAGRAM_TYPES, DIAGRAM_ICONS} = await import('./learning-diagrams.js')); };
+  // Visual editor: one input per text leaf of a read, addressed by its JSON path; structure changes stay in the JSON editor.
+  const LABEL = {title:'Tiêu đề',scenario:'Tình huống',insights:'Ý chính',takeaway:'Câu chốt',from:'Góc nhìn ban đầu',to:'Góc nhìn mới',caption:'Chú thích',description:'Mô tả',text:'Nội dung',value:'Số liệu',items:'Mục',speaker:'Người nói',before:'Thay vì',after:'Hãy',label:'Tên trục',icon:'Icon',emphasis:'Trọng tâm',type:'Loại sơ đồ',steps:'Mục',lines:'Lượt',rows:'Dòng',x:'Trục ngang',y:'Trục dọc',axes:'Trục'};
+  const BLOCK_NAME = {keypoint:'Ý then chốt',stat:'Số liệu',checklist:'Checklist',dialogue:'Hội thoại mẫu',beforeafter:'Thay vì / Hãy'};
+  const AXIS_LABEL = {label:'Tên trục',from:'Đầu thấp',to:'Đầu cao'};
+  function field(value, path, label) {
+    const key = path.at(-1), attr = `data-path="${esc(JSON.stringify(path))}"`, id = 'ed-' + path.join('-');
+    if (key === 'icon') return `<label class="ai-ed-field" for="${id}"><span>${label}</span><select id="${id}" ${attr}>${['', ...Object.keys(DIAGRAM_ICONS)].map(k => `<option value="${k}" ${k === (value || '') ? 'selected' : ''}>${k || 'Không có'}</option>`).join('')}</select></label>`;
+    if (key === 'type' && path.includes('diagram')) return `<label class="ai-ed-field" for="${id}"><span>${label}</span><select id="${id}" ${attr}>${DIAGRAM_TYPES.map(k => `<option ${k === value ? 'selected' : ''}>${k}</option>`).join('')}</select></label>`;
+    if (typeof value === 'boolean') return `<label class="check ai-ed-check"><input type="checkbox" ${attr} ${value ? 'checked' : ''}> ${label}</label>`;
+    const long = String(value).length > 70 || ['scenario','text','description','caption'].includes(key);
+    return `<label class="ai-ed-field" for="${id}"><span>${label}</span>${long ? `<textarea id="${id}" rows="${Math.min(6, Math.ceil(String(value).length / 60) + 1)}" ${attr}>${esc(value)}</textarea>` : `<input id="${id}" value="${esc(value)}" ${attr}>`}</label>`;
+  }
+  const entries = (value, path) => Object.entries(value).filter(([k]) => k !== 'source' && !(k === 'type' && path.includes('blocks')))
+    .map(([k, v]) => fields(v, [...path, k], (['x','y'].includes(path.at(-1)) ? AXIS_LABEL[k] : LABEL[k]) || k)).join('');
+  function fields(value, path, label) {
+    if (value == null) return '';
+    if (Array.isArray(value)) return value.map((v, i) => fields(v, [...path, i], `${label} ${i + 1}`)).join('');
+    if (typeof value !== 'object') return field(value, path, label);
+    return `<fieldset class="ai-ed-group"><legend>${label}</legend>${entries(value, path)}</fieldset>`;
+  }
+  function readEditor(r, i) {
+    const p = ['reads', i], drop = (path, what) => `<button type="button" class="mini quiet" data-drop="${esc(JSON.stringify(path))}">Bỏ ${what}</button>`;
+    const group = (path, title, value, what) => `<fieldset class="ai-ed-group"><legend>${title}</legend>${entries(value, path)}${drop(path, what)}</fieldset>`;
+    // Steps may lack icon/emphasis; give every step the controls so admins can add them.
+    const diagram = r.diagram && {...r.diagram, steps: r.diagram.steps.map(s => ({title:s.title, description:s.description ?? '', icon:s.icon ?? '', emphasis:!!s.emphasis}))};
+    return `${field(r.title, [...p,'title'], 'Tiêu đề bài')}${field(r.scenario, [...p,'scenario'], 'Tình huống')}${fields(r.insights, [...p,'insights'], 'Ý chính')}${field(r.takeaway, [...p,'takeaway'], 'Câu chốt')}
+      ${r.reframe ? group([...p,'reframe'], 'Đổi góc nhìn', r.reframe, 'đổi góc nhìn') : ''}
+      ${(r.blocks || []).map((b, k) => group([...p,'blocks',k], 'Khối · ' + (BLOCK_NAME[b.type] || b.type), b, 'khối')).join('')}
+      ${diagram ? group([...p,'diagram'], 'Sơ đồ', diagram, 'sơ đồ') : ''}`;
+  }
+  function readPreview(r) {
+    const problems = [r.blocks?.length && blocksError(r.blocks), r.diagram && diagramError(r.diagram)].filter(Boolean);
+    return `${problems.map(e => `<p class="msg err">${esc(e)}</p>`).join('')}${r.reframe ? `<div class="ai-reframe-preview"><div><small>Góc nhìn ban đầu</small>${esc(r.reframe.from)}</div><div><small>Góc nhìn mới</small>${esc(r.reframe.to)}</div></div>` : ''}${renderBlocks(r.blocks)}${renderDiagram(r.diagram)}${r.reframe || r.blocks?.length || r.diagram ? '' : '<p class="small">Bài này không có sơ đồ hay khối trình bày.</p>'}`;
   }
   const statusIcon = status => ['queued','running'].includes(status) ? '<span class="ai-processing-spinner" aria-hidden="true"></span>' : ['review','published'].includes(status) ? '<svg class="ai-done-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' : '';
   function uploadState(text, percent) {
@@ -89,7 +124,7 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
       const snapshot = JSON.stringify(jobs); if(snapshot === jobsSnapshot)return; jobsSnapshot = snapshot;
       const focused = $('aiJobs').contains(document.activeElement) ? {...document.activeElement.dataset} : null;
       $('aiJobCount').textContent = jobs.length ? `${jobs.length} module` : '';
-      $('aiJobs').innerHTML = jobs.map(j => `<div class="ai-job"><div class="ai-job-content"><div class="ai-job-heading"><b>${esc(j.title)}</b><span class="ai-job-status" data-status="${esc(j.status)}">${statusIcon(j.status)}${statuses[j.status] || esc(j.status)}</span></div><span class="small ai-job-file" title="${esc(j.filename)}">${esc(j.filename)}</span><details class="ai-job-meta"><summary>Chi tiết</summary><p class="small">${j.provider==='openai'?'OpenAI API':'Codex Mac'} · ${esc(j.model || 'Mặc định')}</p></details>${taskProgress(j)}${j.error?`<p class="small ai-job-error">${esc(j.error)}</p>`:''}</div><div class="acts">
+      $('aiJobs').innerHTML = jobs.map(j => `<div class="ai-job"><div class="ai-job-content"><div class="ai-job-heading"><b>${esc(j.title)}</b><span class="ai-job-status" data-status="${esc(j.status)}">${statusIcon(j.status)}${j.pass==='review'&&j.status==='running'?'Đang soát':statuses[j.status] || esc(j.status)}</span></div><span class="small ai-job-file" title="${esc(j.filename)}">${esc(j.filename)}</span><details class="ai-job-meta"><summary>Chi tiết</summary><p class="small">${j.provider==='openai'?'OpenAI API':'Codex Mac'} · ${esc(j.model || 'Mặc định')}</p></details>${taskProgress(j)}${j.error?`<p class="small ai-job-error">${esc(j.error)}</p>`:''}</div><div class="acts">
         ${['review','published'].includes(j.status)?`<button class="mini" data-ai-review="${j.id}">${j.status==='review'?'Duyệt bản nháp':'Xem'}</button>`:''}
         ${j.status==='failed'?`<button class="mini" data-ai-retry="${j.id}">Thử lại</button>`:''}
         ${j.status!=='running'?`<button class="mini quiet" data-ai-delete="${j.id}">${j.status==='published'?'Xóa nguồn':'Xóa'}</button>`:''}</div></div>`).join('') || '<p class="empty">Chưa có bản nháp</p>';
@@ -99,25 +134,58 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
   }
   function showReview(j) {
     selected = j; const editable = j.status === 'review';
-    const diagrams = j.draft.reads.filter(r=>r.diagram), reframes=j.draft.reads.filter(r=>r.reframe), visuals=j.draft.reads.filter(r=>r.diagram||r.reframe||r.blocks?.length);
+    let draft = structuredClone(j.draft), dirty = false, parseTimer;
+    const hasVisual = r => r.diagram || r.reframe || r.blocks?.length;
+    const diagrams = j.draft.reads.filter(r=>r.diagram), reframes=j.draft.reads.filter(r=>r.reframe);
     const citations = [...reframes.map(r=>({title:'Đổi góc nhìn · '+r.title,source:r.reframe.source})), ...diagrams.map(r=>({title:'Sơ đồ · '+r.diagram.title,source:r.diagram.source})), ...j.draft.reads.flatMap(r=>(r.blocks||[]).filter(b=>b.source).map(b=>({title:'Khối '+b.type+' · '+r.title,source:b.source}))), ...j.draft.reads.map(r => ({title:r.title,source:r.source})), ...j.draft.practice.map(p => ({title:p.label,source:p.source}))];
+    const lesson = (r, i) => `<div class="ai-visual-lesson" data-read="${i}"><h4>${esc(r.title)}</h4>${editable ? `<div class="ai-ed"><div class="ai-ed-fields">${readEditor(r, i)}</div><div class="ai-ed-preview">${readPreview(r)}</div></div>` : readPreview(r)}</div>`;
+    const lessons = () => draft.reads.map((r, i) => editable || hasVisual(r) ? lesson(r, i) : '').join('');
+    const notes = j.review_notes || [];
     $('aiReview').innerHTML = `<section class="paper ai-builder ai-review"><header class="ai-section-heading"><h2>${esc(j.draft.title)}</h2><span class="ai-job-status" data-status="${esc(j.status)}">${statuses[j.status]}</span></header><p>${esc(j.draft.summary)}</p>
       <div class="acts"><a class="mini" href="course.html?m=${encodeURIComponent(j.module_id)}" target="_blank" rel="noopener">Xem thử module ${HubIcon('external')}</a><a class="mini" href="${path}/jobs/${j.id}/source">Tải tài liệu gốc</a><button class="mini" id="aiCloseReview">Đóng</button></div>
-      ${visuals.length?`<section class="ai-diagram-preview"><h3>Góc nhìn, khối trình bày &amp; sơ đồ</h3>${visuals.map(r=>`<div class="ai-visual-lesson"><h4>${esc(r.title)}</h4>${r.reframe?`<div class="ai-reframe-preview"><div><small>Góc nhìn ban đầu</small>${esc(r.reframe.from)}</div><div><small>Góc nhìn mới</small>${esc(r.reframe.to)}</div></div>`:''}${renderBlocks(r.blocks)}${renderDiagram(r.diagram)}</div>`).join('')}</section>`:''}
+      ${j.error ? `<p class="msg err">${esc(j.error)}</p>` : ''}
+      ${notes.length ? `<div class="ai-review-notes"><b>AI đã soát và sửa</b><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
+      <form id="aiReviewForm">
+      ${editable || draft.reads.some(hasVisual) ? `<section class="ai-diagram-preview"><h3>${editable ? 'Bài đọc · sửa trực tiếp' : 'Góc nhìn, khối trình bày &amp; sơ đồ'}</h3>${editable ? '<p class="small">Sửa chữ, icon, điểm nhấn hoặc loại sơ đồ; bản xem thử cập nhật ngay. Thêm/bớt mục hoặc sửa bài tập trong phần JSON bên dưới.</p>' : ''}<div id="aiVisual">${lessons()}</div></section>` : ''}
       <details class="ai-disclosure ai-citations"><summary>Đối chiếu trích dẫn (${citations.length} trích dẫn)</summary>${citations.map(c=>`<p><b>${esc(c.title)} · ${esc(c.source.location)}</b><br><q>${esc(c.source.quote)}</q></p>`).join('')}</details>
-      <form id="aiReviewForm"><details class="ai-disclosure ai-json"><summary>Chỉnh sửa nội dung &amp; đáp án</summary><div class="ai-disclosure-body"><label for="aiDraft">Nội dung JSON</label><textarea id="aiDraft" class="code" spellcheck="false" ${editable?'':'readonly'}>${esc(JSON.stringify(j.draft,null,2))}</textarea>
-      ${editable?'<button class="mini" id="aiSave">Lưu thay đổi</button>':''}</div></details>
-      ${editable?`<div class="ai-review-footer"><label class="check"><input type="checkbox" id="aiReviewed"> Đã đối chiếu tài liệu, đáp án, sơ đồ và xem thử</label><button class="btn" id="aiPublish" type="button" disabled>Xuất bản vào Hub</button></div>`:'<p class="small">Đã xuất bản · tạo module mới khi cần cập nhật</p>'}
+      <details class="ai-disclosure ai-json"><summary>Sửa bằng JSON (bài tập, đáp án, thêm/bớt mục)</summary><div class="ai-disclosure-body"><label for="aiDraft">Nội dung JSON</label><textarea id="aiDraft" class="code" spellcheck="false" ${editable?'':'readonly'}>${esc(JSON.stringify(j.draft,null,2))}</textarea></div></details>
+      ${editable?`<div class="ai-review-footer"><div class="ai-review-tools"><button class="mini" id="aiSave">Lưu thay đổi</button><button class="mini" type="button" id="aiPolish">AI soát lại bản nháp</button><span class="small">${j.provider === 'openai' ? 'Gọi OpenAI thêm một lượt, tính phí như khi dựng' : 'Chạy thêm một lượt Codex trên Mac'}</span></div><label class="check"><input type="checkbox" id="aiReviewed"> Đã đối chiếu tài liệu, đáp án, sơ đồ và xem thử</label><button class="btn" id="aiPublish" type="button" disabled>Xuất bản vào Hub</button></div>`:'<p class="small">Đã xuất bản · tạo module mới khi cần cập nhật</p>'}
       <div id="aiReviewMsg" class="msg" role="status"></div></form></section>`;
     $('aiCloseReview').onclick = () => { selected = null; $('aiReview').innerHTML = ''; };
     if (!editable) return;
-    let dirty = false;
-    $('aiDraft').oninput = () => { dirty = true; $('aiReviewed').checked = false; $('aiReviewed').disabled = true; $('aiPublish').disabled = true; message('aiReviewMsg','Hãy lưu chỉnh sửa trước khi xác nhận duyệt.'); };
+    const markDirty = () => { dirty = true; $('aiReviewed').checked = false; $('aiReviewed').disabled = true; $('aiPublish').disabled = true; $('aiPolish').disabled = true; message('aiReviewMsg','Hãy lưu chỉnh sửa trước khi xác nhận duyệt.'); };
+    const sync = () => { $('aiDraft').value = JSON.stringify(draft, null, 2); markDirty(); };
+    const at = path => path.slice(0, -1).reduce((o, k) => o[k], draft);
+    $('aiVisual').oninput = e => {
+      const el = e.target.closest('[data-path]'); if (!el) return;
+      const path = JSON.parse(el.dataset.path), key = path.at(-1), value = el.type === 'checkbox' ? el.checked : el.value, obj = at(path);
+      if ((key === 'icon' || key === 'emphasis') && !value) delete obj[key]; else obj[key] = value;
+      const box = $('aiVisual').querySelector(`[data-read="${path[1]}"]`);
+      box.querySelector('.ai-ed-preview').innerHTML = readPreview(draft.reads[path[1]]);
+      if (path.length === 3 && key === 'title') box.querySelector('h4').textContent = value;
+      sync();
+    };
+    $('aiVisual').onclick = e => {
+      const b = e.target.closest('[data-drop]'); if (!b) return;
+      const path = JSON.parse(b.dataset.drop), key = path.at(-1), obj = at(path);
+      if (typeof key === 'number') obj.splice(key, 1); else obj[key] = null;
+      $('aiVisual').innerHTML = lessons(); sync();
+    };
+    $('aiDraft').oninput = () => {
+      markDirty(); clearTimeout(parseTimer);
+      parseTimer = setTimeout(() => { try { const d = JSON.parse($('aiDraft').value); if (Array.isArray(d?.reads)) { draft = d; $('aiVisual').innerHTML = lessons(); } } catch {} }, 500);
+    };
     $('aiReviewed').onchange = () => { $('aiPublish').disabled = dirty || !$('aiReviewed').checked; };
     $('aiReviewForm').onsubmit = async e => {
       e.preventDefault(); $('aiSave').disabled = true;
       try { const saved = await request('/jobs/'+j.id,'PUT',{revision:j.revision,draft:JSON.parse($('aiDraft').value)}); showReview(saved); message('aiReviewMsg','Đã lưu. Xem thử và xác nhận duyệt.'); }
-      catch(e) { message('aiReviewMsg',e.message,true); if($('aiSave'))$('aiSave').disabled = false; }
+      catch(e) { message('aiReviewMsg',e instanceof SyntaxError ? 'JSON chưa hợp lệ: ' + e.message : e.message,true); if($('aiSave'))$('aiSave').disabled = false; }
+    };
+    $('aiPolish').onclick = async () => {
+      if (!confirm('AI sẽ đọc lại tài liệu và bản nháp đã lưu, sửa chỗ sai quy chuẩn rồi ghi lại các thay đổi. Tiếp tục?')) return;
+      $('aiPolish').disabled = true;
+      try { await request('/jobs/'+j.id+'/review','POST',{revision:j.revision}); selected = null; $('aiReview').innerHTML = ''; await refresh(); message('aiJobMsg','Đã gửi AI soát lại. Bản nháp sẽ quay về Chờ duyệt khi xong, kèm danh sách thay đổi.'); }
+      catch(e) { message('aiReviewMsg',e.message,true); if($('aiPolish'))$('aiPolish').disabled = false; }
     };
     $('aiPublish').onclick = async () => {
       $('aiPublish').disabled = true;
@@ -126,7 +194,7 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
     };
   }
   async function mount(options = {}) {
-    ({renderDiagram, renderBlocks} = await import('./learning-diagrams.js'));
+    await loadRenderer();
     onPublish = options.onPublish || (() => {});
     if (!$('aiUpload')) return;
     for(const [id,other] of [['aiCodex','aiOpenAI'],['aiOpenAI','aiCodex']])$(id).onchange=()=>{if($(id).checked)$(other).checked=false;availability()};
@@ -164,6 +232,6 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
     try { await connections(); await refresh(); } catch(e) { message('aiUploadMsg',e.message,true); }
     clearInterval(timer); timer=setInterval(()=>{if(!$('aiJobs')){clearInterval(timer);return}if(!document.hidden){refresh();if($('aiMacSetup')?.open||provider()==='codex')connections({rebuildModel:false}).catch(()=>{})}},2000);
   }
-  async function openReview(id){try{if(!renderDiagram)({renderDiagram, renderBlocks} = await import('./learning-diagrams.js'));showReview(await request('/jobs/'+encodeURIComponent(id)));$('aiReview').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){message('aiJobMsg',e.message,true)}}
+  async function openReview(id){try{await loadRenderer();showReview(await request('/jobs/'+encodeURIComponent(id)));$('aiReview').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){message('aiJobMsg',e.message,true)}}
   return {render,mount,openReview};
 })();

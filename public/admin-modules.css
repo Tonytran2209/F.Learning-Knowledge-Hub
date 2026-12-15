@@ -116,3 +116,18 @@
 @keyframes ai-processing{from{transform:translateX(-100%)}to{transform:translateX(440%)}}
 @keyframes ai-done{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.ai-processing-spinner,.ai-processing-track i,.ai-done-icon{animation:none}}
+/* AI draft review: field editor beside a live preview */
+.ai-ed{display:grid;gap:20px}
+@media(min-width:960px){.ai-ed{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}.ai-ed-preview{position:sticky;top:16px}}
+.ai-ed-fields{display:grid;gap:12px;align-content:start}
+.ai-ed-field{display:grid;gap:4px;font-size:13px;color:var(--ink2)}
+.ai-ed-field textarea{min-height:0}
+.ai-ed-group{display:grid;gap:12px;margin:0;padding:12px 14px 14px;border:1px solid var(--line);border-radius:12px;min-width:0}
+.ai-ed-group>legend{padding:0 6px;font-size:13px;font-weight:600}
+.ai-ed-group .ai-ed-group{padding:10px 12px 12px;background:var(--soft)}
+.ai-ed-group>.mini{justify-self:start}
+.ai-ed-check{margin:0;font-size:13px}
+.ai-ed-preview .msg.err{margin:0 0 12px}
+.ai-review-notes{margin:16px 0;padding:14px 16px;border-radius:12px;background:var(--soft);font-size:14px;line-height:1.55}
+.ai-review-notes ul{margin:8px 0 0;padding-left:20px}
+.ai-review-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}

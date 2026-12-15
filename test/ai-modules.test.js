@@ -144,6 +144,33 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   await new Promise(r=>setImmediate(r));await moduleBuilder.pump();assert.equal((await call('/api/admin/ai/jobs/'+failed.b.id)).b.status,'review');
   const pdf=await upload('openai','%PDF-1.4\nfixture','lesson.pdf');await new Promise(r=>setImmediate(r));await moduleBuilder.pump();assert.equal((await call('/api/admin/ai/jobs/'+pdf.b.id)).b.status,'review');
   assert.match(seenBody.input[0].content[1].file_data,/^data:application\/pdf;base64,/);
+  // Second AI pass: same provider, wrapped schema, notes shown to admin; a failed pass keeps the previous draft.
+  const reviewed={...draft,title:'Lắng nghe chủ động'};
+  globalThis.fetch=(url,options)=>String(url).startsWith('https://api.openai.com/')?(seenBody=JSON.parse(options.body),Promise.resolve(new Response(JSON.stringify({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({notes:['Bài 1: rút gọn nhãn sơ đồ',' ',42],draft:reviewed})}]}]})))):originalFetch(url,options);
+  let before=(await call('/api/admin/ai/jobs/'+pdf.b.id)).b;
+  assert.equal((await call('/api/admin/ai/jobs/'+pdf.b.id+'/review',{method:'POST',body:{revision:before.revision-1}})).status,409);
+  assert.equal((await call('/api/admin/ai/jobs/'+pdf.b.id+'/review',{method:'POST',body:{revision:before.revision}})).status,202);
+  assert.equal((await call('/api/admin/ai/jobs/'+pdf.b.id,{method:'PUT',body:{revision:before.revision,draft}})).status,409);
+  await new Promise(r=>setImmediate(r));await moduleBuilder.pump();
+  let after=(await call('/api/admin/ai/jobs/'+pdf.b.id)).b;
+  assert.equal(seenBody.text.format.name,'course_review');assert.ok(seenBody.text.format.schema.properties.notes);assert.match(seenBody.input[0].content[0].text,/VÒNG SOÁT LẠI[\s\S]*BẢN NHÁP HIỆN TẠI[\s\S]*Lắng nghe từ tài liệu/);
+  assert.equal(after.status,'review');assert.equal(after.pass,'draft');assert.equal(after.title,'Lắng nghe chủ động');assert.deepEqual(after.review_notes,['Bài 1: rút gọn nhãn sơ đồ']);assert.equal(after.error,'');
+  // Manual save keeps the notes; a failed pass restores review with an error and the same draft.
+  after=(await call('/api/admin/ai/jobs/'+pdf.b.id,{method:'PUT',body:{revision:after.revision,draft:after.draft}})).b;assert.deepEqual(after.review_notes,['Bài 1: rút gọn nhãn sơ đồ']);
+  globalThis.fetch=(url,options)=>String(url).startsWith('https://api.openai.com/')?Promise.resolve(new Response('{}',{status:429})):originalFetch(url,options);
+  assert.equal((await call('/api/admin/ai/jobs/'+pdf.b.id+'/review',{method:'POST',body:{revision:after.revision}})).status,202);
+  await new Promise(r=>setImmediate(r));await moduleBuilder.pump();
+  const kept=(await call('/api/admin/ai/jobs/'+pdf.b.id)).b;assert.equal(kept.status,'review');assert.match(kept.error,/Soát lại chưa xong/);assert.equal(kept.draft.title,'Lắng nghe chủ động');assert.deepEqual(kept.review_notes,[]);
+  // Codex worker gets the review prompt/schema and posts the wrapped result unchanged.
+  const cx=(await call('/api/admin/ai/jobs/'+c2.b.id)).b;
+  assert.equal((await call('/api/admin/ai/jobs/'+c2.b.id+'/review',{method:'POST',body:{revision:cx.revision}})).status,202);
+  let rj=(await call('/api/ai-worker/claim',{method:'POST',token:token2})).b.job;assert.equal(rj.id,c2.b.id);assert.ok(rj.schema.properties.notes);assert.match(rj.prompt,/VÒNG SOÁT LẠI/);
+  assert.equal((await call('/api/ai-worker/jobs/'+rj.id+'/result',{method:'POST',token:token2,lease:rj.lease,body:{draft:{notes:[],draft:reviewed}}})).status,200);
+  assert.equal((await call('/api/admin/ai/jobs/'+c2.b.id)).b.title,'Lắng nghe chủ động');
+  const cy=(await call('/api/admin/ai/jobs/'+c2.b.id)).b;await call('/api/admin/ai/jobs/'+c2.b.id+'/review',{method:'POST',body:{revision:cy.revision}});
+  rj=(await call('/api/ai-worker/claim',{method:'POST',token:token2})).b.job;
+  assert.equal((await call('/api/ai-worker/jobs/'+rj.id+'/result',{method:'POST',token:token2,lease:rj.lease,body:{error:'CLI lỗi'}})).status,200);
+  const cz=(await call('/api/admin/ai/jobs/'+c2.b.id)).b;assert.equal(cz.status,'review');assert.match(cz.error,/CLI lỗi/);
   // Graceful shutdown aborts an active remote call before SQLite can be closed.
   globalThis.fetch=(url,options)=>String(url).startsWith('https://api.openai.com/')?new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true})):originalFetch(url,options);
   const interrupted=await upload('openai');await new Promise(r=>setImmediate(r));await moduleBuilder.stop();assert.equal((await call('/api/admin/ai/jobs/'+interrupted.b.id)).b.status,'failed');
