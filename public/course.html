@@ -294,7 +294,7 @@ html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
 
 <script src="api.js"></script>
 <script type="module">
-import { renderDiagram } from './learning-diagrams.js';
+import { renderDiagram, renderBlocks } from './learning-diagrams.js';
 import { courseSteps, stepPosition } from './course-navigation.js';
 import { freshPractice, practiceCorrect, practiceReady, restorePractice, practiceAttempted } from './course-state.js';
 {
@@ -337,6 +337,7 @@ function renderReadCurrent(){
    <div class="kicker">Tình huống thực tế · ${i+1}/${M.reads.length}</div><h2>${r.title}</h2>
    ${r.scenario?`<div class="quote">${r.scenario}</div>`:''}
    ${r.insights&&r.insights.length?`<ul class="ins">${r.insights.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+   ${renderBlocks(r.blocks)}
    ${r.reframe?`<div class="reframe"><div class="box from">${r.reframe.from}</div><div class="arrow">→</div><div class="box to">${r.reframe.to}</div></div>`:''}
    ${r.concept?`<div class="concept"><b>${r.concept.name}</b>${r.concept.svg||''}<span class="small">${r.concept.caption||''}</span></div>`:''}
    ${renderDiagram(r.diagram)}

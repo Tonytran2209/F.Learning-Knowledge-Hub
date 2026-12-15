@@ -1,4 +1,4 @@
-import { diagramError } from './public/learning-diagrams.js';
+import { diagramError, blocksError } from './public/learning-diagrams.js';
 // Pure rules shared by the server and tests: points, dates (Asia/Ho_Chi_Minh), streak, badges, pilot course.
 
 // Course modules live in the DB (seeded from seed/modules/*.json, edited by L&D in the admin tab).
@@ -18,6 +18,7 @@ export function moduleError(m) {
     seen.add(r.id);
     if (!txt(r.title)) return `reads ${r.id}: thiếu title`;
     const error = diagramError(r.diagram); if(error)return `reads ${r.id}: ${error}`;
+    const berr = blocksError(r.blocks); if(berr)return `reads ${r.id}: ${berr}`;
   }
   for (const p of m.practice) {
     const at = `practice ${p?.id}`;

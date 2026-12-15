@@ -14,6 +14,20 @@ Dẫn theo mạch: **tình huống → ý chính → đổi góc nhìn (khi phù
 
 Module 1 dẫn từ nỗi lo trước buổi thuyết trình đến cách nhận diện, nhìn lại suy nghĩ và tập trung vào phần đã chuẩn bị. Đây là ví dụ về mạch diễn giải, không phải kiến thức được phép sao chép vào mọi module.
 
+### Khối trình bày trong bài đọc (`blocks`, 0–3 khối)
+
+Chỉ thêm khối khi nó giúp người học hiểu hoặc làm được nhanh hơn đoạn văn; không thêm để trang trí, không lặp lại `insights` hay `takeaway`.
+
+| Khi nguồn có | `type` | Cách viết |
+| --- | --- | --- |
+| Một ý then chốt dễ bị bỏ qua hoặc hiểu sai | `keypoint` | title nêu ý, text giải thích vì sao quan trọng. Khác takeaway: takeaway là hành động, keypoint là điều cần hiểu. |
+| Một con số/tỷ lệ được nêu rõ | `stat` | value chép đúng con số trong nguồn (“70%”, “3 lần”), text nói con số đó nghĩa là gì. Không tự tính hay làm tròn, không bịa số. |
+| Các việc người học có thể tự kiểm/đánh dấu | `checklist` | Mỗi mục bắt đầu bằng động từ, kiểm được là đã làm hay chưa. |
+| Cách nói/phản hồi cụ thể trong giao tiếp | `dialogue` | Hội thoại ngắn minh họa nguyên tắc trong nguồn; tên người nói chung chung (“Bạn”, “Quản lý”, “Đồng nghiệp”), không dùng tên thật. Đây là ví dụ giả định: source dẫn nguyên tắc, không dẫn như lời thoại có thật. |
+| Hành vi cũ cần đổi thành hành vi mới | `beforeafter` | Mỗi dòng: before là cách làm phổ biến nhưng kém hiệu quả, after là cách nguồn khuyến nghị. Hai cột cùng một tình huống. |
+
+Mỗi khối cần source riêng. Không dùng beforeafter khi reframe đã nói đúng ý đó; không dùng checklist nếu bài tập reflect đã yêu cầu đúng các việc đó.
+
 ## 2. Chọn hình theo quan hệ, không theo hình thức trang trí
 
 | Quan hệ trong nguồn | `diagram.type` | Cách diễn đạt |

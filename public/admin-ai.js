@@ -2,7 +2,7 @@
 window.ModuleAI = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const $ = id => document.getElementById(id), path = '/api/admin/ai', statuses = {queued:'Đang chờ',running:'Đang dựng',review:'Chờ duyệt',published:'Đã xuất bản',failed:'Cần xử lý'};
-  let renderDiagram, timer, config, selected, jobs = [], loading = false, uploading = false, onPublish = () => {}, models = {}, jobsSnapshot = '', workersMarkup = '';
+  let renderDiagram, renderBlocks, timer, config, selected, jobs = [], loading = false, uploading = false, onPublish = () => {}, models = {}, jobsSnapshot = '', workersMarkup = '';
   async function request(p, method = 'GET', data) {
     const r = await fetch(path + p, { method, credentials:'same-origin', headers: data ? {'Content-Type':'application/json'} : {}, body:data ? JSON.stringify(data) : undefined });
     const b = await r.json(); if (!r.ok) throw new Error(b.error || 'Không thể xử lý'); return b;
@@ -99,11 +99,11 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
   }
   function showReview(j) {
     selected = j; const editable = j.status === 'review';
-    const diagrams = j.draft.reads.filter(r=>r.diagram), reframes=j.draft.reads.filter(r=>r.reframe), visuals=j.draft.reads.filter(r=>r.diagram||r.reframe);
-    const citations = [...reframes.map(r=>({title:'Đổi góc nhìn · '+r.title,source:r.reframe.source})), ...diagrams.map(r=>({title:'Sơ đồ · '+r.diagram.title,source:r.diagram.source})), ...j.draft.reads.map(r => ({title:r.title,source:r.source})), ...j.draft.practice.map(p => ({title:p.label,source:p.source}))];
+    const diagrams = j.draft.reads.filter(r=>r.diagram), reframes=j.draft.reads.filter(r=>r.reframe), visuals=j.draft.reads.filter(r=>r.diagram||r.reframe||r.blocks?.length);
+    const citations = [...reframes.map(r=>({title:'Đổi góc nhìn · '+r.title,source:r.reframe.source})), ...diagrams.map(r=>({title:'Sơ đồ · '+r.diagram.title,source:r.diagram.source})), ...j.draft.reads.flatMap(r=>(r.blocks||[]).filter(b=>b.source).map(b=>({title:'Khối '+b.type+' · '+r.title,source:b.source}))), ...j.draft.reads.map(r => ({title:r.title,source:r.source})), ...j.draft.practice.map(p => ({title:p.label,source:p.source}))];
     $('aiReview').innerHTML = `<section class="paper ai-builder ai-review"><header class="ai-section-heading"><h2>${esc(j.draft.title)}</h2><span class="ai-job-status" data-status="${esc(j.status)}">${statuses[j.status]}</span></header><p>${esc(j.draft.summary)}</p>
       <div class="acts"><a class="mini" href="course.html?m=${encodeURIComponent(j.module_id)}" target="_blank" rel="noopener">Xem thử module ${HubIcon('external')}</a><a class="mini" href="${path}/jobs/${j.id}/source">Tải tài liệu gốc</a><button class="mini" id="aiCloseReview">Đóng</button></div>
-      ${visuals.length?`<section class="ai-diagram-preview"><h3>Góc nhìn &amp; sơ đồ</h3>${visuals.map(r=>`<div class="ai-visual-lesson"><h4>${esc(r.title)}</h4>${r.reframe?`<div class="ai-reframe-preview"><div><small>Góc nhìn ban đầu</small>${esc(r.reframe.from)}</div><div><small>Góc nhìn mới</small>${esc(r.reframe.to)}</div></div>`:''}${renderDiagram(r.diagram)}</div>`).join('')}</section>`:''}
+      ${visuals.length?`<section class="ai-diagram-preview"><h3>Góc nhìn, khối trình bày &amp; sơ đồ</h3>${visuals.map(r=>`<div class="ai-visual-lesson"><h4>${esc(r.title)}</h4>${r.reframe?`<div class="ai-reframe-preview"><div><small>Góc nhìn ban đầu</small>${esc(r.reframe.from)}</div><div><small>Góc nhìn mới</small>${esc(r.reframe.to)}</div></div>`:''}${renderBlocks(r.blocks)}${renderDiagram(r.diagram)}</div>`).join('')}</section>`:''}
       <details class="ai-disclosure ai-citations"><summary>Đối chiếu trích dẫn (${citations.length} trích dẫn)</summary>${citations.map(c=>`<p><b>${esc(c.title)} · ${esc(c.source.location)}</b><br><q>${esc(c.source.quote)}</q></p>`).join('')}</details>
       <form id="aiReviewForm"><details class="ai-disclosure ai-json"><summary>Chỉnh sửa nội dung &amp; đáp án</summary><div class="ai-disclosure-body"><label for="aiDraft">Nội dung JSON</label><textarea id="aiDraft" class="code" spellcheck="false" ${editable?'':'readonly'}>${esc(JSON.stringify(j.draft,null,2))}</textarea>
       ${editable?'<button class="mini" id="aiSave">Lưu thay đổi</button>':''}</div></details>
@@ -126,7 +126,7 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
     };
   }
   async function mount(options = {}) {
-    ({renderDiagram} = await import('./learning-diagrams.js'));
+    ({renderDiagram, renderBlocks} = await import('./learning-diagrams.js'));
     onPublish = options.onPublish || (() => {});
     if (!$('aiUpload')) return;
     for(const [id,other] of [['aiCodex','aiOpenAI'],['aiOpenAI','aiCodex']])$(id).onchange=()=>{if($(id).checked)$(other).checked=false;availability()};
@@ -164,6 +164,6 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
     try { await connections(); await refresh(); } catch(e) { message('aiUploadMsg',e.message,true); }
     clearInterval(timer); timer=setInterval(()=>{if(!$('aiJobs')){clearInterval(timer);return}if(!document.hidden){refresh();if($('aiMacSetup')?.open||provider()==='codex')connections({rebuildModel:false}).catch(()=>{})}},2000);
   }
-  async function openReview(id){try{renderDiagram ||= (await import('./learning-diagrams.js')).renderDiagram;showReview(await request('/jobs/'+encodeURIComponent(id)));$('aiReview').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){message('aiJobMsg',e.message,true)}}
+  async function openReview(id){try{if(!renderDiagram)({renderDiagram, renderBlocks} = await import('./learning-diagrams.js'));showReview(await request('/jobs/'+encodeURIComponent(id)));$('aiReview').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){message('aiJobMsg',e.message,true)}}
   return {render,mount,openReview};
 })();

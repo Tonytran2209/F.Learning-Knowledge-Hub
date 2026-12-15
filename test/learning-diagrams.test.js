@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {diagramError,renderDiagram,DIAGRAM_TYPES} from '../public/learning-diagrams.js';
+import {diagramError,renderDiagram,DIAGRAM_TYPES,blocksError,renderBlocks,BLOCK_TYPES} from '../public/learning-diagrams.js';
 import {moduleError,moduleInfo} from '../lib.js';
 import {moduleFromDraft,DRAFT_SCHEMA,generationPrompt} from '../ai-module-content.js';
 const source='Chuẩn bị, thử nghiệm, kiểm tra, điều chỉnh rồi lặp lại.';
@@ -62,4 +62,23 @@ test('Module 1 standard is included for both providers, with safe reframes and e
   input.reads[0].reframe={from:'',to:'Thay đổi',source:diagram.source};assert.throws(()=>moduleFromDraft(input,job,source),/Văn bản/);
   input.reads[0].reframe=null;assert.equal(moduleFromDraft(input,job,source).reads[0].reframe,undefined);
   assert.ok(DRAFT_SCHEMA.properties.reads.items.properties.reframe);assert.ok(DRAFT_SCHEMA.properties.reads.items.properties.diagram.anyOf[0].properties.caption);
+});
+
+test('reading blocks: typed data only, escaped output, cited in AI drafts',()=>{
+  const src={location:'Mục 1',quote:source};
+  const all=[{type:'keypoint',title:'Điều chỉnh nhỏ',text:'Mỗi lần thử chỉ đổi một điều.'},{type:'stat',value:'70%',text:'hoạt động là mốc hoàn thành.'},{type:'checklist',title:'Trước khi thử',items:['Chọn một tình huống','Ghi lại kết quả']},
+    {type:'dialogue',title:'Hỏi lại khi chưa rõ',lines:[{speaker:'Quản lý',text:'Em xem lại phần này nhé.'},{speaker:'Bạn',text:'Anh muốn em ưu tiên điểm nào trước?'}]},{type:'beforeafter',title:'Đổi cách phản hồi',rows:[{before:'Giải thích ngay',after:'Hỏi để hiểu'},{before:'Nhận hết việc',after:'Chọn một việc'}]}];
+  assert.deepEqual(all.map(b=>b.type),BLOCK_TYPES);
+  for(const b of all){assert.equal(blocksError([b]),null,b.type);assert.match(renderBlocks([b]),new RegExp('class="lb lb-'+b.type))}
+  assert.equal(blocksError(undefined),null);assert.equal(renderBlocks(null),'');assert.equal(renderBlocks([]),'');
+  assert.match(renderBlocks([all[3]]),/data-who="1"/);assert.equal((renderBlocks([all[4]]).match(/<tr>/g)||[]).length,3);
+  for(const bad of [all,[{...all[0],html:'<b>'}],[{type:'svg'}],[{...all[1],value:'x'.repeat(17)}],[{...all[2],items:['một']}],[{...all[3],lines:[1,2,3,4].map(i=>({speaker:'N'+i,text:'x'}))}],[{...all[4],rows:[{before:'a',after:''},{before:'b',after:'c'}]}],[{...all[0],source:{location:'x'}}]]){assert.ok(blocksError(bad));assert.equal(renderBlocks(bad),'')}
+  const html=renderBlocks([{type:'keypoint',title:'<img src=x onerror=alert(1)>',text:'<script>x</script>'}]);assert.ok(!html.includes('<img'));assert.ok(!html.includes('<script>'));
+  const withBlocks=structuredClone(draft);withBlocks.reads[0].blocks=all.slice(0,3).map(b=>({...b,source:src}));
+  const mapped=moduleFromDraft(withBlocks,job,source);assert.equal(mapped.reads[0].blocks.length,3);assert.equal(moduleError(mapped),null);assert.deepEqual(moduleInfo(mapped),moduleInfo(moduleFromDraft(draft,job,source)));
+  const noSrc=structuredClone(withBlocks);delete noSrc.reads[0].blocks[0].source;assert.throws(()=>moduleFromDraft(noSrc,job,source),/nguồn/);
+  const fake=structuredClone(withBlocks);fake.reads[0].blocks[1].source={location:'Mục 9',quote:'Không có trong nguồn'};assert.throws(()=>moduleFromDraft(fake,job,source),/Trích dẫn/);
+  const empty=structuredClone(draft);empty.reads[0].blocks=[];assert.equal(moduleFromDraft(empty,job,source).reads[0].blocks,undefined);
+  const broken=structuredClone(mapped);broken.reads[0].blocks=[{type:'stat'}];assert.match(moduleError(broken),/stat/);
+  const anyOf=DRAFT_SCHEMA.properties.reads.items.properties.blocks.items.anyOf;assert.deepEqual(anyOf.map(o=>o.properties.type.const),BLOCK_TYPES);assert.match(generationPrompt(job),/KHỐI TRÌNH BÀY/);assert.match(generationPrompt(job),/Khối trình bày trong bài đọc/);
 });

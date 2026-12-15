@@ -81,3 +81,40 @@ export function renderDiagram(d) {
     ${d.caption ? `<p class="learning-diagram-caption">${esc(d.caption)}</p>` : ''}
     ${d.source ? `<p class="learning-diagram-source">Nguồn: ${esc(d.source.location)}</p>` : ''}</figure>`;
 }
+
+// Reading blocks: small typed presentations inside a read (key point, figure, checklist, sample dialogue, before/after).
+// Same contract as diagrams: data in, Hub-owned markup out, everything escaped.
+export const BLOCK_TYPES = ['keypoint','stat','checklist','dialogue','beforeafter'];
+const BLOCK_KEYS = {keypoint:['title','text'],stat:['value','text'],checklist:['title','items'],dialogue:['title','lines'],beforeafter:['title','rows']};
+const sourceOk = s => s === undefined || (only(s, ['location','quote']) && text(s.location, 200) && text(s.quote, 1200));
+function blockError(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b) || !BLOCK_TYPES.includes(b.type)) return 'Khối trình bày: chọn ' + BLOCK_TYPES.join(', ');
+  if (!only(b, ['type','source',...BLOCK_KEYS[b.type]])) return `Khối ${b.type}: chỉ nhận dữ liệu, không nhận mã hoặc markup`;
+  if (!sourceOk(b.source)) return `Khối ${b.type}: cần vị trí và trích dẫn nguồn`;
+  const n = (a, min, max) => Array.isArray(a) && a.length >= min && a.length <= max;
+  switch (b.type) {
+    case 'keypoint': return text(b.title, 80) && text(b.text, 300) ? null : 'Khối keypoint: title (80) và text (300 ký tự)';
+    case 'stat': return text(b.value, 16) && text(b.text, 200) ? null : 'Khối stat: value (16) và text (200 ký tự)';
+    case 'checklist': return text(b.title, 80) && n(b.items, 2, 6) && b.items.every(i => text(i, 140)) ? null : 'Khối checklist: title (80) và 2–6 mục (140 ký tự)';
+    case 'dialogue': return text(b.title, 80) && n(b.lines, 2, 8) && b.lines.every(l => only(l, ['speaker','text']) && text(l.speaker, 40) && text(l.text, 240)) && new Set(b.lines.map(l => l.speaker.trim())).size <= 3 ? null : 'Khối dialogue: title (80), 2–8 lượt {speaker (40), text (240)}, tối đa 3 người nói';
+    case 'beforeafter': return text(b.title, 80) && n(b.rows, 2, 5) && b.rows.every(r => only(r, ['before','after']) && text(r.before, 160) && text(r.after, 160)) ? null : 'Khối beforeafter: title (80) và 2–5 dòng {before, after} (160 ký tự)';
+  }
+}
+export function blocksError(blocks) {
+  if (blocks == null) return null;
+  if (!Array.isArray(blocks) || blocks.length > 3) return 'Khối trình bày: tối đa 3 khối mỗi bài đọc';
+  for (const b of blocks) { const e = blockError(b); if (e) return e; }
+  return null;
+}
+const BLOCK = {
+  keypoint: b => `<aside class="lb lb-keypoint">${icon('lightbulb')}<div><strong>${esc(b.title)}</strong><p>${esc(b.text)}</p></div></aside>`,
+  stat: b => `<aside class="lb lb-stat"><span class="lb-value">${esc(b.value)}</span><p>${esc(b.text)}</p></aside>`,
+  checklist: b => `<section class="lb lb-checklist"><strong class="lb-title">${esc(b.title)}</strong><ul role="list">${b.items.map(i => `<li>${icon('check')}<span>${esc(i)}</span></li>`).join('')}</ul></section>`,
+  dialogue: b => { const who = [...new Set(b.lines.map(l => l.speaker.trim()))];
+    return `<section class="lb lb-dialogue"><span class="lb-kind">Hội thoại mẫu</span><strong class="lb-title">${esc(b.title)}</strong><ol role="list">${b.lines.map(l => `<li class="lb-say" data-who="${who.indexOf(l.speaker.trim())}"><small>${esc(l.speaker)}</small><p>${esc(l.text)}</p></li>`).join('')}</ol></section>`; },
+  beforeafter: b => `<section class="lb lb-beforeafter"><strong class="lb-title">${esc(b.title)}</strong><table><thead><tr><th scope="col">Thay vì</th><th scope="col">Hãy</th></tr></thead><tbody>${b.rows.map(r => `<tr><td data-label="Thay vì">${esc(r.before)}</td><td data-label="Hãy">${esc(r.after)}</td></tr>`).join('')}</tbody></table></section>`,
+};
+export function renderBlocks(blocks) {
+  if (!blocks || blocksError(blocks)) return '';
+  return blocks.map(b => BLOCK[b.type](b)).join('');
+}
