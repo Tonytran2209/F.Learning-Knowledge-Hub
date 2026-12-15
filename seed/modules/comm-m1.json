@@ -18,9 +18,31 @@
     "from": "\"Cậu chưa sẵn sàng đâu.\"",
     "to": "\"Cậu đã chuẩn bị đủ để tạo dấu ấn rồi. Giờ chỉ cần tập trung vào những điểm cậu nắm chắc nhất.\""
    },
-   "concept": {
-    "name": "Confidence Cycle",
-    "svg": "<div class=\"dg dg-cycle\" role=\"group\" aria-label=\"Confidence Cycle: Niềm tin, Hành động, Năng lực, Tự tin, rồi lặp lại\">\n <div class=\"dg-node t-lav\"><span class=\"dg-n\">1</span><b>Niềm tin</b><small>Tin vào năng lực của chính mình</small></div>\n <span class=\"dg-ar r\" aria-hidden=\"true\"></span>\n <div class=\"dg-node t-peach\"><span class=\"dg-n\">2</span><b>Hành động</b><small>Thực sự bắt tay vào làm</small></div>\n <span class=\"dg-ar u\" aria-hidden=\"true\"></span>\n <span class=\"dg-loop\" aria-hidden=\"true\">Vòng lặp</span>\n <span class=\"dg-ar d\" aria-hidden=\"true\"></span>\n <div class=\"dg-node t-peach\"><span class=\"dg-n\">4</span><b>Tự tin</b><small>Củng cố thêm niềm tin</small></div>\n <span class=\"dg-ar l\" aria-hidden=\"true\"></span>\n <div class=\"dg-node t-sage\"><span class=\"dg-n\">3</span><b>Năng lực</b><small>Kết quả sau khi làm và tích luỹ kinh nghiệm</small></div>\n</div>",
+   "diagram": {
+    "type": "cycle",
+    "title": "Confidence Cycle — vòng tự tin",
+    "steps": [
+     {
+      "title": "Niềm tin",
+      "description": "Tin vào năng lực của chính mình",
+      "icon": "heart"
+     },
+     {
+      "title": "Hành động",
+      "description": "Thực sự bắt tay vào làm",
+      "icon": "zap"
+     },
+     {
+      "title": "Năng lực",
+      "description": "Kết quả sau khi làm và tích luỹ kinh nghiệm",
+      "icon": "growth"
+     },
+     {
+      "title": "Tự tin",
+      "description": "Củng cố thêm niềm tin",
+      "icon": "star"
+     }
+    ],
     "caption": "Niềm tin dẫn tới hành động, hành động tạo ra năng lực, năng lực lại củng cố sự tự tin — và vòng lặp cứ thế tiếp diễn."
    },
    "takeaway": "Luyện tập kiên trì sẽ làm dịu nhà phê bình nội tâm và xây dựng sự tự tin."
@@ -40,9 +62,35 @@
     "from": "\"Nhận xét này có nghĩa là mình đã thất bại. Ý tưởng của mình chưa đủ tốt.\"",
     "to": "\"Nhận xét này giúp mình thấy rõ chỗ cần cải thiện. Đây là cơ hội để làm rõ và củng cố bài thuyết trình của mình.\""
    },
-   "concept": {
-    "name": "Emotional Resilience (\"Bounce Back\")",
-    "svg": "<div class=\"dg dg-hub\" role=\"group\" aria-label=\"Sáu nguyên tắc để bật lại sau vấp ngã\">\n <div class=\"dg-core\">Bật lại sau vấp ngã</div>\n <ol class=\"dg-grid\">\n  <li><span class=\"dg-n\">1</span>Khó khăn rồi sẽ qua</li>\n  <li><span class=\"dg-n\">2</span>Không ai hoàn hảo</li>\n  <li><span class=\"dg-n\">3</span>Đừng phóng đại vấn đề</li>\n  <li><span class=\"dg-n\">4</span>Nhìn đúng tỉ lệ</li>\n  <li><span class=\"dg-n\">5</span>Người khác có thể giúp</li>\n  <li><span class=\"dg-n\">6</span>Tập trung vào điểm tốt</li>\n </ol>\n</div>",
+   "diagram": {
+    "type": "hub",
+    "title": "Bật lại sau vấp ngã",
+    "steps": [
+     {
+      "title": "Khó khăn rồi sẽ qua",
+      "icon": "clock"
+     },
+     {
+      "title": "Không ai hoàn hảo",
+      "icon": "smile"
+     },
+     {
+      "title": "Đừng phóng đại vấn đề",
+      "icon": "alert"
+     },
+     {
+      "title": "Nhìn đúng tỉ lệ",
+      "icon": "eye"
+     },
+     {
+      "title": "Người khác có thể giúp",
+      "icon": "users"
+     },
+     {
+      "title": "Tập trung vào điểm tốt",
+      "icon": "star"
+     }
+    ],
     "caption": "Khả năng phục hồi cảm xúc giúp bạn tách lời phê bình ra khỏi giá trị bản thân, để tập trung vào điều có thể hành động."
    },
    "takeaway": "Nhìn lại vấn đề biến lời phê bình thành một bước đi cụ thể tiếp theo, chứ không phải bản án về giá trị của bạn."
@@ -61,9 +109,26 @@
     "from": "\"Mình cứ bị từ chối hoài — chắc mình không giỏi việc này.\"",
     "to": "\"Bị từ chối không phản ánh giá trị của mình, mà là cơ hội để thích nghi và cải thiện.\""
    },
-   "concept": {
-    "name": "Three Pillars of Resilience",
-    "svg": "<div class=\"dg dg-pillars\" role=\"group\" aria-label=\"Ba trụ cột của khả năng phục hồi: Thể chất, Cảm xúc, Tinh thần\">\n <div class=\"dg-roof\">Khả năng phục hồi</div>\n <div class=\"dg-cols\">\n  <div class=\"dg-col t-peach\"><b>Thể chất</b><small>Năng lượng và tập trung</small></div>\n  <div class=\"dg-col t-lav\"><b>Cảm xúc</b><small>Xử lý sự từ chối</small></div>\n  <div class=\"dg-col t-sage\"><b>Tinh thần</b><small>Tỉnh táo khi áp lực</small></div>\n </div>\n <div class=\"dg-base\"></div>\n</div>",
+   "diagram": {
+    "type": "pillars",
+    "title": "Khả năng phục hồi",
+    "steps": [
+     {
+      "title": "Thể chất",
+      "description": "Năng lượng và tập trung",
+      "icon": "pulse"
+     },
+     {
+      "title": "Cảm xúc",
+      "description": "Xử lý sự từ chối",
+      "icon": "heart"
+     },
+     {
+      "title": "Tinh thần",
+      "description": "Tỉnh táo khi áp lực",
+      "icon": "lightbulb"
+     }
+    ],
     "caption": "Ba trụ cột cùng nâng đỡ khả năng phục hồi — thiếu một trụ, cả hệ vẫn đứng nhưng chông chênh hơn."
    },
    "takeaway": "Khả năng phục hồi được xây dựng qua nỗ lực bền bỉ và từng bước nhỏ nhưng có ý nghĩa."

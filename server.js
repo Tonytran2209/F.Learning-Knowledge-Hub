@@ -134,16 +134,18 @@ if (!one(`SELECT 1 v FROM meta WHERE key='hide-demo-content'`)) {
   console.log(`content cleanup: ${r.changes} demo/placeholder items hidden`);
 }
 
-if (!one(`SELECT 1 v FROM meta WHERE key='diagrams-v2'`)) {
+// One-time (Dec 2026): Module 1 drawings move from hand-written HTML (concept.svg) to diagram data drawn by
+// learning-diagrams.js, the same renderer AI-built modules use. Only reads whose seed copy now has a diagram change.
+if (!one(`SELECT 1 v FROM meta WHERE key='diagrams-v3'`)) {
   const row = one(`SELECT json FROM modules WHERE id='comm-m1'`), seedM = JSON.parse(fs.readFileSync(path.join(SEED, 'modules', 'comm-m1.json'), 'utf8'));
   let n = 0;
   if (row) {
     const m = JSON.parse(row.json);
-    m.reads.forEach(r => { const fresh = seedM.reads.find(x => x.id === r.id); if (r.concept && fresh && /^<svg class="modelSvg"/.test(r.concept.svg || '')) { r.concept.svg = fresh.concept.svg; n++; } });
+    m.reads = m.reads.map(r => { const fresh = seedM.reads.find(x => x.id === r.id); if (!r.concept || !fresh?.diagram) return r; n++; const { concept, ...rest } = r; return { ...rest, diagram: fresh.diagram }; });
     if (n) run(`UPDATE modules SET json=?, updated_at=? WHERE id='comm-m1'`, JSON.stringify(m), Date.now());
   }
-  run(`INSERT INTO meta VALUES('diagrams-v2',?)`, `${new Date().toISOString()} · ${n} replaced`);
-  if (n) console.log(`diagrams: ${n} Module 1 drawings replaced`);
+  run(`INSERT INTO meta VALUES('diagrams-v3',?)`, `${new Date().toISOString()} · ${n} converted`);
+  if (n) console.log(`diagrams: ${n} Module 1 drawings moved to the shared renderer`);
 }
 let MODS = [];
 const loadModules = () => { MODS = q('SELECT id, published, json FROM modules ORDER BY sort, id').map(r => ({ ...moduleInfo(JSON.parse(r.json)), published: !!r.published })); };
