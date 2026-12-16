@@ -260,7 +260,7 @@ async function openModule(id){
   if(request!==moduleRequest||!$('moduleEditor'))return;drawModuleEditor();renderModuleRows();$('moduleEditor').scrollIntoView({block:'start',behavior:'smooth'});
  }catch(e){if(request===moduleRequest&&$('moduleEditor'))$('moduleEditor').textContent=e.message}
 }
-function drawModuleEditor(){if(!$('moduleEditor'))return;$('moduleEditor').innerHTML=modSel?renderModules():''}
+function drawModuleEditor(){if(!$('moduleEditor'))return;$('moduleEditor').innerHTML=modSel?renderModules():'';mountModuleVisual()}
 async function reloadModules({preserveEditor=false}={}){
  const draft=preserveEditor&&$('modJson')?{id:modSel,json:$('modJson').value,published:$('modPub').checked,open:document.querySelector('.module-manual-json')?.open}:null;
  const pending=preserveEditor?mods.filter(m=>!m.updated_at):[];
@@ -268,19 +268,29 @@ async function reloadModules({preserveEditor=false}={}){
  if(modSel&&!mods.some(m=>m.id===modSel))modSel='';
  if(modSel&&!preserveEditor)moduleCache.set(modSel,await API.get('/api/admin/modules/'+encodeURIComponent(modSel)));
  if($('moduleLibrary')){$('moduleLibrary').innerHTML=renderModuleLibrary();bindModuleSelect()}drawModuleEditor();
- if(draft&&draft.id===modSel&&$('modJson')){$('modJson').value=draft.json;$('modPub').checked=draft.published;document.querySelector('.module-manual-json').open=!!draft.open}
+ if(draft&&draft.id===modSel&&$('modJson')){$('modJson').value=draft.json;$('modPub').checked=draft.published;document.querySelector('.module-manual-json').open=!!draft.open;mountModuleVisual();modChanged()}
  const summary=document.querySelector('#moduleManager>summary');if(summary)summary.textContent=`Module hiện có (${mods.length})`;
 }
 function renderModules(){
  const m=moduleCache.get(modSel);if(!m)return '';
- const units=content.units.map(u=>u.id);
- return paper(2,`<div class="row"><div><h2>${esc(m.data.title)}</h2><p class="small">${esc(m.data.course||'Chưa phân khóa')} · ${esc(m.id)}</p></div><div class="acts"><a class="mini" href="course.html?m=${encodeURIComponent(m.id)}" target="_blank" rel="noopener">Xem thử ${HubIcon('external')}</a><button class="mini" data-m="close">${HubIcon('close')} Đóng</button></div></div>
-  <details class="ai-disclosure module-json-help"><summary>Hướng dẫn chỉnh sửa</summary><div class="ai-disclosure-body"><p class="small">Giữ nguyên ID hoạt động đã có người học. Hỗ trợ trắc nghiệm, sắp xếp, nối cặp, điền từ và phản tư. Module hoàn thành ở ≥70% hoạt động; <code>unit</code> liên kết module với danh mục Hub.</p></div></details>
-  ${m&&m.data.unit&&!units.includes(m.data.unit)?`<p class="small">Chưa có trong danh mục Hub: <code>${esc(m.data.unit)}</code></p>`:''}
-  ${m?.data.aiJob?`<p><button class="mini" data-open-ai data-ai-job="${esc(m.data.aiJob)}">${HubIcon('edit')} ${m.published?'Xem bản AI':'Duyệt bản nháp AI'}</button> <span class="small">Module đã xuất bản giữ nguyên tiến độ</span></p>`:m?`<form id="modForm"><details class="ai-disclosure module-manual-json"><summary>Nội dung module (JSON)</summary><div class="ai-disclosure-body"><textarea class="code" id="modJson" spellcheck="false" aria-label="Nội dung module (JSON)">${esc(JSON.stringify(m.data,null,1))}</textarea></div></details>
-  <label class="check"><input type="checkbox" id="modPub" ${m.published?'checked':''}> Mở cho học viên</label>
-  <div class="acts" style="margin-top:14px"><button class="btn">Lưu module</button></div><div class="msg" id="mMsg" role="alert"></div></form>`:'<p class="empty">Chưa có module.</p>'}`);
+ const units=content.units.map(u=>u.id),aiStatus=mods.find(x=>x.id===m.id)?.aiStatus,aiDraft=aiStatus&&aiStatus!=='published';
+ return paper(2,`<div class="row"><div><h2>${esc(m.data.title)}</h2><p class="small">${esc(m.data.course||'Chưa phân khóa')} · ${esc(m.id)} · ${m.published?'Đang mở cho học viên':'Bản nháp'}</p></div><div class="acts"><a class="mini" href="course.html?m=${encodeURIComponent(m.id)}" target="_blank" rel="noopener">Xem thử ${HubIcon('external')}</a>${m.data.aiJob?`<button class="mini" data-open-ai data-ai-job="${esc(m.data.aiJob)}">${aiDraft?'Duyệt bản nháp AI':'Bản AI gốc &amp; trích dẫn'}</button>`:''}<button class="mini" data-m="close">${HubIcon('close')} Đóng</button></div></div>
+  ${m.data.unit&&!units.includes(m.data.unit)?`<p class="small">Chưa có trong danh mục Hub: <code>${esc(m.data.unit)}</code></p>`:''}
+  ${aiDraft?`<p class="small">Module AI chưa xuất bản được duyệt và sửa trong màn <b>Duyệt bản nháp AI</b>.</p>`:`<form id="modForm">
+  <section class="ai-diagram-preview"><h3>Bài đọc · sửa trực tiếp</h3><p class="small">Sửa chữ, icon, điểm nhấn hoặc loại sơ đồ; bản xem thử cập nhật ngay. Bài tập, đáp án và thêm/bớt mục sửa trong phần JSON bên dưới. Giữ nguyên <code>id</code> đã có người học để không mất tiến độ.</p><div id="modVisual"></div></section>
+  <details class="ai-disclosure module-manual-json"><summary>Sửa bằng JSON (bài tập, đáp án, thêm/bớt mục)</summary><div class="ai-disclosure-body"><p class="small">Hỗ trợ trắc nghiệm, sắp xếp, nối cặp, điền từ và phản tư. Module hoàn thành ở ≥70% hoạt động; <code>unit</code> liên kết module với danh mục Hub.</p><textarea class="code" id="modJson" spellcheck="false" aria-label="Nội dung module (JSON)">${esc(JSON.stringify(m.data,null,1))}</textarea></div></details>
+  <div class="edit-bar"><button class="btn">Lưu module</button><span class="edit-bar-gap"></span><label class="check"><input type="checkbox" id="modPub" ${m.published?'checked':''}> Mở cho học viên</label><div class="msg" id="mMsg" role="alert"></div></div></form>`}`);
 }
+// Visual editor and JSON textarea edit the same module object; the textarea stays the source of truth for saving.
+let modVisual=null,modParse;
+async function mountModuleVisual(){
+ const root=$('modVisual');if(!root||!$('modJson'))return;let data;try{data=JSON.parse($('modJson').value)}catch{return}
+ const editor=await ModuleAI.editReads(root,data,{html:true,onChange:d=>{$('modJson').value=JSON.stringify(d,null,1);modChanged()}});
+ if(root.isConnected)modVisual=editor;
+ $('modJson').oninput=()=>{modChanged();clearTimeout(modParse);modParse=setTimeout(()=>{try{const d=JSON.parse($('modJson').value);if(Array.isArray(d?.reads))modVisual?.set(d)}catch{}},500)};
+ $('modPub').onchange=modChanged;
+}
+function modChanged(){const msg=$('mMsg');if(!msg)return;msg.className='msg';msg.textContent=moduleDirty()?'Có thay đổi chưa lưu.':''}
 
 /* ---------- dữ liệu ---------- */
 function renderData(){

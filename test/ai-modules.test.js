@@ -80,7 +80,7 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   assert.equal((await call('/api/events?summary=0',{method:'POST',role:'learner',body:event})).status,400);
   assert.deepEqual((await call('/api/events?summary=0',{method:'POST',body:event})).b,{ok:true,preview:true});assert.equal(buildMe(admin).xp,0);beat(admin,moduleId);assert.equal(db.prepare('SELECT COUNT(*) n FROM activity WHERE user_id=?').get(admin.id).n,0);
   const module=(await call('/api/module?id='+moduleId)).b.module;assert.deepEqual(module.reads[0].diagram,draft.reads[0].diagram);
-  const summaries=await call('/api/admin/modules?summary=1');assert.equal(summaries.status,200);const summary=summaries.b.find(m=>m.id===moduleId);assert.equal(summary.title,module.title);assert.equal(summary.data,undefined);assert.equal(summary.published,false);
+  const summaries=await call('/api/admin/modules?summary=1');assert.equal(summaries.status,200);const summary=summaries.b.find(m=>m.id===moduleId);assert.equal(summary.aiStatus,'review');assert.equal(summary.title,module.title);assert.equal(summary.data,undefined);assert.equal(summary.published,false);
   const detail=await call('/api/admin/modules/'+moduleId);assert.equal(detail.status,200);assert.deepEqual(detail.b.data,module);
   assert.equal((await call('/api/admin/modules?summary=1',{role:'learner'})).status,403);
   assert.equal((await call('/api/admin/modules/'+moduleId,{role:'learner'})).status,403);
@@ -109,7 +109,11 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   assert.equal((await call('/api/admin/ai/jobs/'+id,{method:'PUT',body:{revision:3,draft}})).status,409);
   // Deleting source does not remove the published course or make its IDs mutable.
   assert.equal((await call('/api/admin/ai/jobs/'+id,{method:'DELETE'})).status,200);assert.ok(buildMe(learner).modules.find(m=>m.id===moduleId).done);
-  assert.equal((await call('/api/admin/modules/'+moduleId,{method:'PUT',body:{data:module,published:true}})).status,409);
+  // Published AI modules are editable like hand-written ones; dropping an item learners did still needs force.
+  const edited={...module,reads:module.reads.map((r,i)=>i?r:{...r,title:'Lắng nghe trọn vẹn'})};
+  assert.equal((await call('/api/admin/modules/'+moduleId,{method:'PUT',body:{data:edited,published:true}})).status,200);
+  assert.equal((await call('/api/module?id='+moduleId,{role:'learner'})).b.module.reads[0].title,'Lắng nghe trọn vẹn');
+  const dropped=await call('/api/admin/modules/'+moduleId,{method:'PUT',body:{data:{...edited,reads:[{...edited.reads[0],id:'r9'}]},published:true}});assert.equal(dropped.status,409);assert.deepEqual(dropped.b.lost,['r1']);
 
   // Expired leases, revoked Mac and actual runner with a fake CLI (no provider charge).
   const c2=await upload('codex',source,'lesson.txt','gpt-6.2-sol');

@@ -604,7 +604,8 @@ async function admin(req, res, url, me) {
   // course modules (JSON written by L&D, validated here)
   if (p === '/api/admin/modules' && m === 'GET') {
     if (url.searchParams.get('summary') === '1') return send(res,200,q(`SELECT id,published,updated_at,
-      json_extract(json,'$.title') title,json_extract(json,'$.course') course,json_extract(json,'$.unit') unit,json_extract(json,'$.aiJob') aiJob
+      json_extract(json,'$.title') title,json_extract(json,'$.course') course,json_extract(json,'$.unit') unit,json_extract(json,'$.aiJob') aiJob,
+      (SELECT status FROM ai_module_jobs j WHERE j.module_id=modules.id) aiStatus
       FROM modules ORDER BY sort,id`).map(r=>({...r,published:!!r.published})));
     return send(res, 200, q('SELECT id, sort, published, json, updated_at FROM modules ORDER BY sort, id').map(r => ({ id: r.id, published: !!r.published, updated_at: r.updated_at, data: JSON.parse(r.json) })));
   }
@@ -618,7 +619,8 @@ async function admin(req, res, url, me) {
     const err = moduleError(d); if (err) return send(res, 400, { error: err });
     if (d.id !== mm[1]) return send(res, 400, { error: 'Không đổi được id của module đã có' });
     const generated = one('SELECT status FROM ai_module_jobs WHERE module_id=?', d.id);
-    if (generated || JSON.parse(one('SELECT json FROM modules WHERE id=?', d.id)?.json || '{}').aiJob) return send(res,409,{error:'Module AI được quản lý tại mục Bản nháp AI; bản đã xuất bản giữ nguyên để bảo toàn tracking.'});
+    // Published AI modules are edited like any module (the lost-progress check below protects tracking); drafts stay in the AI review flow.
+    if (generated && generated.status !== 'published') return send(res,409,{error:'Module AI chưa xuất bản được duyệt và sửa tại mục Duyệt bản nháp AI.'});
     const old = modById(d.id);
     if (old && !b.force) { // removing an item learners already did would silently drop their progress
       const info = moduleInfo(d), keep = new Set([...info.reads, ...info.checks, ...info.reflections]);
