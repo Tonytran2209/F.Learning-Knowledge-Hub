@@ -209,7 +209,7 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   assert.equal(await runOnce({url:baseURL,token:token2,codex:fake}), false);
   const agyToken = (await call('/api/admin/ai/workers',{method:'POST',body:{name:'Agy Mac',provider:'antigravity'}})).b.token;
   const fakeAgy = path.join(process.env.DATA_DIR,'fake-agy');
-  fs.writeFileSync(fakeAgy,`#!/usr/bin/env node\nif(process.env.HUB_WORKER_TOKEN)process.exit(2);\nconst a=process.argv;if(a[a.indexOf('--model')+1]!=='gemini-4-hydrogen-medium')process.exit(5);\nif(!a.includes('--sandbox')||!a.includes('--json-schema')||a[a.indexOf('--output-format')+1]!=='json')process.exit(3);\nlet s='';for await(const b of process.stdin)s+=b;if(!s.includes('Lắng nghe trước khi phản hồi.'))process.exit(4);\nconsole.log(JSON.stringify({status:'SUCCESS',structured_output:${JSON.stringify(draft)}}));\n`,{mode:0o700});
+  fs.writeFileSync(fakeAgy,`#!/usr/bin/env node\nif(process.env.HUB_WORKER_TOKEN)process.exit(2);\nconst a=process.argv;if(a[a.indexOf('--model')+1]!=='gemini-4-hydrogen-medium')process.exit(5);\nif(!a.includes('--sandbox')||!a.includes('--json-schema')||a[a.indexOf('--output-format')+1]!=='json')process.exit(3);\nconst p=a[a.indexOf('-p')+1]||'';if(!p.includes('Lắng nghe trước khi phản hồi.'))process.exit(4);\nconsole.log(JSON.stringify({status:'SUCCESS',structured_output:${JSON.stringify(draft)}}));\n`,{mode:0o700});
   assert.equal(await runOnce({url:baseURL,token:agyToken,provider:'antigravity',bin:fakeAgy}), true);
   const agyDone = (await call('/api/admin/ai/jobs/'+agyJob.b.id)).b;
   assert.equal(agyDone.status,'review');assert.equal(agyDone.provider,'antigravity');assert.equal(agyDone.title,draft.title);
