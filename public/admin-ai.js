@@ -184,7 +184,7 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
     const cost = j.provider === 'openai' ? 'Gọi OpenAI thêm một lượt, tính phí như khi dựng' : j.provider === 'antigravity' ? 'Chạy thêm một lượt Antigravity trên Mac' : 'Chạy thêm một lượt Codex trên Mac';
     $('aiReview').innerHTML = `<section class="paper ai-builder ai-review"><div class="edit-head"><div class="edit-head-title"><h2>${esc(j.draft.title)}</h2><p class="small">${statuses[j.status]} · ${esc(j.filename || '')}</p></div>
       <div class="edit-head-acts"><a class="mini" href="course.html?m=${encodeURIComponent(j.module_id)}" target="_blank" rel="noopener" aria-label="Xem thử module" title="Xem thử module">${HubIcon('external')}<span class="wide">Xem thử</span></a><a class="mini" href="${path}/jobs/${j.id}/source" aria-label="Tải tài liệu gốc" title="Tải tài liệu gốc">${HubIcon('download')}</a>
-      ${editable ? `<button class="mini" type="button" id="aiPolish" title="${cost}">AI soát<span class="wide"> lại</span></button><button class="mini" type="submit" form="aiReviewForm" id="aiSave">Lưu</button><button class="btn" id="aiPublish" type="button">Xuất bản</button>` : ''}
+      ${editable ? `<button class="mini" type="button" id="aiPolish" title="${cost}">AI soát lại</button><span class="edit-primary"><button class="mini" type="submit" form="aiReviewForm" id="aiSave">Lưu</button><button class="btn" id="aiPublish" type="button">Xuất bản</button></span>` : ''}
       <button class="mini edit-close" id="aiCloseReview" aria-label="Đóng bản nháp">${HubIcon('close')}</button></div><div id="aiReviewMsg" class="msg" role="status"></div></div>
       <p>${esc(j.draft.summary)}</p>
       ${j.error ? `<p class="msg err">${esc(j.error)}</p>` : ''}

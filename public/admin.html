@@ -88,6 +88,7 @@ input,select,textarea{border:0;box-shadow:inset 0 0 0 1px var(--line);border-rad
 textarea.code{font-size:13px}
 .list .it{padding:12px 0}
 .list .it b{font-weight:500}
+.it>.mini,.it>.btn{flex:none;white-space:nowrap}
 .tag.off{background:light-dark(#fbeceb,#33232a)}
 @media(max-width:640px){
  table,thead,tbody,tr,td{display:block}thead{display:none}
@@ -276,7 +277,7 @@ function renderModules(){
  const units=content.units.map(u=>u.id),aiStatus=mods.find(x=>x.id===m.id)?.aiStatus,aiDraft=aiStatus&&aiStatus!=='published';
  return paper(2,`<div class="edit-head"><div class="edit-head-title"><h2>${esc(m.data.title)}</h2><p class="small">${esc(m.data.course||'Chưa phân khóa')} · ${esc(m.id)}</p></div>
   <div class="edit-head-acts"><a class="mini" href="course.html?m=${encodeURIComponent(m.id)}" target="_blank" rel="noopener" aria-label="Xem thử như học viên">${HubIcon('external')}<span class="wide">Xem thử</span></a>${m.data.aiJob?`<button class="mini" data-open-ai data-ai-job="${esc(m.data.aiJob)}">${aiDraft?'Duyệt bản nháp AI':'Bản AI gốc'}</button>`:''}
-  ${aiDraft?'':`<label class="edit-switch" for="modPub"><input type="checkbox" class="ai-switch" role="switch" id="modPub" ${m.published?'checked':''}><span>Mở<span class="wide"> cho học viên</span></span></label><button class="btn" type="submit" form="modForm">Lưu<span class="wide"> module</span></button>`}
+  ${aiDraft?'':`<span class="edit-primary"><label class="edit-switch" for="modPub"><input type="checkbox" class="ai-switch" role="switch" id="modPub" ${m.published?'checked':''}><span>Mở cho học viên</span></label><button class="btn" type="submit" form="modForm">Lưu<span class="wide"> module</span></button></span>`}
   <button class="mini edit-close" data-m="close" aria-label="Đóng module">${HubIcon('close')}</button></div><div class="msg" id="mMsg" role="alert"></div></div>
   ${m.data.unit&&!units.includes(m.data.unit)?`<p class="small">Chưa có trong danh mục Hub: <code>${esc(m.data.unit)}</code></p>`:''}
   ${aiDraft?`<p class="small">Module AI chưa xuất bản được duyệt và sửa trong màn <b>Duyệt bản nháp AI</b>.</p>`:`<form id="modForm">
@@ -298,7 +299,7 @@ function modChanged(){const msg=$('mMsg');if(!msg)return;msg.className='msg';msg
 /* ---------- dữ liệu ---------- */
 function renderData(){
  return paper(1,`<h2>Email báo cáo tự động</h2><p>Mỗi <b>thứ Hai 9h</b> Hub gửi tóm tắt tuần trước, và <b>ngày 1 hằng tháng</b> gửi tóm tắt tháng trước (giờ Việt Nam). Team Lead nhận báo cáo team mình, tài khoản L&amp;D nhận báo cáo tất cả các team. Team Lead được khai báo qua biến <code>LEAD_EMAILS</code> trên Railway.</p>
-  <div class="acts"><button class="btn" data-dg="week">Gửi thử báo cáo tuần trước cho tôi</button><button class="mini" data-dg="month">Gửi thử báo cáo tháng trước</button></div>
+  <div class="acts"><button class="btn" data-dg="week" title="Gửi thử báo cáo tuần trước tới email của bạn">Gửi thử báo cáo tuần</button><button class="mini" data-dg="month" title="Gửi thử báo cáo tháng trước tới email của bạn">Gửi thử báo cáo tháng</button></div>
   <div class="msg" id="dgMsg" role="status"></div>`)+paper(4,`<h2>Sao lưu</h2><p>Server tự lưu một bản sao toàn bộ dữ liệu mỗi ngày (giữ 14 ngày gần nhất) trên ổ dữ liệu của Railway. Tải bản sao về máy định kỳ để có thêm một bản nằm ngoài Railway.</p>
   <a class="btn" href="/api/admin/backup">Tải bản sao lưu (.db)</a>
   <p class="small" style="margin-top:10px">File SQLite — mở bằng DB Browser for SQLite, hoặc gửi kỹ thuật để khôi phục.</p>`)+

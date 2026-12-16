@@ -139,6 +139,7 @@
 .edit-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .edit-head-acts .mini{gap:6px;white-space:nowrap}
 .edit-head-acts .btn{white-space:nowrap}
+.edit-primary{display:flex;align-items:center;gap:8px}
 .edit-head .msg{flex-basis:100%;margin:0}
 .module-workspace .edit-switch{display:inline-flex;align-items:center;gap:8px;margin:0 4px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
 .edit-head input.ai-switch{appearance:none;position:relative;flex:none;box-shadow:none;border:0;padding:2px;width:44px;min-width:44px;height:24px;min-height:24px;border-radius:999px;background:var(--mute);cursor:pointer}
@@ -149,10 +150,10 @@
  .edit-head{margin:-20px -16px 16px;padding:10px 16px;gap:8px}
  .edit-head-title{flex-basis:100%}
  .edit-head-title h2{font-size:17px}
- .edit-head-acts{width:100%;flex-wrap:nowrap}
- .edit-head-acts .btn{margin-left:auto;min-height:40px;padding:0 16px}
+ .edit-head-acts{width:100%}
  .edit-head .wide{display:none}
- .edit-head-acts{gap:6px}
- .edit-head-acts .mini{padding:0 10px}
- .edit-head-acts .mini:has(.ui-icon):not(:has(span:not(.wide))),.edit-close{width:36px;padding:0}
+ /* phones: secondary actions + close on one row, primary actions share a full-width row below */
+ .edit-close{order:1;margin-left:auto}
+ .edit-primary{order:2;flex-basis:100%}
+ .edit-primary>.btn,.edit-primary>.mini{flex:1;justify-content:center}
 }
