@@ -137,3 +137,24 @@
 .edit-bar .check{margin:0}
 .edit-bar .msg{flex-basis:100%;margin:0}
 @media(max-width:640px){.edit-bar{margin:16px -16px -20px;padding:12px 16px}.edit-bar-gap{display:none}.edit-bar .btn{flex:1}}
+/* Module editor: title, preview, publish switch and save stay pinned at the top */
+.edit-head{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:-24px -24px 20px;padding:14px 24px;background:var(--paper);border-bottom:1px solid var(--line);border-radius:var(--r-card,16px) var(--r-card,16px) 0 0;box-shadow:0 10px 20px -18px rgba(0,0,0,.4)}
+.edit-head-title{flex:1 1 220px;min-width:0}
+.edit-head-title h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edit-head-title .small{margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edit-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.edit-head-acts .mini{gap:6px}
+.edit-head .msg{flex-basis:100%;margin:0}
+.module-workspace .edit-switch{display:inline-flex;align-items:center;gap:8px;margin:0 4px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.edit-head input.ai-switch{appearance:none;position:relative;flex:none;box-shadow:none;border:0;padding:2px;width:44px;min-width:44px;height:24px;min-height:24px;border-radius:999px;background:var(--mute);cursor:pointer}
+.edit-head input.ai-switch:checked{background:var(--coral)}
+.edit-close{width:40px;justify-content:center;padding:0}
+#moduleEditor .ai-ed-preview{top:96px}
+@media(max-width:640px){
+ .edit-head{margin:-20px -16px 16px;padding:10px 16px;gap:8px}
+ .edit-head-title{flex-basis:100%}
+ .edit-head-title h2{font-size:17px}
+ .edit-head-acts{width:100%;flex-wrap:nowrap}
+ .edit-head-acts .btn{margin-left:auto;min-height:40px;padding:0 16px}
+ .edit-head .wide{display:none}
+}

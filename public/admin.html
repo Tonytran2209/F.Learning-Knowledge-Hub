@@ -274,12 +274,15 @@ async function reloadModules({preserveEditor=false}={}){
 function renderModules(){
  const m=moduleCache.get(modSel);if(!m)return '';
  const units=content.units.map(u=>u.id),aiStatus=mods.find(x=>x.id===m.id)?.aiStatus,aiDraft=aiStatus&&aiStatus!=='published';
- return paper(2,`<div class="row"><div><h2>${esc(m.data.title)}</h2><p class="small">${esc(m.data.course||'Chưa phân khóa')} · ${esc(m.id)} · ${m.published?'Đang mở cho học viên':'Bản nháp'}</p></div><div class="acts"><a class="mini" href="course.html?m=${encodeURIComponent(m.id)}" target="_blank" rel="noopener">Xem thử ${HubIcon('external')}</a>${m.data.aiJob?`<button class="mini" data-open-ai data-ai-job="${esc(m.data.aiJob)}">${aiDraft?'Duyệt bản nháp AI':'Bản AI gốc &amp; trích dẫn'}</button>`:''}<button class="mini" data-m="close">${HubIcon('close')} Đóng</button></div></div>
+ return paper(2,`<div class="edit-head"><div class="edit-head-title"><h2>${esc(m.data.title)}</h2><p class="small">${esc(m.data.course||'Chưa phân khóa')} · ${esc(m.id)}</p></div>
+  <div class="edit-head-acts"><a class="mini" href="course.html?m=${encodeURIComponent(m.id)}" target="_blank" rel="noopener" aria-label="Xem thử như học viên">${HubIcon('external')}<span class="wide">Xem thử</span></a>${m.data.aiJob?`<button class="mini" data-open-ai data-ai-job="${esc(m.data.aiJob)}">${aiDraft?'Duyệt bản nháp AI':'Bản AI gốc'}</button>`:''}
+  ${aiDraft?'':`<label class="edit-switch" for="modPub"><input type="checkbox" class="ai-switch" role="switch" id="modPub" ${m.published?'checked':''}><span>Mở<span class="wide"> cho học viên</span></span></label><button class="btn" type="submit" form="modForm">Lưu<span class="wide"> module</span></button>`}
+  <button class="mini edit-close" data-m="close" aria-label="Đóng module">${HubIcon('close')}</button></div><div class="msg" id="mMsg" role="alert"></div></div>
   ${m.data.unit&&!units.includes(m.data.unit)?`<p class="small">Chưa có trong danh mục Hub: <code>${esc(m.data.unit)}</code></p>`:''}
   ${aiDraft?`<p class="small">Module AI chưa xuất bản được duyệt và sửa trong màn <b>Duyệt bản nháp AI</b>.</p>`:`<form id="modForm">
   <section class="ai-diagram-preview"><h3>Bài đọc · sửa trực tiếp</h3><p class="small">Sửa chữ, icon, điểm nhấn hoặc loại sơ đồ; bản xem thử cập nhật ngay. Bài tập, đáp án và thêm/bớt mục sửa trong phần JSON bên dưới. Giữ nguyên <code>id</code> đã có người học để không mất tiến độ.</p><div id="modVisual"></div></section>
   <details class="ai-disclosure module-manual-json"><summary>Sửa bằng JSON (bài tập, đáp án, thêm/bớt mục)</summary><div class="ai-disclosure-body"><p class="small">Hỗ trợ trắc nghiệm, sắp xếp, nối cặp, điền từ và phản tư. Module hoàn thành ở ≥70% hoạt động; <code>unit</code> liên kết module với danh mục Hub.</p><textarea class="code" id="modJson" spellcheck="false" aria-label="Nội dung module (JSON)">${esc(JSON.stringify(m.data,null,1))}</textarea></div></details>
-  <div class="edit-bar"><button class="btn">Lưu module</button><span class="edit-bar-gap"></span><label class="check"><input type="checkbox" id="modPub" ${m.published?'checked':''}> Mở cho học viên</label><div class="msg" id="mMsg" role="alert"></div></div></form>`}`);
+  </form>`}`);
 }
 // Visual editor and JSON textarea edit the same module object; the textarea stays the source of truth for saving.
 let modVisual=null,modParse;
