@@ -42,6 +42,10 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
     <section class="paper ai-builder ai-history"><header class="ai-section-heading"><h2>Nháp &amp; lịch sử</h2><span class="small" id="aiJobCount"></span></header><div id="aiJobs" aria-live="polite">Đang tải…</div><div id="aiJobMsg" class="msg" role="status"></div></section>
     <div id="aiReview"></div>`;
   }
+  // Admin's AI choice is a per-browser preference, so it survives reloads without a server setting.
+  const PREFS = 'hub.aiSettings';
+  const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({provider:provider(), models})); } catch {} };
+  const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(PREFS)) || {}; } catch { return {}; } };
   const providerLabel = p => p === 'openai' ? 'OpenAI API' : p === 'antigravity' ? 'Antigravity Mac' : 'Codex Mac';
   async function connections({rebuildModel=true}={}) {
     config = await request('/config'); if (!$('aiWorkers')) return;
@@ -62,7 +66,7 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
     const p = provider(), settings = config.providers[p], select = $('aiModel');
     select.disabled = !p;
     if(rebuildModel)select.innerHTML = settings ? settings.models.map(m=>`<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('') : '<option value="">Bật một dịch vụ AI trước</option>';
-    if(rebuildModel&&settings)select.value = models[p] ?? settings.defaultModel;
+    if(rebuildModel&&settings)select.value = settings.models.some(m=>m.id===models[p]) ? models[p] : settings.defaultModel;
     $('aiModelHint').textContent = settings?.models.find(m=>m.id===select.value)?.description || '';
     const matchingWorkers = config.workers.filter(w => (w.provider || 'codex') === p);
     $('aiAvailability').textContent = !p ? 'Bật một AI để tạo bản nháp' : p === 'openai' ? (config.openai ? 'API sẵn sàng · phí riêng' : 'Chưa cấu hình API key trên server') : (matchingWorkers.some(w=>w.online&&w.cli_status==='ready')?'Mac đã kết nối · sẵn sàng nhận việc':matchingWorkers.some(w=>w.online)?'Mac đã kết nối · kiểm tra đăng nhập CLI':'Mac offline · công việc sẽ chờ');
@@ -204,9 +208,11 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
     await loadRenderer();
     onPublish = options.onPublish || (() => {});
     if (!$('aiUpload')) return;
-    const switches = ['aiCodex', 'aiAntigravity', 'aiOpenAI'];
-    for(const id of switches)$(id).onchange=()=>{if($(id).checked){for(const other of switches)if(other!==id)$(other).checked=false;const p=provider();if((p==='codex'||p==='antigravity')&&$('aiMacProvider'))$('aiMacProvider').value=p}availability()};
-    $('aiModel').onchange=()=>{const p=provider();if(!p)return;models[p]=$('aiModel').value;$('aiModelHint').textContent=config.providers[p].models.find(m=>m.id===$('aiModel').value)?.description || ''};
+    const switches = ['aiCodex', 'aiAntigravity', 'aiOpenAI'], prefs = loadPrefs(), ids = {codex:'aiCodex', antigravity:'aiAntigravity', openai:'aiOpenAI'};
+    models = prefs.models && typeof prefs.models === 'object' ? prefs.models : {};
+    if (prefs.provider !== undefined) { for (const id of switches) $(id).checked = id === ids[prefs.provider]; if ((prefs.provider==='codex'||prefs.provider==='antigravity')&&$('aiMacProvider')) $('aiMacProvider').value = prefs.provider; }
+    for(const id of switches)$(id).onchange=()=>{if($(id).checked){for(const other of switches)if(other!==id)$(other).checked=false;const p=provider();if((p==='codex'||p==='antigravity')&&$('aiMacProvider'))$('aiMacProvider').value=p}availability();savePrefs()};
+    $('aiModel').onchange=()=>{const p=provider();if(!p)return;models[p]=$('aiModel').value;savePrefs();$('aiModelHint').textContent=config.providers[p].models.find(m=>m.id===$('aiModel').value)?.description || ''};
     $('aiUpload').onsubmit = async e => {
       e.preventDefault(); if(uploading)return; const p=provider();if(!config || !p || (p==='openai'&&!config.openai))return message('aiUploadMsg','Bật dịch vụ AI đã được cấu hình trước khi tạo bản nháp.',true); const file = $('aiFile').files[0]; if (!file) return;
       if (file.size > 8*1024*1024) return message('aiUploadMsg','Tài liệu tối đa 8 MB.',true);
