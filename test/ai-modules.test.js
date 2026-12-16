@@ -114,6 +114,20 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   assert.equal((await call('/api/admin/modules/'+moduleId,{method:'PUT',body:{data:edited,published:true}})).status,200);
   assert.equal((await call('/api/module?id='+moduleId,{role:'learner'})).b.module.reads[0].title,'Lắng nghe trọn vẹn');
   const dropped=await call('/api/admin/modules/'+moduleId,{method:'PUT',body:{data:{...edited,reads:[{...edited.reads[0],id:'r9'}]},published:true}});assert.equal(dropped.status,409);assert.deepEqual(dropped.b.lost,['r1']);
+  // Team audience: learners only see modules for their team (no teams = everyone); teammates still learning are counted.
+  const tm={id:'team-m',title:'Chỉ cho một team',reads:[{id:'r1',title:'Đọc'}],practice:[]},put=teams=>call('/api/admin/modules/team-m',{method:'PUT',body:{data:{...tm,teams},published:true}});
+  assert.equal((await put(['Không có'])).status,400);
+  assert.equal((await put(['Account'])).status,200);
+  assert.ok(!buildMe(learner).modules.some(m=>m.id==='team-m'));assert.ok(!(await call('/api/module',{role:'learner'})).b.modules.some(m=>m.id==='team-m'));
+  assert.ok(buildMe(admin).modules.some(m=>m.id==='team-m'));
+  assert.equal((await put(['BD','Account'])).status,200);assert.equal(buildMe(learner).modules.find(m=>m.id==='team-m').team,0);
+  const mate=db.prepare("INSERT INTO users(email,name,team,role,salt,hash,created_at) VALUES('mate@test.vn','Mate','BD','learner','s','h',0) RETURNING *").get();
+  db.prepare("INSERT INTO events(user_id,type,item,day,ts) VALUES(?,'course_read','team-m:r1','2026-01-01',1)").run(mate.id);
+  assert.equal(buildMe(learner).modules.find(m=>m.id==='team-m').team,1);
+  db.prepare("INSERT INTO events(user_id,type,item,day,ts) VALUES(?,'course_read','team-m:r1','2026-01-01',1)").run(learner.id);
+  assert.equal((await put(['Account'])).status,200);assert.ok(buildMe(learner).modules.some(m=>m.id==='team-m'),'started modules stay visible');
+  db.prepare("INSERT INTO events(user_id,type,item,day,ts) VALUES(?,'module_complete','team-m','2026-01-01',2)").run(mate.id);
+  assert.equal(buildMe(learner).modules.find(m=>m.id==='team-m').team,0);
 
   // Expired leases, revoked Mac and actual runner with a fake CLI (no provider charge).
   const c2=await upload('codex',source,'lesson.txt','gpt-6.2-sol');

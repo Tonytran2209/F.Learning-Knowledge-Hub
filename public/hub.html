@@ -534,9 +534,9 @@ function Home({me,ui,go,send,open,rank,rankList,toggleSave,typing}){
  // AI is newest first; the big card goes to the newest one this learner hasn't read
  const aiOrder=[...AI.filter(a=>!me.done[a.id]),...AI.filter(a=>me.done[a.id])];
  const feat=aiOrder[0],side=aiOrder.slice(1,4);
- // in-progress modules first, then not started, then done; show 2 until expanded
+ // in-progress modules first, then not started, then done; within each, more teammates learning first; show 2 until expanded
  const rankMod=m=>m.done?2:m.n?0:1;
- const mods=me.modules.filter(m=>!m.done||me.modules.length<3).map((m,i)=>[m,i]).sort((a,b)=>rankMod(a[0])-rankMod(b[0])||a[1]-b[1]).map(x=>x[0]);
+ const mods=me.modules.filter(m=>!m.done||me.modules.length<3).map((m,i)=>[m,i]).sort((a,b)=>rankMod(a[0])-rankMod(b[0])||(b[0].team||0)-(a[0].team||0)||a[1]-b[1]).map(x=>x[0]);
  const [allMods,setAllMods]=useState(false);const shownMods=allMods?mods:mods.slice(0,2);
  const openAI=a=>open({kind:'ai',title:a.t,ids:[a.id]},'home');
  const next=rankList[rank-2];
@@ -555,7 +555,7 @@ function Home({me,ui,go,send,open,rank,rankList,toggleSave,typing}){
  <section className="band"><div className="wrap">
   ${shownMods.map(m=>html`<div key=${m.id} className="paper mod"><span className="tape t3"></span>
    <div><span className="cat">${m.done?'Đã hoàn thành':m.n?'Đang học':'Khóa đang mở'}</span><h2>${m.title}</h2>
-    <p className="small" style=${{margin:0}}>${m.done?'Bạn đã hoàn thành module này ✓':`${m.n}/${m.total} hành động · hoàn thành khi đạt ${m.target}`}</p></div>
+    <p className="small" style=${{margin:0}}>${m.done?'Bạn đã hoàn thành module này ✓':`${m.n}/${m.total} hành động · hoàn thành khi đạt ${m.target}`}${m.team?` · ${m.team} người trong team đang học`:''}</p></div>
    <button className="btn" onClick=${()=>openCourse(m.id)}>${m.done?'Xem lại':m.n?'Học tiếp':'Bắt đầu học'}</button></div>`)}
   ${mods.length>2&&html`<div className="modMore"><button className="btn ghost" aria-expanded=${allMods} onClick=${()=>setAllMods(v=>!v)}>${allMods?'Thu gọn':`Xem thêm ${mods.length-2} khóa`}</button></div>`}
   <div className="sechead"><div><h2>Làm việc với AI</h2><p className="small">Có gì mới, vì sao quan trọng với mình, và dùng thế nào trong tuần này</p></div>

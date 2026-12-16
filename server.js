@@ -152,6 +152,8 @@ const loadModules = () => { MODS = q('SELECT id, published, json FROM modules OR
 loadModules();
 const modById = id => MODS.find(m => m.id === id);
 const published = () => MODS.filter(m => m.published);
+// A module with no teams is for everyone; started or finished modules stay visible even if L&D later narrows the teams.
+const seesModule = (u, m, started) => u.role === 'admin' || !m.teams.length || m.teams.includes(u.team) || started;
 const COURSE_TYPES = `'course_read','practice_check','reflection'`;
 
 /* ---------- auth ---------- */
@@ -299,6 +301,11 @@ export function buildMe(u) {
   MODS.forEach(m => { if (completed.has(m.id) && m.unit) done[m.unit] = 1; });
   const counts = {};
   q(`SELECT DISTINCT item FROM events WHERE user_id=? AND type IN (${COURSE_TYPES})`, u.id).forEach(r => { const k = r.item.split(':')[0]; counts[k] = (counts[k] || 0) + 1; });
+  // teammates (same team, not admins, not you) who started a module and have not finished it yet
+  const teamLearning = {};
+  if (u.team) q(`SELECT m, COUNT(*) n FROM (SELECT DISTINCT e.user_id uid, substr(e.item,1,instr(e.item,':')-1) m FROM events e JOIN users t ON t.id=e.user_id
+      WHERE t.team=? AND t.id<>? AND t.role!='admin' AND e.type IN (${COURSE_TYPES})) x
+      WHERE NOT EXISTS (SELECT 1 FROM events c WHERE c.user_id=x.uid AND c.type='module_complete' AND c.item=x.m) GROUP BY m`, u.team, u.id).forEach(r => teamLearning[r.m] = r.n);
   const stats = {
     days: days.length, curStreak: cur, modules,
     aiReads: one(`SELECT COUNT(DISTINCT item) v FROM events WHERE user_id=? AND type='ai_read'`, u.id).v,
@@ -311,7 +318,7 @@ export function buildMe(u) {
     user: pub(u), xp, weekXp, days, streak: cur, longest: longestStreak(days),
     todayMin: Math.floor(one('SELECT COALESCE(SUM(seconds),0) v FROM activity WHERE user_id=? AND day=?', u.id, today).v / 60),
     done, badges: badgesFor(stats),
-    modules: MODS.filter(m => m.published || completed.has(m.id)).map(m => ({ id: m.id, unit: m.unit, title: m.title, total: m.total, target: m.target, n: counts[m.id] || 0, done: completed.has(m.id) })),
+    modules: MODS.filter(m => completed.has(m.id) || (m.published && seesModule(u, m, counts[m.id] > 0))).map(m => ({ id: m.id, unit: m.unit, title: m.title, total: m.total, target: m.target, n: counts[m.id] || 0, done: completed.has(m.id), team: teamLearning[m.id] || 0 })),
     recent: q(`SELECT item FROM events WHERE user_id=? AND type IN ('ai_read','unit_complete') GROUP BY item ORDER BY MAX(ts) DESC LIMIT 8`, u.id).map(r => r.item),
     shares: q('SELECT id, text, status, created_at FROM shares WHERE user_id=? ORDER BY id DESC', u.id),
     gaps: q(`SELECT meta, day FROM events WHERE user_id=? AND type='ask_gap' ORDER BY id DESC LIMIT 20`, u.id).map(r => ({ t: JSON.parse(r.meta || '{}').text || '', d: r.day })),
@@ -604,7 +611,7 @@ async function admin(req, res, url, me) {
   // course modules (JSON written by L&D, validated here)
   if (p === '/api/admin/modules' && m === 'GET') {
     if (url.searchParams.get('summary') === '1') return send(res,200,q(`SELECT id,published,updated_at,
-      json_extract(json,'$.title') title,json_extract(json,'$.course') course,json_extract(json,'$.unit') unit,json_extract(json,'$.aiJob') aiJob,
+      json_extract(json,'$.title') title,json_extract(json,'$.course') course,json_extract(json,'$.unit') unit,json_extract(json,'$.aiJob') aiJob,json_extract(json,'$.teams') teams,
       (SELECT status FROM ai_module_jobs j WHERE j.module_id=modules.id) aiStatus
       FROM modules ORDER BY sort,id`).map(r=>({...r,published:!!r.published})));
     return send(res, 200, q('SELECT id, sort, published, json, updated_at FROM modules ORDER BY sort, id').map(r => ({ id: r.id, published: !!r.published, updated_at: r.updated_at, data: JSON.parse(r.json) })));
@@ -617,6 +624,7 @@ async function admin(req, res, url, me) {
   if (mm && m === 'PUT') {
     const b = await readBody(req), d = b.data;
     const err = moduleError(d); if (err) return send(res, 400, { error: err });
+    const badTeam = (d.teams || []).find(t => !TEAMS.includes(t)); if (badTeam) return send(res, 400, { error: `Team "${badTeam}" không có trong danh sách` });
     if (d.id !== mm[1]) return send(res, 400, { error: 'Không đổi được id của module đã có' });
     const generated = one('SELECT status FROM ai_module_jobs WHERE module_id=?', d.id);
     // Published AI modules are edited like any module (the lost-progress check below protects tracking); drafts stay in the AI review flow.
@@ -722,10 +730,12 @@ async function api(req, res, url) {
   if (p === '/api/content' && m === 'GET') return send(res, 200, listContent(false));
   if (p === '/api/module' && m === 'GET') {
     const id = url.searchParams.get('id'), list = published();
+    const started = new Set(q(`SELECT DISTINCT substr(item,1,instr(item,':')-1) m FROM events WHERE user_id=? AND type IN (${COURSE_TYPES})`, u.id).map(r => r.m));
+    const mine = list.filter(x => seesModule(u, x, started.has(x.id)));
     if(id && !list.some(x=>x.id===id) && u.role!=='admin')return send(res,404,{error:'Module chưa được xuất bản'});
-    const mod = (id && (u.role === 'admin' ? modById(id) : list.find(x => x.id === id))) || list[0];
+    const mod = (id && (u.role === 'admin' ? modById(id) : list.find(x => x.id === id))) || mine[0] || list[0];
     if (!mod) return send(res, 404, { error: 'Chưa có module nào được mở' });
-    return send(res, 200, { module: JSON.parse(one('SELECT json FROM modules WHERE id=?', mod.id).json), modules: list.map(x => ({ id: x.id, title: x.title })),
+    return send(res, 200, { module: JSON.parse(one('SELECT json FROM modules WHERE id=?', mod.id).json), modules: (mine.includes(mod) ? mine : [mod, ...mine]).map(x => ({ id: x.id, title: x.title })),
       state: JSON.parse(one('SELECT json FROM state WHERE user_id=? AND key=?', u.id, 'course-' + mod.id)?.json || 'null') });
   }
   if (p === '/api/goal' && m === 'POST') {

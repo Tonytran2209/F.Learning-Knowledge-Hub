@@ -12,6 +12,7 @@ export function moduleError(m) {
   if (!/^[a-z0-9-]{2,23}$/.test(m.id || '')) return 'id module: 2–23 ký tự a-z, 0-9, dấu gạch ngang';
   if (!txt(m.title)) return 'Thiếu title';
   if (!Array.isArray(m.reads) || !Array.isArray(m.practice)) return 'Cần có mảng reads và practice';
+  if (m.teams !== undefined && !(Array.isArray(m.teams) && m.teams.length <= 20 && m.teams.every(t => typeof t === 'string' && t.trim()))) return 'teams phải là mảng tên team (để trống = mọi team)';
   const seen = new Set();
   for (const r of m.reads) {
     if (!ID.test(r?.id || '') || seen.has(r.id)) return `reads: id "${r?.id}" thiếu, sai dạng hoặc bị trùng`;
@@ -41,7 +42,7 @@ export function moduleInfo(m) {
   const checks = m.practice.filter(p => p.type !== 'reflect');
   const total = m.reads.length + m.practice.length;
   return {
-    id: m.id, unit: m.unit || '', title: [m.course, m.title].filter(Boolean).join(' · '),
+    id: m.id, unit: m.unit || '', title: [m.course, m.title].filter(Boolean).join(' · '), teams: m.teams || [],
     reads: m.reads.map(r => r.id), checks: checks.map(p => p.id), reflections: m.practice.filter(p => p.type === 'reflect').map(p => p.id),
     labels: Object.fromEntries(checks.map(p => [p.id, [p.report || p.label || p.id, p.hint || '']])),
     total, target: Math.ceil(total * PASS),

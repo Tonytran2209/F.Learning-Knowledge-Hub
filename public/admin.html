@@ -256,7 +256,7 @@ function renderModuleRows(){
  if(!$('moduleRows'))return;
  const needle=normModule(moduleSearch),all=mods.map(moduleMeta).filter(m=>(!needle||normModule(`${m.title} ${m.course} ${m.id}`).includes(needle))&&(!moduleCourse||(m.course||'__none__')===moduleCourse)&&(!moduleStatus||!!m.published===(moduleStatus==='published')));
  const pages=Math.max(1,Math.ceil(all.length/MODULE_PAGE_SIZE));modulePage=Math.max(0,Math.min(modulePage,pages-1));
- $('moduleRows').innerHTML=all.slice(modulePage*MODULE_PAGE_SIZE,(modulePage+1)*MODULE_PAGE_SIZE).map(m=>`<div class="module-list-row ${m.id===modSel?'selected':''}"><div><b>${esc(m.title)}</b><span class="small">${esc(m.course||'Chưa phân khóa')} · ${esc(m.id)}</span></div><span class="module-state">${!m.updated_at?'Chưa lưu':m.published?'Đã mở':'Nháp'}</span><button class="mini" data-module-edit="${esc(m.id)}" aria-label="Chỉnh sửa ${esc(m.title)}">${HubIcon('edit')} Sửa</button></div>`).join('')||'<p class="empty">Không tìm thấy module phù hợp</p>';
+ $('moduleRows').innerHTML=all.slice(modulePage*MODULE_PAGE_SIZE,(modulePage+1)*MODULE_PAGE_SIZE).map(m=>`<div class="module-list-row ${m.id===modSel?'selected':''}"><div><b>${esc(m.title)}</b><span class="small">${esc(m.course||'Chưa phân khóa')} · ${esc(m.id)}${m.teams&&m.teams!=='[]'?' · Team: '+esc(JSON.parse(m.teams).join(', ')):''}</span></div><span class="module-state">${!m.updated_at?'Chưa lưu':m.published?'Đã mở':'Nháp'}</span><button class="mini" data-module-edit="${esc(m.id)}" aria-label="Chỉnh sửa ${esc(m.title)}">${HubIcon('edit')} Sửa</button></div>`).join('')||'<p class="empty">Không tìm thấy module phù hợp</p>';
  $('moduleResults').textContent=`${all.length} / ${mods.length} module`;$('modulePage').textContent=`${modulePage+1} / ${pages}`;$('modulePrev').disabled=modulePage===0;$('moduleNext').disabled=modulePage>=pages-1;
 }
 function bindModuleSelect(){
@@ -293,6 +293,7 @@ function renderModules(){
   <button class="mini edit-close" data-m="close" aria-label="Đóng module">${HubIcon('close')}</button></div><div class="msg" id="mMsg" role="alert"></div></div>
   ${m.data.unit&&!units.includes(m.data.unit)?`<p class="small">Chưa có trong danh mục Hub: <code>${esc(m.data.unit)}</code></p>`:''}
   ${aiDraft?`<p class="small">Module AI chưa xuất bản được duyệt và sửa trong màn <b>Duyệt bản nháp AI</b>.</p>`:`<form id="modForm">
+  <fieldset class="mod-teams"><legend>Dành cho team</legend><p class="small">Không chọn team nào = mọi team đều thấy. Ai đã bắt đầu học vẫn thấy module.</p><div class="mod-team-list">${TEAMS.map(t=>`<label class="check"><input type="checkbox" name="modTeam" value="${esc(t)}" ${(m.data.teams||[]).includes(t)?'checked':''}>${esc(t)}</label>`).join('')}</div></fieldset>
   <section class="ai-diagram-preview"><h3>Bài đọc · sửa trực tiếp</h3><p class="small">Sửa chữ, icon, điểm nhấn hoặc loại sơ đồ; bản xem thử cập nhật ngay. Bài tập, đáp án và thêm/bớt mục sửa trong phần JSON bên dưới. Giữ nguyên <code>id</code> đã có người học để không mất tiến độ.</p><div id="modVisual"></div></section>
   <details class="ai-disclosure module-manual-json"><summary>Sửa bằng JSON (bài tập, đáp án, thêm/bớt mục)</summary><div class="ai-disclosure-body"><p class="small">Hỗ trợ trắc nghiệm, sắp xếp, nối cặp, điền từ và phản tư. Module hoàn thành ở ≥70% hoạt động; <code>unit</code> liên kết module với danh mục Hub.</p><textarea class="code" id="modJson" spellcheck="false" aria-label="Nội dung module (JSON)">${esc(JSON.stringify(m.data,null,1))}</textarea></div></details>
   </form>`}`);
@@ -303,9 +304,14 @@ async function mountModuleVisual(){
  const root=$('modVisual');if(!root||!$('modJson'))return;let data;try{data=JSON.parse($('modJson').value)}catch{return}
  const editor=await ModuleAI.editReads(root,data,{html:true,onChange:d=>{$('modJson').value=JSON.stringify(d,null,1);modChanged()}});
  if(root.isConnected)modVisual=editor;
- $('modJson').oninput=()=>{modChanged();clearTimeout(modParse);modParse=setTimeout(()=>{try{const d=JSON.parse($('modJson').value);if(Array.isArray(d?.reads))modVisual?.set(d)}catch{}},500)};
+ $('modJson').oninput=()=>{modChanged();clearTimeout(modParse);modParse=setTimeout(()=>{try{const d=JSON.parse($('modJson').value);if(Array.isArray(d?.reads)){modVisual?.set(d);syncTeamBoxes(d)}}catch{}},500)};
+ // team boxes edit the same JSON; the visual editor gets the new object so its next change keeps the teams
+ document.querySelectorAll('input[name=modTeam]').forEach(box=>box.onchange=()=>{let d;try{d=JSON.parse($('modJson').value)}catch{return box.checked=!box.checked}
+  const teams=[...document.querySelectorAll('input[name=modTeam]:checked')].map(b=>b.value);if(teams.length)d.teams=teams;else delete d.teams;
+  $('modJson').value=JSON.stringify(d,null,1);modVisual?.set(d);modChanged()});
  $('modPub').onchange=modChanged;
 }
+function syncTeamBoxes(d){const t=Array.isArray(d.teams)?d.teams:[];document.querySelectorAll('input[name=modTeam]').forEach(b=>b.checked=t.includes(b.value))}
 function modChanged(){const msg=$('mMsg');if(!msg)return;msg.className='msg';msg.textContent=moduleDirty()?'Có thay đổi chưa lưu.':''}
 
 /* ---------- dữ liệu ---------- */
