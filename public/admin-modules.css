@@ -10,7 +10,7 @@
 .module-workspace input,.module-workspace select,.module-workspace textarea{max-width:100%;min-height:44px;box-sizing:border-box}
 .module-workspace summary:focus-visible{outline:2px solid var(--coral);outline-offset:4px;border-radius:4px}
 .module-workspace .acts{gap:8px;align-items:center}
-.module-workspace .mini{min-height:40px}
+.module-workspace .mini{min-height:32px}
 .module-workspace .msg{margin-top:12px;font-weight:500;overflow-wrap:anywhere}
 .module-workspace .msg:empty{display:none}
 .module-workspace .check{margin:0;gap:12px;align-items:flex-start;line-height:1.6}
@@ -144,7 +144,7 @@
 .module-workspace .edit-switch{display:inline-flex;align-items:center;gap:8px;margin:0 4px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
 .edit-head input.ai-switch{appearance:none;position:relative;flex:none;box-shadow:none;border:0;padding:2px;width:44px;min-width:44px;height:24px;min-height:24px;border-radius:999px;background:var(--mute);cursor:pointer}
 .edit-head input.ai-switch:checked{background:var(--coral)}
-.edit-close{width:40px;justify-content:center;padding:0}
+.edit-close{width:32px;justify-content:center;padding:0}
 #moduleEditor .ai-ed-preview,.ai-review .ai-ed-preview{top:96px}
 @media(max-width:640px){
  .edit-head{margin:-20px -16px 16px;padding:10px 16px;gap:8px}
@@ -154,9 +154,9 @@
  .edit-head .wide{display:none}
  /* phones: one compact row of icon buttons; labels stay in aria-label/title */
  .edit-head-acts{flex-wrap:nowrap;gap:6px}
- .edit-head-acts .mini,.edit-head-acts .btn{width:40px;min-width:40px;min-height:40px;padding:0;justify-content:center;gap:0}
+ .edit-head-acts .mini,.edit-head-acts .btn{width:34px;min-width:34px;min-height:34px;padding:0;justify-content:center;gap:0}
  .edit-primary{margin-left:auto;gap:6px}
  .edit-head .edit-switch{margin:0 4px}
- .edit-head .edit-close{position:absolute;top:10px;right:16px}
- .edit-head-title{padding-right:48px}
+ .edit-head .edit-close{position:absolute;top:10px;right:16px;width:34px;min-height:34px}
+ .edit-head-title{padding-right:42px}
 }
