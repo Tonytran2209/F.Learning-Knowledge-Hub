@@ -263,6 +263,13 @@ html.embedded .sidebar{padding-bottom:calc(var(--dock) + 24px)}
  .tocPanel .sidebar{display:flex;position:static;max-height:none;overflow:visible;padding:0!important;margin:0;border:0}
 }
 
+/* compact controls: smaller buttons, same look */
+button{min-height:36px}
+.btn{min-height:36px;padding:0 16px;font-size:14px}
+#modPick{min-height:32px}
+.navBtn{width:36px;height:36px;min-height:36px}
+.navBtn::before{inset:2px}
+.tocBtn{min-height:36px}
 </style>
 <link rel="stylesheet" href="controls.css">
 </head>
