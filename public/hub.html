@@ -339,6 +339,15 @@ details{padding:4px 0}
 .xp{margin-top:12px;font-size:13px}
 .xp div{padding:3px 0}
 .ms{gap:8px}
+/* Race bottom cards: heading clear of the first row, no stretched empty card, even rhythm */
+.raceBottom{align-items:start}
+.raceBottom h3{margin:0 0 8px}
+.raceBottom h3+.item,.raceBottom p.small+.item{border-top:0}
+.raceBottom .item{font-size:15px;line-height:1.45}
+.raceBottom .item .small{display:block;margin-top:2px;font-size:13px}
+.raceBottom h3+p.small{margin:0 0 12px}
+.raceBottom textarea{display:block;min-height:80px;margin:0 0 10px;font-size:15px}
+.raceBottom .raceSub{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
 .ms div{padding:8px 12px;font-size:13px;line-height:1.4}
 @media(max-width:560px){.grid3 .paper,.two .paper{padding:16px}}
 </style>
@@ -729,15 +738,15 @@ function Race({me,setMe,flash,rankList,rank}){
    <div className="paper"><h2>Cột mốc</h2>
     <div className="ms" style=${{marginTop:12}}>${BADGES.map(b=>html`<div key=${b[0]} className=${me.badges.includes(b[0])?'on':''}><b>${b[1]}</b><br/><span className="small">${b[2]}</span></div>`)}</div></div>
   </div>
-  <div className="two" style=${{marginTop:24}}>
+  <div className="two raceBottom" style=${{marginTop:16}}>
    <div className="paper"><h3>Mới hoàn thành</h3>
     ${me.recent.filter(i=>byId[i]).map(i=>html`<div key=${i} className="item">${dotFor(byId[i])}<span><b>${byId[i].t}</b><span className="small">${byId[i].c}</span></span></div>`)}
     ${me.modules.filter(m=>m.done).map(m=>html`<div key=${m.id} className="item">${dotFor(byId[m.unit]||{p:'core'})}<span><b>${m.title}</b><span className="small">Đã hoàn thành</span></span></div>`)}
     ${!me.recent.length&&!me.modules.some(m=>m.done)&&html`<p className="small">Chưa hoàn thành nội dung nào.</p>`}</div>
    <div className="paper"><h3>Chia sẻ một phát hiện hữu ích</h3><p className="small">Một mẹo AI hay tài liệu đã giúp bạn. L&D duyệt trước khi đăng (+15 XP).</p>
-    <form onSubmit=${submit}><textarea value=${share} onInput=${e=>setShare(e.target.value)} placeholder="Đó là gì, và nó giúp bạn làm việc nào?" aria-label="Chia sẻ phát hiện"></textarea><button className="btn soft" style=${{marginTop:8}}>Gửi để duyệt</button></form>
+    <form onSubmit=${submit}><textarea value=${share} onInput=${e=>setShare(e.target.value)} placeholder="Đó là gì, và nó giúp bạn làm việc nào?" aria-label="Chia sẻ phát hiện"></textarea><button className="btn soft">Gửi để duyệt</button></form>
     ${me.shares.map(x=>html`<div key=${x.id} className="item"><span style=${{flex:1}}>${x.text}<br/><span className="small">${ST[x.status]}</span></span></div>`)}
-    <h3 style=${{marginTop:16}}>Nhu cầu bạn đã hỏi</h3><p className="small">Khi hub chưa có nội dung, Pip ghi lại ở đây và chuyển cho L&D.</p>
+    <h3 className="raceSub">Nhu cầu bạn đã hỏi</h3><p className="small">Khi hub chưa có nội dung, Pip ghi lại ở đây và chuyển cho L&D.</p>
     ${me.gaps.length?me.gaps.map((g,i)=>html`<div key=${i} className="item"><span>${g.t}<br/><span className="small">${g.d} · đã ghi nhận</span></span></div>`):html`<p className="small">Chưa có.</p>`}</div>
   </div>
  </div></section>`;
