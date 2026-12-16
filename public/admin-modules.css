@@ -182,5 +182,6 @@
 .mod-teams legend{font-size:14px;font-weight:600;padding:0;margin-bottom:4px}
 .mod-teams .small{margin:0 0 8px}
 .mod-team-list{display:flex;flex-wrap:wrap;gap:6px 16px}
-.module-workspace .mod-team-list .check{align-items:center;gap:6px;margin:0}
-.module-workspace .mod-team-list .check input{margin:0}
+.mod-team-list .check{display:flex;align-items:center;gap:6px;margin:0}
+.mod-team-list .check input{margin:0}
+#aiForm .mod-teams{margin:14px 0 8px}

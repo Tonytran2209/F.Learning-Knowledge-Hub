@@ -192,6 +192,7 @@ function aiForm(a){
   <label for="fHow">4 · Áp dụng thế nào?</label><textarea id="fHow" name="how" required>${esc(a.how)}</textarea>
   <div class="grid2"><div><label for="fSrc">Loại bài</label><select id="fSrc" name="src">${Object.entries(SRC).map(([k,v])=>`<option value="${k}" ${k===a.src?'selected':''}>${v}</option>`).join('')}</select></div>
   <div><label for="fTags">Từ khóa để Pip tìm ra bài <span class="small">(ngăn bằng |, có dấu hay không đều được)</span></label><input id="fTags" name="tags" value="${esc((a.tags||[]).join('|'))}" placeholder="email|prompt|viết email"></div></div>
+  <fieldset class="mod-teams"><legend>Dành cho team</legend><p class="small">Không chọn team nào = mọi team đều thấy. Ai đã đọc bài vẫn thấy bài.</p><div class="mod-team-list">${TEAMS.map(t=>`<label class="check"><input type="checkbox" name="teams" value="${esc(t)}" ${(a.teams||[]).includes(t)?'checked':''}>${esc(t)}</label>`).join('')}</div></fieldset>
   <label class="check"><input type="checkbox" name="hidden" ${a.hidden?'checked':''}> Ẩn khỏi Hub</label>
   <div class="acts" style="margin-top:14px"><button class="btn">Lưu bài</button><button type="button" class="mini" data-c="close">Đóng</button></div>
   <div class="msg" id="cMsg" role="alert"></div></form>`);
@@ -199,7 +200,7 @@ function aiForm(a){
 function renderAI(){
  const cur=editing&&editing!=='new'?content.ai.find(x=>x.id===editing):null;
  return (editing?aiForm(cur):'')+paper(2,`<div class="row"><h2 style="margin:0">${content.ai.length} bài</h2><button class="btn" data-c="new-ai">Viết bài mới</button></div>
-  <div class="list">${content.ai.map(a=>`<div class="it"><div><b>${esc(a.t)}</b><br><span class="small">${esc(a.cat)} · ${SRC[a.src]||a.src} · sửa ${fmtT(a.updated_at)}</span> ${a.hidden?'<span class="tag off">Đang ẩn</span>':''}</div>
+  <div class="list">${content.ai.map(a=>`<div class="it"><div><b>${esc(a.t)}</b><br><span class="small">${esc(a.cat)} · ${SRC[a.src]||a.src}${a.teams?.length?' · Team: '+esc(a.teams.join(', ')):''} · sửa ${fmtT(a.updated_at)}</span> ${a.hidden?'<span class="tag off">Đang ẩn</span>':''}</div>
    <div class="acts"><button class="mini" data-c="edit" data-id="${esc(a.id)}">Sửa</button><button class="mini" data-c="toggle" data-id="${esc(a.id)}" data-h="${a.hidden?0:1}">${a.hidden?'Hiện':'Ẩn'}</button></div></div>`).join('')}</div>`);
 }
 
@@ -389,7 +390,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('submit',async e=>{
  const f=e.target;e.preventDefault();
  if(f.id==='aiForm'||f.id==='unitForm'){
-  const d=Object.fromEntries(new FormData(f));d.hidden=!!d.hidden;d.kind=f.id==='aiForm'?'ai':'unit';const msg=$('cMsg');msg.className='msg';msg.textContent='Đang lưu…';
+  const d=Object.fromEntries(new FormData(f));d.hidden=!!d.hidden;d.kind=f.id==='aiForm'?'ai':'unit';if(f.id==='aiForm')d.teams=new FormData(f).getAll('teams');const msg=$('cMsg');msg.className='msg';msg.textContent='Đang lưu…';
   try{const r=editing==='new'?await API.post('/api/admin/content',d):await API.put(`/api/admin/content/${editing}`,d);editing=r.id;tellParent();await load();
    const m2=$('cMsg');if(m2)m2.textContent='Đã lưu ✓ — học viên thấy thay đổi khi tải lại Hub.'}
   catch(err){msg.className='msg err';msg.textContent=err.message}

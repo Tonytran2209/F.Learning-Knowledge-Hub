@@ -128,6 +128,15 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   assert.equal((await put(['Account'])).status,200);assert.ok(buildMe(learner).modules.some(m=>m.id==='team-m'),'started modules stay visible');
   db.prepare("INSERT INTO events(user_id,type,item,day,ts) VALUES(?,'module_complete','team-m','2026-01-01',2)").run(mate.id);
   assert.equal(buildMe(learner).modules.find(m=>m.id==='team-m').team,0);
+  // Weekly AI posts follow the same team rule.
+  const post={kind:'ai',t:'Bài AI cho Account',neu:'Mới',why:'Vì',how:'Làm'},seesPost=async pid=>(await call('/api/content',{role:'learner'})).b.ai.some(a=>a.id===pid);
+  assert.equal((await call('/api/admin/content',{method:'POST',body:{...post,teams:['Không có']}})).status,400);
+  const pid=(await call('/api/admin/content',{method:'POST',body:{...post,teams:['Account']}})).b.id;
+  assert.equal(await seesPost(pid),false);assert.ok((await call('/api/content')).b.ai.some(a=>a.id===pid));
+  assert.equal((await call('/api/admin/content/'+pid,{method:'PUT',body:{...post,teams:['BD']}})).status,200);assert.equal(await seesPost(pid),true);
+  db.prepare("INSERT INTO events(user_id,type,item,day,ts) VALUES(?,'ai_read',?,'2026-01-01',3)").run(learner.id,pid);
+  await call('/api/admin/content/'+pid,{method:'PUT',body:{...post,teams:['Account']}});assert.equal(await seesPost(pid),true,'read posts stay visible');
+  await call('/api/admin/content/'+pid,{method:'PUT',body:post});assert.equal((await call('/api/admin/content')).b.ai.find(a=>a.id===pid).teams,undefined);
 
   // Expired leases, revoked Mac and actual runner with a fake CLI (no provider charge).
   const c2=await upload('codex',source,'lesson.txt','gpt-6.2-sol');
