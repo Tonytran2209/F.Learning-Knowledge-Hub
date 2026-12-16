@@ -124,6 +124,13 @@ nav{bottom:calc(80px + env(safe-area-inset-bottom));z-index:8;transform-origin:b
 .navToggle[aria-expanded=true] .closeIcon{opacity:1;transform:rotate(0) scale(1)}
 @media(prefers-reduced-motion:reduce){.navToggle svg{transition:none}}
 .menu{max-height:calc(100dvh - 160px);overflow:auto}
+/* compact sign-in: shorter fields and buttons; inputs keep 16px text so iOS does not zoom on focus */
+.auth input,.auth select{min-height:40px;padding:0 16px}
+.auth .go{min-height:40px;margin-top:16px;font-size:15px}
+.auth .switch{min-height:32px}
+.auth .link{min-height:28px;font-size:13px;white-space:nowrap}
+.auth .link .ui-icon{display:inline-block;width:14px;height:14px;margin:0 2px 0 0;vertical-align:-2px}
+.auth label{margin:12px 0 4px;font-size:13px}
 /* compact dock: same layout, smaller launcher, tabs and avatar */
 .navToggle{width:44px;height:44px}
 .navToggle svg{width:20px;height:20px}
