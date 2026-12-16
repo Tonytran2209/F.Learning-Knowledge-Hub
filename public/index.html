@@ -124,7 +124,24 @@ nav{bottom:calc(80px + env(safe-area-inset-bottom));z-index:8;transform-origin:b
 .navToggle[aria-expanded=true] .closeIcon{opacity:1;transform:rotate(0) scale(1)}
 @media(prefers-reduced-motion:reduce){.navToggle svg{transition:none}}
 .menu{max-height:calc(100dvh - 160px);overflow:auto}
-@media(min-width:641px) and (max-width:900px){nav button{padding:0 12px}nav .acct .who{display:none}nav .acct{padding:0 4px}}
+/* compact dock: same layout, smaller launcher, tabs and avatar */
+.navToggle{width:44px;height:44px}
+.navToggle svg{width:20px;height:20px}
+nav{bottom:calc(64px + env(safe-area-inset-bottom));height:46px;padding:5px;gap:3px}
+nav button{height:36px;min-height:36px;padding:0 14px;gap:6px;font-size:13px}
+nav button svg{width:16px;height:16px}
+nav .acct{padding:0 12px 0 3px;gap:8px}
+nav .acct .av{width:30px;height:30px;font-size:12px}
+.acct .who b{font-size:13px}
+.role{font-size:10px;line-height:16px}
+@media(max-width:640px){
+ nav{height:48px;padding:5px;gap:3px}
+ nav button[data-t]{width:38px;height:38px}
+ nav button[data-t] svg{width:18px;height:18px}
+ nav .acct{width:38px;height:38px;padding:0}
+ nav .acct .av{width:32px;height:32px}
+}
+@media(min-width:641px) and (max-width:900px){nav button{padding:0 10px}nav .acct .who{display:none}nav .acct{padding:0 3px}}
 </style>
 <link rel="stylesheet" href="controls.css">
 </head>
