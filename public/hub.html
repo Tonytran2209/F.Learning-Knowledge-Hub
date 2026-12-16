@@ -307,6 +307,7 @@ details{padding:4px 0}
 /* Home: compact cards (course, AI news, today, fields) */
 .mod,.feat,.today{padding:18px 20px}
 .mod{margin-bottom:24px;gap:12px 20px}
+.modMore{display:flex;justify-content:center;margin:-8px 0 28px}
 .mod h2,.feat h2{font-size:21px}
 .feat h2{margin:8px 0}
 .aigrid{gap:16px}
@@ -530,7 +531,13 @@ function Home({me,ui,go,send,open,rank,rankList,toggleSave,typing}){
  const greet=goalDone?'Hôm nay bạn đã đạt mục tiêu. Còn điều gì bạn tò mò không?':ui.cont&&byId[ui.cont]&&!me.done[ui.cont]?`Học tiếp “${byId[ui.cont].t}” nhé? Bạn sắp xong rồi.`:`Chào ${me.user.name.split(' ').pop()}, mình là Pip. Kể mình nghe bạn đang làm gì — mình sẽ tìm phần nhỏ nhất mà hữu ích nhất để học.`;
  const lists={cont:ui.cont&&byId[ui.cont]&&!me.done[ui.cont]?[ui.cont]:[],today:[quickPick(me.done),...AI.filter(a=>a.src!=='gap'&&!me.done[a.id]).map(a=>a.id)].filter((v,i,a)=>a.indexOf(v)===i).slice(0,3),saved:ui.saved.filter(i=>byId[i]),recent:me.recent.filter(i=>byId[i])};
  const pct=Math.min(100,Math.round(me.todayMin/me.user.goal*100));
- const feat=AI[0],side=AI.slice(1,4);// AI is newest first (L&D's latest post leads)
+ // AI is newest first; the big card goes to the newest one this learner hasn't read
+ const aiOrder=[...AI.filter(a=>!me.done[a.id]),...AI.filter(a=>me.done[a.id])];
+ const feat=aiOrder[0],side=aiOrder.slice(1,4);
+ // in-progress modules first, then not started, then done; show 2 until expanded
+ const rankMod=m=>m.done?2:m.n?0:1;
+ const mods=me.modules.filter(m=>!m.done||me.modules.length<3).map((m,i)=>[m,i]).sort((a,b)=>rankMod(a[0])-rankMod(b[0])||a[1]-b[1]).map(x=>x[0]);
+ const [allMods,setAllMods]=useState(false);const shownMods=allMods?mods:mods.slice(0,2);
  const openAI=a=>open({kind:'ai',title:a.t,ids:[a.id]},'home');
  const next=rankList[rank-2];
  return html`
@@ -546,10 +553,11 @@ function Home({me,ui,go,send,open,rank,rankList,toggleSave,typing}){
  </header>
 
  <section className="band"><div className="wrap">
-  ${me.modules.filter(m=>!m.done||me.modules.length<3).map(m=>html`<div key=${m.id} className="paper mod"><span className="tape t3"></span>
-   <div><span className="cat">Khóa đang mở</span><h2>${m.title}</h2>
+  ${shownMods.map(m=>html`<div key=${m.id} className="paper mod"><span className="tape t3"></span>
+   <div><span className="cat">${m.done?'Đã hoàn thành':m.n?'Đang học':'Khóa đang mở'}</span><h2>${m.title}</h2>
     <p className="small" style=${{margin:0}}>${m.done?'Bạn đã hoàn thành module này ✓':`${m.n}/${m.total} hành động · hoàn thành khi đạt ${m.target}`}</p></div>
    <button className="btn" onClick=${()=>openCourse(m.id)}>${m.done?'Xem lại':m.n?'Học tiếp':'Bắt đầu học'}</button></div>`)}
+  ${mods.length>2&&html`<div className="modMore"><button className="btn ghost" aria-expanded=${allMods} onClick=${()=>setAllMods(v=>!v)}>${allMods?'Thu gọn':`Xem thêm ${mods.length-2} khóa`}</button></div>`}
   <div className="sechead"><div><h2>Làm việc với AI</h2><p className="small">Có gì mới, vì sao quan trọng với mình, và dùng thế nào trong tuần này</p></div>
   <button className="btn ghost" onClick=${()=>go('library')}>Tất cả cập nhật AI</button></div>
   ${feat?html`<div className="aigrid">
