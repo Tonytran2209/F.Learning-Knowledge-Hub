@@ -261,7 +261,7 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
       const b=e.target.closest('[data-ai-revoke]'); if(!b || !confirm('Thu hồi kết nối Mac này?'))return; b.disabled=true;
       try { await request('/workers/'+b.dataset.aiRevoke,'DELETE'); await connections(); } catch(e) { message('aiPairMsg',e.message,true); b.disabled=false; }
     };
-    try { await connections(); await refresh(); } catch(e) { message('aiUploadMsg',e.message,true); }
+    try { await Promise.all([connections(), refresh()]); } catch(e) { message('aiUploadMsg',e.message,true); }
     clearInterval(timer); timer=setInterval(()=>{if(!$('aiJobs')){clearInterval(timer);return}if(!document.hidden){refresh();if($('aiMacSetup')?.open||provider()==='codex'||provider()==='antigravity')connections({rebuildModel:false}).catch(()=>{})}},2000);
   }
   async function openReview(id){try{await loadRenderer();showReview(await request('/jobs/'+encodeURIComponent(id)));$('aiReview').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){message('aiJobMsg',e.message,true)}}

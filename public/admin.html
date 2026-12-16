@@ -125,6 +125,8 @@ input,select{padding:0 16px}
 html.embedded{--dock:68px}
 @media(max-width:640px){html.embedded{--dock:72px}}
 html.embedded body{padding-bottom:var(--dock)}
+/* tab data on its way: dim the old view instead of looking frozen */
+main.loading{opacity:.5;pointer-events:none;transition:opacity .12s}
 /* compact cards: tighter padding, spacing and headings */
 main{gap:16px;padding-top:22px}
 .paper{padding:clamp(16px,2.2vw,22px)}
@@ -181,6 +183,13 @@ function renderUsers(){
 
 /* ---------- bài AI ---------- */
 const SRC={official:'Bài chính thức',sample:'Bài mẫu',skill:'Skill nội bộ',gap:'Chưa ban hành'};
+// Compact multi-pick: a dropdown of team checkboxes; the summary reads "Mọi team" or the picked names.
+const teamText=sel=>sel.length?sel.join(', '):'Mọi team';
+function teamPicker(name,sel,note){sel=sel||[];return `<div class="team-pick"><span class="team-pick-label">Dành cho team</span><details class="team-dd"><summary>${esc(teamText(sel))}</summary><div class="team-dd-menu">${TEAMS.map(t=>`<label class="check"><input type="checkbox" name="${name}" value="${esc(t)}" ${sel.includes(t)?'checked':''}>${esc(t)}</label>`).join('')}</div></details><span class="small">${note}</span></div>`}
+function teamSummary(dd){dd.querySelector('summary').textContent=teamText([...dd.querySelectorAll('input:checked')].map(b=>b.value))}
+document.addEventListener('change',e=>{const dd=e.target.closest('.team-dd');if(dd)teamSummary(dd)});
+document.addEventListener('click',e=>document.querySelectorAll('.team-dd[open]').forEach(dd=>{if(!dd.contains(e.target))dd.open=false}));
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const dd=e.target.closest?.('.team-dd[open]');if(dd){dd.open=false;dd.querySelector('summary').focus()}});
 function aiForm(a){
  a=a||{cat:'Tin tức AI',src:'official',tags:[]};
  return paper(1,`<h2>${a.id?'Sửa bài':'Bài mới'}</h2><p class="small">Mỗi bài trả lời 4 câu hỏi. Bài mới hiện ở đầu trang Hub (bài trên cùng là bài nổi bật).</p>
@@ -192,7 +201,7 @@ function aiForm(a){
   <label for="fHow">4 · Áp dụng thế nào?</label><textarea id="fHow" name="how" required>${esc(a.how)}</textarea>
   <div class="grid2"><div><label for="fSrc">Loại bài</label><select id="fSrc" name="src">${Object.entries(SRC).map(([k,v])=>`<option value="${k}" ${k===a.src?'selected':''}>${v}</option>`).join('')}</select></div>
   <div><label for="fTags">Từ khóa để Pip tìm ra bài <span class="small">(ngăn bằng |, có dấu hay không đều được)</span></label><input id="fTags" name="tags" value="${esc((a.tags||[]).join('|'))}" placeholder="email|prompt|viết email"></div></div>
-  <fieldset class="mod-teams"><legend>Dành cho team</legend><p class="small">Không chọn team nào = mọi team đều thấy. Ai đã đọc bài vẫn thấy bài.</p><div class="mod-team-list">${TEAMS.map(t=>`<label class="check"><input type="checkbox" name="teams" value="${esc(t)}" ${(a.teams||[]).includes(t)?'checked':''}>${esc(t)}</label>`).join('')}</div></fieldset>
+  ${teamPicker('teams',a.teams,'Để trống = mọi team. Ai đã đọc bài vẫn thấy bài.')}
   <label class="check"><input type="checkbox" name="hidden" ${a.hidden?'checked':''}> Ẩn khỏi Hub</label>
   <div class="acts" style="margin-top:14px"><button class="btn">Lưu bài</button><button type="button" class="mini" data-c="close">Đóng</button></div>
   <div class="msg" id="cMsg" role="alert"></div></form>`);
@@ -294,7 +303,7 @@ function renderModules(){
   <button class="mini edit-close" data-m="close" aria-label="Đóng module">${HubIcon('close')}</button></div><div class="msg" id="mMsg" role="alert"></div></div>
   ${m.data.unit&&!units.includes(m.data.unit)?`<p class="small">Chưa có trong danh mục Hub: <code>${esc(m.data.unit)}</code></p>`:''}
   ${aiDraft?`<p class="small">Module AI chưa xuất bản được duyệt và sửa trong màn <b>Duyệt bản nháp AI</b>.</p>`:`<form id="modForm">
-  <fieldset class="mod-teams"><legend>Dành cho team</legend><p class="small">Không chọn team nào = mọi team đều thấy. Ai đã bắt đầu học vẫn thấy module.</p><div class="mod-team-list">${TEAMS.map(t=>`<label class="check"><input type="checkbox" name="modTeam" value="${esc(t)}" ${(m.data.teams||[]).includes(t)?'checked':''}>${esc(t)}</label>`).join('')}</div></fieldset>
+  ${teamPicker('modTeam',m.data.teams,'Để trống = mọi team. Ai đã bắt đầu học vẫn thấy module.')}
   <section class="ai-diagram-preview"><h3>Bài đọc · sửa trực tiếp</h3><p class="small">Sửa chữ, icon, điểm nhấn hoặc loại sơ đồ; bản xem thử cập nhật ngay. Bài tập, đáp án và thêm/bớt mục sửa trong phần JSON bên dưới. Giữ nguyên <code>id</code> đã có người học để không mất tiến độ.</p><div id="modVisual"></div></section>
   <details class="ai-disclosure module-manual-json"><summary>Sửa bằng JSON (bài tập, đáp án, thêm/bớt mục)</summary><div class="ai-disclosure-body"><p class="small">Hỗ trợ trắc nghiệm, sắp xếp, nối cặp, điền từ và phản tư. Module hoàn thành ở ≥70% hoạt động; <code>unit</code> liên kết module với danh mục Hub.</p><textarea class="code" id="modJson" spellcheck="false" aria-label="Nội dung module (JSON)">${esc(JSON.stringify(m.data,null,1))}</textarea></div></details>
   </form>`}`);
@@ -312,7 +321,7 @@ async function mountModuleVisual(){
   $('modJson').value=JSON.stringify(d,null,1);modVisual?.set(d);modChanged()});
  $('modPub').onchange=modChanged;
 }
-function syncTeamBoxes(d){const t=Array.isArray(d.teams)?d.teams:[];document.querySelectorAll('input[name=modTeam]').forEach(b=>b.checked=t.includes(b.value))}
+function syncTeamBoxes(d){const t=Array.isArray(d.teams)?d.teams:[];document.querySelectorAll('input[name=modTeam]').forEach(b=>b.checked=t.includes(b.value));const dd=document.querySelector('input[name=modTeam]')?.closest('.team-dd');if(dd)teamSummary(dd)}
 function modChanged(){const msg=$('mMsg');if(!msg)return;msg.className='msg';msg.textContent=moduleDirty()?'Có thay đổi chưa lưu.':''}
 
 /* ---------- dữ liệu ---------- */
@@ -332,13 +341,25 @@ async function load(){
  document.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.s===sec);b.setAttribute('aria-selected',b.dataset.s===sec)});
  $('title').textContent=TITLES[sec];
  document.querySelector('.seg button.on')?.scrollIntoView({block:'nearest',inline:'center'});
+ // Each request to the server can take a second or more: fetch a tab's data in parallel, draw at once from the
+ // last copy when there is one, then redraw only if the fresh data differs. Any write clears the copies.
+ const want=sec,urls=TAB_DATA[sec]||[],cached=urls.every(u=>u in tabCache);
+ const use=()=>{const c=tabCache;if(sec==='users')users=c['/api/admin/users'];if(urls.includes('/api/admin/content'))content=c['/api/admin/content'];if(urls[1])mods=c[urls[1]]};
+ if(cached){use();draw()}else $('main').classList.add('loading');
  try{
-  if(sec==='users')users=await API.get('/api/admin/users');
-  if(sec==='ai'||sec==='units'||sec==='modules')content=await API.get('/api/admin/content');
-  if(sec==='modules'||sec==='units')mods=await API.get('/api/admin/modules'+(sec==='modules'?'?summary=1':''));
-  draw();
- }catch(e){$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}
+  const fresh=await Promise.all(urls.map(u=>API.get(u)));
+  if(want!==sec)return;
+  const changed=urls.some((u,i)=>JSON.stringify(fresh[i])!==JSON.stringify(tabCache[u]));
+  urls.forEach((u,i)=>tabCache[u]=fresh[i]);
+  if(!cached||changed){use();draw()}
+ }catch(e){if(want===sec)$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}
+ finally{if(want===sec)$('main').classList.remove('loading')}
 }
+const TAB_DATA={users:['/api/admin/users'],ai:['/api/admin/content'],units:['/api/admin/content','/api/admin/modules'],modules:['/api/admin/content','/api/admin/modules?summary=1']};
+let tabCache={};
+{const call=API.call;API.call=async(method,p,...rest)=>{const r=await call(method,p,...rest);if(method!=='GET'&&p!=='/api/beat')tabCache={};return r}}
+// warm the other tabs once the first one is on screen
+function prefetchTabs(){setTimeout(()=>[...new Set(Object.values(TAB_DATA).flat())].forEach(u=>{if(!(u in tabCache))API.get(u).then(d=>{if(!(u in tabCache))tabCache[u]=d}).catch(()=>{})}),800)}
 function draw(){
  $('main').innerHTML=({users:renderUsers,ai:renderAI,units:renderUnits,modules:renderModuleWorkspace,data:renderData})[sec]();
  if(sec==='modules')ModuleAI.mount({onPublish:()=>reloadModules({preserveEditor:true})});
@@ -409,7 +430,9 @@ document.addEventListener('submit',async e=>{
  }
 });
 
-API.get('/api/config').then(c=>{TEAMS=c.teams;load()});
+// first tab's data and the team list load side by side, not one after the other
+{const first=Promise.all((TAB_DATA[sec]||[]).map(u=>API.get(u).then(d=>tabCache[u]=d))).catch(()=>{});
+ API.get('/api/config').then(async c=>{TEAMS=c.teams;await first;await load();prefetchTabs()})}
 }
 </script>
 </body>

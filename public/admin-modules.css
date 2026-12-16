@@ -177,11 +177,18 @@
  .edit-head{margin:-16px -14px 14px;padding:10px 14px}
  .edit-head .edit-close{right:14px}
 }
-/* module audience: team checkboxes above the visual editor */
-.mod-teams{border:0;padding:0;margin:0 0 20px}
-.mod-teams legend{font-size:14px;font-weight:600;padding:0;margin-bottom:4px}
-.mod-teams .small{margin:0 0 8px}
-.mod-team-list{display:flex;flex-wrap:wrap;gap:6px 16px}
-.mod-team-list .check{display:flex;align-items:center;gap:6px;margin:0}
-.mod-team-list .check input{margin:0}
-#aiForm .mod-teams{margin:14px 0 8px}
+/* team audience: compact dropdown of checkboxes (module editor and AI post form) */
+.team-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 16px}
+.team-pick-label{font-size:14px;font-weight:600}
+.team-pick .small{flex-basis:100%;margin:0}
+.team-dd{position:relative}
+.team-dd summary{list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);font-size:13px;font-weight:500;cursor:pointer;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-dd summary::-webkit-details-marker{display:none}
+.team-dd summary::after{content:'';flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);opacity:.7}
+.team-dd[open] summary::after{transform:translateY(1px) rotate(-135deg)}
+.team-dd-menu{position:absolute;z-index:20;top:calc(100% + 4px);left:0;min-width:180px;padding:6px;border-radius:12px;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 12px 28px rgba(0,0,0,.25);display:grid}
+.team-dd-menu .check,.module-workspace .team-dd-menu .check{display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;line-height:1.3}
+.team-dd-menu .check:hover{background:var(--soft,rgba(127,127,127,.12))}
+.team-dd-menu .check input,.module-workspace .team-dd-menu .check input{width:16px;min-height:16px;height:16px;margin:0;flex:none}
+#aiForm .team-pick{margin:14px 0 8px}
+.team-dd>summary::before{display:none}
