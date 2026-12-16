@@ -20,17 +20,19 @@ window.ModuleAI = (() => {
     <aside class="ai-settings" aria-labelledby="aiSettingsTitle"><h3 id="aiSettingsTitle">Thiết lập AI</h3>
       <fieldset class="ai-providers"><legend class="sr-only">Chọn dịch vụ AI</legend>
       <div class="ai-switch-row"><div class="ai-switch-card"><label for="aiCodex"><span>Codex CLI <small>Trên Mac</small></span><input id="aiCodex" class="ai-switch" type="checkbox" role="switch" checked></label></div>
+      <div class="ai-switch-card"><label for="aiAntigravity"><span>Antigravity CLI <small>Trên Mac</small></span><input id="aiAntigravity" class="ai-switch" type="checkbox" role="switch"></label></div>
       <div class="ai-switch-card"><label for="aiOpenAI"><span>OpenAI API <small>Phí API riêng</small></span><input id="aiOpenAI" class="ai-switch" type="checkbox" role="switch"></label></div></div>
       </fieldset>
       <div class="ai-model"><label for="aiModel">Model</label><select id="aiModel" disabled><option>Đang tải…</option></select></div>
       <p class="small ai-availability" id="aiAvailability" role="status">Đang kiểm tra kết nối…</p>
       <details class="ai-disclosure"><summary>Hướng dẫn chọn model</summary><div class="ai-disclosure-body"><p id="aiModelHint" class="small"></p><p class="small">Bật một AI sẽ tắt AI còn lại. Model khả dụng tùy tài khoản.</p></div></details>
       <details id="aiMacSetup" class="ai-disclosure"><summary>Kết nối Mac</summary><div class="ai-disclosure-body">
-        <div id="aiWorkers"></div><form id="aiPair" class="ai-fields"><div><label for="aiMacName">Tên máy</label><input id="aiMacName" value="Mac của tôi" maxlength="80" required></div><button class="mini">Tạo mã kết nối</button></form>
+        <div id="aiWorkers"></div><form id="aiPair" class="ai-fields"><div><label for="aiMacProvider">Dịch vụ CLI</label><select id="aiMacProvider"><option value="codex">Codex CLI</option><option value="antigravity">Antigravity CLI (agy)</option></select></div><div><label for="aiMacName">Tên máy</label><input id="aiMacName" value="Mac của tôi" maxlength="80" required></div><button class="mini">Tạo mã kết nối</button></form>
         <div id="aiToken" role="status"></div><div id="aiPairMsg" class="msg" role="status"></div>
-        <details class="ai-disclosure"><summary>Hướng dẫn trên Mac</summary><div class="ai-disclosure-body"><p class="small">Cài một lần trên Mac với Node.js 24+ và Codex CLI đã đăng nhập. Sau đó dùng Làm mới hoặc Kết nối lại ngay tại đây.</p>
+        <details class="ai-disclosure"><summary>Hướng dẫn trên Mac</summary><div class="ai-disclosure-body"><p class="small">Cài một lần trên Mac với Node.js 24+ và CLI đã đăng nhập (<code>codex login</code> hoặc <code>agy login</code>). Sau đó dùng Làm mới hoặc Kết nối lại ngay tại đây.</p>
         <pre><code>read -s 'HUB_WORKER_TOKEN?Dán mã kết nối rồi Enter: '; export HUB_WORKER_TOKEN
-HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
+HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
+# Nếu kết nối Antigravity CLI, thêm --provider antigravity</code></pre>
         <p class="small">PDF cần pdftotext; DOCX dùng textutil trên macOS. Mã chỉ hiện một lần, không chia sẻ hoặc đưa vào Git.</p>
         <p class="small">Codex gửi tài liệu tới dịch vụ AI qua tài khoản trên Mac. Đây không phải xử lý offline. Hướng dẫn đầy đủ trong README.</p></div></details>
       </div></details>
@@ -40,17 +42,21 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
     <section class="paper ai-builder ai-history"><header class="ai-section-heading"><h2>Nháp &amp; lịch sử</h2><span class="small" id="aiJobCount"></span></header><div id="aiJobs" aria-live="polite">Đang tải…</div><div id="aiJobMsg" class="msg" role="status"></div></section>
     <div id="aiReview"></div>`;
   }
+  const providerLabel = p => p === 'openai' ? 'OpenAI API' : p === 'antigravity' ? 'Antigravity Mac' : 'Codex Mac';
   async function connections({rebuildModel=true}={}) {
     config = await request('/config'); if (!$('aiWorkers')) return;
-    const states={ready:'Codex đã đăng nhập',signed_out:'Codex chưa đăng nhập',missing:'Chưa có Codex CLI',error:'CLI cần kiểm tra',unknown:'Chưa kiểm tra CLI'};
-    const markup=config.workers.map(w=>`<div class="mac-worker"><b>${esc(w.name)}</b><small>${w.online?'Mac online':'Mac offline'} · ${states[w.cli_status]||states.unknown}</small>${w.cli_version?`<small>CLI ${esc(w.cli_version)}${w.last_checked?' · '+esc(new Date(w.last_checked).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})):''}</small>`:''}
+    const statesFor = p => {
+      const cli = p === 'antigravity' ? 'Antigravity' : 'Codex';
+      return {ready:`${cli} đã đăng nhập`,signed_out:`${cli} chưa đăng nhập`,missing:`Chưa có ${cli} CLI`,error:'CLI cần kiểm tra',unknown:'Chưa kiểm tra CLI'};
+    };
+    const markup=config.workers.map(w=>{const wp=w.provider||'codex',states=statesFor(wp);return `<div class="mac-worker"><b>${esc(w.name)} · <small>${wp==='antigravity'?'Antigravity':'Codex'}</small></b><small>${w.online?'Mac online':'Mac offline'} · ${states[w.cli_status]||states.unknown}</small>${w.cli_version?`<small>CLI ${esc(w.cli_version)}${w.last_checked?' · '+esc(new Date(w.last_checked).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})):''}</small>`:''}
       ${w.pending?`<small role="status">${w.command==='reconnect'?(w.busy?'Kết nối lại sau khi dựng xong':'Chờ Mac kết nối lại'):'Chờ Mac làm mới trạng thái'}</small>`:''}${w.last_error?`<small class="mac-error">${esc(w.last_error)}</small>`:''}
       <div class="acts"><button class="mini" data-ai-action="refresh" data-ai-worker="${esc(w.id)}" ${w.pending||w.worker_version<3?'disabled':''}>Làm mới</button><button class="mini" data-ai-action="reconnect" data-ai-worker="${esc(w.id)}" ${w.pending||w.worker_version<3?'disabled':''}>Kết nối lại</button><button class="mini quiet" data-ai-revoke="${esc(w.id)}">Thu hồi</button></div>
-      ${w.worker_version<3?'<small>Cài bộ kết nối mới để điều khiển từ site</small>':''}</div>`).join('')||'<p class="small">Chưa có kết nối Mac</p>';
+      ${w.worker_version<3?'<small>Cài bộ kết nối mới để điều khiển từ site</small>':''}</div>`}).join('')||'<p class="small">Chưa có kết nối Mac</p>';
     if(markup!==workersMarkup){const focus=document.activeElement?.dataset;workersMarkup=markup;$('aiWorkers').innerHTML=markup;if(focus?.aiAction){const button=$('aiWorkers').querySelector(`[data-ai-action="${focus.aiAction}"][data-ai-worker="${focus.aiWorker}"]`);if(button&&!button.disabled)button.focus()}}
     availability(rebuildModel);
   }
-  const provider = () => $('aiCodex')?.checked ? 'codex' : $('aiOpenAI')?.checked ? 'openai' : '';
+  const provider = () => $('aiCodex')?.checked ? 'codex' : $('aiAntigravity')?.checked ? 'antigravity' : $('aiOpenAI')?.checked ? 'openai' : '';
   function availability(rebuildModel=true) {
     if (!config || !$('aiAvailability')) return;
     const p = provider(), settings = config.providers[p], select = $('aiModel');
@@ -58,7 +64,8 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
     if(rebuildModel)select.innerHTML = settings ? settings.models.map(m=>`<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('') : '<option value="">Bật một dịch vụ AI trước</option>';
     if(rebuildModel&&settings)select.value = models[p] ?? settings.defaultModel;
     $('aiModelHint').textContent = settings?.models.find(m=>m.id===select.value)?.description || '';
-    $('aiAvailability').textContent = !p ? 'Bật một AI để tạo bản nháp' : p === 'openai' ? (config.openai ? 'API sẵn sàng · phí riêng' : 'Chưa cấu hình API key trên server') : (config.workers.some(w=>w.online&&w.cli_status==='ready')?'Mac đã kết nối · sẵn sàng nhận việc':config.workers.some(w=>w.online)?'Mac đã kết nối · kiểm tra đăng nhập CLI':'Mac offline · công việc sẽ chờ');
+    const matchingWorkers = config.workers.filter(w => (w.provider || 'codex') === p);
+    $('aiAvailability').textContent = !p ? 'Bật một AI để tạo bản nháp' : p === 'openai' ? (config.openai ? 'API sẵn sàng · phí riêng' : 'Chưa cấu hình API key trên server') : (matchingWorkers.some(w=>w.online&&w.cli_status==='ready')?'Mac đã kết nối · sẵn sàng nhận việc':matchingWorkers.some(w=>w.online)?'Mac đã kết nối · kiểm tra đăng nhập CLI':'Mac offline · công việc sẽ chờ');
     $('aiCreate').disabled = uploading || !p || (p === 'openai' && !config.openai);
   }
   const duration = ms => ms < 60000 ? `${Math.max(1,Math.ceil(ms/1000))} giây` : `${Math.ceil(ms/60000)} phút`;
@@ -124,7 +131,7 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
       const snapshot = JSON.stringify(jobs); if(snapshot === jobsSnapshot)return; jobsSnapshot = snapshot;
       const focused = $('aiJobs').contains(document.activeElement) ? {...document.activeElement.dataset} : null;
       $('aiJobCount').textContent = jobs.length ? `${jobs.length} module` : '';
-      $('aiJobs').innerHTML = jobs.map(j => `<div class="ai-job"><div class="ai-job-content"><div class="ai-job-heading"><b>${esc(j.title)}</b><span class="ai-job-status" data-status="${esc(j.status)}">${statusIcon(j.status)}${j.pass==='review'&&j.status==='running'?'Đang soát':statuses[j.status] || esc(j.status)}</span></div><span class="small ai-job-file" title="${esc(j.filename)}">${esc(j.filename)}</span><details class="ai-job-meta"><summary>Chi tiết</summary><p class="small">${j.provider==='openai'?'OpenAI API':'Codex Mac'} · ${esc(j.model || 'Mặc định')}</p></details>${taskProgress(j)}${j.error?`<p class="small ai-job-error">${esc(j.error)}</p>`:''}</div><div class="acts">
+      $('aiJobs').innerHTML = jobs.map(j => `<div class="ai-job"><div class="ai-job-content"><div class="ai-job-heading"><b>${esc(j.title)}</b><span class="ai-job-status" data-status="${esc(j.status)}">${statusIcon(j.status)}${j.pass==='review'&&j.status==='running'?'Đang soát':statuses[j.status] || esc(j.status)}</span></div><span class="small ai-job-file" title="${esc(j.filename)}">${esc(j.filename)}</span><details class="ai-job-meta"><summary>Chi tiết</summary><p class="small">${providerLabel(j.provider)} · ${esc(j.model || 'Mặc định')}</p></details>${taskProgress(j)}${j.error?`<p class="small ai-job-error">${esc(j.error)}</p>`:''}</div><div class="acts">
         ${['review','published'].includes(j.status)?`<button class="mini" data-ai-review="${j.id}">${j.status==='review'?'Duyệt bản nháp':'Xem'}</button>`:''}
         ${j.status==='failed'?`<button class="mini" data-ai-retry="${j.id}">Thử lại</button>`:''}
         ${j.status!=='running'?`<button class="mini quiet" data-ai-delete="${j.id}">${j.status==='published'?'Xóa nguồn':'Xóa'}</button>`:''}</div></div>`).join('') || '<p class="empty">Chưa có bản nháp</p>';
@@ -149,7 +156,7 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
       ${editable || draft.reads.some(hasVisual) ? `<section class="ai-diagram-preview"><h3>${editable ? 'Bài đọc · sửa trực tiếp' : 'Góc nhìn, khối trình bày &amp; sơ đồ'}</h3>${editable ? '<p class="small">Sửa chữ, icon, điểm nhấn hoặc loại sơ đồ; bản xem thử cập nhật ngay. Thêm/bớt mục hoặc sửa bài tập trong phần JSON bên dưới.</p>' : ''}<div id="aiVisual">${lessons()}</div></section>` : ''}
       <details class="ai-disclosure ai-citations"><summary>Đối chiếu trích dẫn (${citations.length} trích dẫn)</summary>${citations.map(c=>`<p><b>${esc(c.title)} · ${esc(c.source.location)}</b><br><q>${esc(c.source.quote)}</q></p>`).join('')}</details>
       <details class="ai-disclosure ai-json"><summary>Sửa bằng JSON (bài tập, đáp án, thêm/bớt mục)</summary><div class="ai-disclosure-body"><label for="aiDraft">Nội dung JSON</label><textarea id="aiDraft" class="code" spellcheck="false" ${editable?'':'readonly'}>${esc(JSON.stringify(j.draft,null,2))}</textarea></div></details>
-      ${editable?`<div class="ai-review-footer"><div class="ai-review-tools"><button class="mini" id="aiSave">Lưu thay đổi</button><button class="mini" type="button" id="aiPolish">AI soát lại bản nháp</button><span class="small">${j.provider === 'openai' ? 'Gọi OpenAI thêm một lượt, tính phí như khi dựng' : 'Chạy thêm một lượt Codex trên Mac'}</span></div><label class="check"><input type="checkbox" id="aiReviewed"> Đã đối chiếu tài liệu, đáp án, sơ đồ và xem thử</label><button class="btn" id="aiPublish" type="button" disabled>Xuất bản vào Hub</button></div>`:'<p class="small">Đã xuất bản · tạo module mới khi cần cập nhật</p>'}
+      ${editable?`<div class="ai-review-footer"><div class="ai-review-tools"><button class="mini" id="aiSave">Lưu thay đổi</button><button class="mini" type="button" id="aiPolish">AI soát lại bản nháp</button><span class="small">${j.provider === 'openai' ? 'Gọi OpenAI thêm một lượt, tính phí như khi dựng' : j.provider === 'antigravity' ? 'Chạy thêm một lượt Antigravity trên Mac' : 'Chạy thêm một lượt Codex trên Mac'}</span></div><label class="check"><input type="checkbox" id="aiReviewed"> Đã đối chiếu tài liệu, đáp án, sơ đồ và xem thử</label><button class="btn" id="aiPublish" type="button" disabled>Xuất bản vào Hub</button></div>`:'<p class="small">Đã xuất bản · tạo module mới khi cần cập nhật</p>'}
       <div id="aiReviewMsg" class="msg" role="status"></div></form></section>`;
     $('aiCloseReview').onclick = () => { selected = null; $('aiReview').innerHTML = ''; };
     if (!editable) return;
@@ -197,7 +204,8 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
     await loadRenderer();
     onPublish = options.onPublish || (() => {});
     if (!$('aiUpload')) return;
-    for(const [id,other] of [['aiCodex','aiOpenAI'],['aiOpenAI','aiCodex']])$(id).onchange=()=>{if($(id).checked)$(other).checked=false;availability()};
+    const switches = ['aiCodex', 'aiAntigravity', 'aiOpenAI'];
+    for(const id of switches)$(id).onchange=()=>{if($(id).checked){for(const other of switches)if(other!==id)$(other).checked=false;const p=provider();if((p==='codex'||p==='antigravity')&&$('aiMacProvider'))$('aiMacProvider').value=p}availability()};
     $('aiModel').onchange=()=>{const p=provider();if(!p)return;models[p]=$('aiModel').value;$('aiModelHint').textContent=config.providers[p].models.find(m=>m.id===$('aiModel').value)?.description || ''};
     $('aiUpload').onsubmit = async e => {
       e.preventDefault(); if(uploading)return; const p=provider();if(!config || !p || (p==='openai'&&!config.openai))return message('aiUploadMsg','Bật dịch vụ AI đã được cấu hình trước khi tạo bản nháp.',true); const file = $('aiFile').files[0]; if (!file) return;
@@ -212,7 +220,7 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
     };
     $('aiPair').onsubmit = async e => {
       e.preventDefault(); const button = e.currentTarget.querySelector('button'); button.disabled = true;
-      try { const b = await request('/workers','POST',{name:$('aiMacName').value}); $('aiToken').innerHTML=`<label for="aiSecret">Mã kết nối (chỉ hiện lần này)</label><input id="aiSecret" readonly value="${esc(b.token)}"><button class="mini" id="aiHideToken" style="margin-top:8px">Ẩn mã</button>`; $('aiHideToken').onclick=()=>{$('aiToken').innerHTML=''}; await connections(); }
+      try { const wp = $('aiMacProvider')?.value || 'codex'; const b = await request('/workers','POST',{name:$('aiMacName').value,provider:wp}); const flag = wp === 'antigravity' ? ' --provider antigravity' : ''; $('aiToken').innerHTML=`<label for="aiSecret">Mã kết nối ${wp==='antigravity'?'Antigravity':'Codex'} (chỉ hiện lần này)</label><input id="aiSecret" readonly value="${esc(b.token)}"><pre><code>read -s 'HUB_WORKER_TOKEN?Dán mã kết nối rồi Enter: '; export HUB_WORKER_TOKEN\nHUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs${flag}</code></pre><button class="mini" id="aiHideToken" style="margin-top:8px">Ẩn mã</button>`; $('aiHideToken').onclick=()=>{$('aiToken').innerHTML=''}; await connections(); }
       catch(e) { message('aiPairMsg',e.message,true); } finally { button.disabled=false; }
     };
     $('aiJobs').onclick = async e => {
@@ -230,7 +238,7 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs</code></pre>
       try { await request('/workers/'+b.dataset.aiRevoke,'DELETE'); await connections(); } catch(e) { message('aiPairMsg',e.message,true); b.disabled=false; }
     };
     try { await connections(); await refresh(); } catch(e) { message('aiUploadMsg',e.message,true); }
-    clearInterval(timer); timer=setInterval(()=>{if(!$('aiJobs')){clearInterval(timer);return}if(!document.hidden){refresh();if($('aiMacSetup')?.open||provider()==='codex')connections({rebuildModel:false}).catch(()=>{})}},2000);
+    clearInterval(timer); timer=setInterval(()=>{if(!$('aiJobs')){clearInterval(timer);return}if(!document.hidden){refresh();if($('aiMacSetup')?.open||provider()==='codex'||provider()==='antigravity')connections({rebuildModel:false}).catch(()=>{})}},2000);
   }
   async function openReview(id){try{await loadRenderer();showReview(await request('/jobs/'+encodeURIComponent(id)));$('aiReview').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){message('aiJobMsg',e.message,true)}}
   return {render,mount,openReview};

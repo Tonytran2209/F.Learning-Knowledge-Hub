@@ -171,6 +171,17 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   rj=(await call('/api/ai-worker/claim',{method:'POST',token:token2})).b.job;
   assert.equal((await call('/api/ai-worker/jobs/'+rj.id+'/result',{method:'POST',token:token2,lease:rj.lease,body:{error:'CLI lỗi'}})).status,200);
   const cz=(await call('/api/admin/ai/jobs/'+c2.b.id)).b;assert.equal(cz.status,'review');assert.match(cz.error,/CLI lỗi/);
+  // Antigravity CLI worker isolates jobs from Codex and parses structured_output JSON.
+  const agyJob = await upload('antigravity', source, 'lesson.txt', 'gemini-4-hydrogen-medium');
+  assert.equal(agyJob.status, 202);
+  assert.equal(await runOnce({url:baseURL,token:token2,codex:fake}), false);
+  const agyToken = (await call('/api/admin/ai/workers',{method:'POST',body:{name:'Agy Mac',provider:'antigravity'}})).b.token;
+  const fakeAgy = path.join(process.env.DATA_DIR,'fake-agy');
+  fs.writeFileSync(fakeAgy,`#!/usr/bin/env node\nif(process.env.HUB_WORKER_TOKEN)process.exit(2);\nconst a=process.argv;if(a[a.indexOf('--model')+1]!=='gemini-4-hydrogen-medium')process.exit(5);\nif(!a.includes('--sandbox')||!a.includes('--json-schema')||a[a.indexOf('--output-format')+1]!=='json')process.exit(3);\nlet s='';for await(const b of process.stdin)s+=b;if(!s.includes('Lắng nghe trước khi phản hồi.'))process.exit(4);\nconsole.log(JSON.stringify({status:'SUCCESS',structured_output:${JSON.stringify(draft)}}));\n`,{mode:0o700});
+  assert.equal(await runOnce({url:baseURL,token:agyToken,provider:'antigravity',bin:fakeAgy}), true);
+  const agyDone = (await call('/api/admin/ai/jobs/'+agyJob.b.id)).b;
+  assert.equal(agyDone.status,'review');assert.equal(agyDone.provider,'antigravity');assert.equal(agyDone.title,draft.title);
+  assert.equal(await runOnce({url:baseURL,token:agyToken,provider:'antigravity',bin:fakeAgy}), false);
   // Graceful shutdown aborts an active remote call before SQLite can be closed.
   globalThis.fetch=(url,options)=>String(url).startsWith('https://api.openai.com/')?new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true})):originalFetch(url,options);
   const interrupted=await upload('openai');await new Promise(r=>setImmediate(r));await moduleBuilder.stop();assert.equal((await call('/api/admin/ai/jobs/'+interrupted.b.id)).b.status,'failed');

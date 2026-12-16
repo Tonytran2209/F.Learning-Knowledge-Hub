@@ -17,7 +17,7 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
   const jobColumns = {stage: "TEXT NOT NULL DEFAULT 'queued'", started_at:'INTEGER', completed_at:'INTEGER', progress_at:'INTEGER', naming_context:"TEXT NOT NULL DEFAULT '[]'", pass:"TEXT NOT NULL DEFAULT 'draft'", review_notes:"TEXT NOT NULL DEFAULT '[]'"};
   const existingJobColumns = new Set(q('PRAGMA table_info(ai_module_jobs)').map(c=>c.name));
   for(const [name,type] of Object.entries(jobColumns))if(!existingJobColumns.has(name))db.exec(`ALTER TABLE ai_module_jobs ADD COLUMN ${name} ${type}`);
-  const workerColumns = {worker_version:'INTEGER NOT NULL DEFAULT 2',cli_status:"TEXT NOT NULL DEFAULT 'unknown'",cli_version:"TEXT NOT NULL DEFAULT ''",last_checked:'INTEGER',last_error:"TEXT NOT NULL DEFAULT ''",command:'TEXT',command_id:'TEXT',command_at:'INTEGER',acked_command_id:'TEXT'};
+  const workerColumns = {provider:"TEXT NOT NULL DEFAULT 'codex'",worker_version:'INTEGER NOT NULL DEFAULT 2',cli_status:"TEXT NOT NULL DEFAULT 'unknown'",cli_version:"TEXT NOT NULL DEFAULT ''",last_checked:'INTEGER',last_error:"TEXT NOT NULL DEFAULT ''",command:'TEXT',command_id:'TEXT',command_at:'INTEGER',acked_command_id:'TEXT'};
   const existingWorkerColumns = new Set(q('PRAGMA table_info(ai_module_workers)').map(c=>c.name));
   for(const [name,type] of Object.entries(workerColumns))if(!existingWorkerColumns.has(name))db.exec(`ALTER TABLE ai_module_workers ADD COLUMN ${name} ${type}`);
   // Never silently pay for a second run after a server restart.
@@ -30,21 +30,27 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
     { id:'gpt-6.2-sol', label:'GPT-6.2 Sol', description:'Cân bằng cho tài liệu nhiều nội dung và bài tập đa dạng.' },
     { id:'gpt-6.2-astra', label:'GPT-6.2 Astra', description:'Dành cho nội dung phức tạp, cần phân tích kỹ hơn.' },
   ];
+  const antigravityChoices = [
+    { id:'gemini-4-hydrogen-medium', label:'Gemini 4 Hydrogen (Medium)', description:'Nhanh, phù hợp dựng bản nháp từ tài liệu thông thường.' },
+    { id:'gemini-4-carbon-medium', label:'Gemini 4 Carbon (Medium)', description:'Cân bằng cho tài liệu nhiều nội dung và bài tập đa dạng.' },
+    { id:'gemini-4-neon-high', label:'Gemini 4 Neon (High)', description:'Dành cho nội dung phức tạp, cần phân tích kỹ hơn.' },
+  ];
   const config = () => {
     const model = process.env.MODULE_AI_MODEL || process.env.OPENAI_MODEL || 'gpt-6.1-terra';
     const models = modelChoices.some(m => m.id === model) ? modelChoices : [{id:model,label:model+' (server)',description:'Model do quản trị hệ thống cấu hình.'},...modelChoices];
     return { openai:!!process.env.OPENAI_API_KEY, model, maxFileMB:8, providers:{
       openai:{defaultModel:model,models},
       codex:{defaultModel:'',models:[{id:'',label:'Mặc định trên Mac',description:'Dùng CODEX_MODULE_MODEL trên Mac nếu có, hoặc model mặc định của Codex CLI.'},...modelChoices]},
+      antigravity:{defaultModel:'',models:[{id:'',label:'Mặc định trên Mac',description:'Dùng AGY_MODULE_MODEL trên Mac nếu có, hoặc model mặc định của Antigravity CLI.'},...antigravityChoices]},
     }};
   };
   const publicJob = j => { const { source, lease, worker_id, naming_context, ...rest } = describeJob(j); return { ...rest, draft: j.draft ? JSON.parse(j.draft) : null, review_notes: JSON.parse(j.review_notes || '[]') }; };
   const describeJob = j => {
     if(!['queued','running'].includes(j.status))return j;
     const samples = q("SELECT completed_at-started_at duration FROM ai_module_jobs WHERE provider=? AND model=? AND started_at IS NOT NULL AND completed_at>started_at ORDER BY completed_at DESC LIMIT 10",j.provider,j.model);
-    const expected = samples.length ? Math.round(samples.reduce((n,s)=>n+s.duration,0)/samples.length) : (j.provider==='codex'?300000:120000);
-    const online = j.provider==='openai' ? !!config().openai : !!one("SELECT 1 FROM ai_module_workers WHERE owner=? AND last_seen>? AND cli_status IN ('ready','unknown')",j.owner,Date.now()-90000);
-    const ahead = q("SELECT id FROM ai_module_jobs WHERE provider=? AND status IN ('queued','running') AND id<>? AND (status='running' OR created_at<? OR (created_at=? AND id<?))"+(j.provider==='codex'?' AND owner=?':''),j.provider,j.id,j.created_at,j.created_at,j.id,...(j.provider==='codex'?[j.owner]:[])).length;
+    const expected = samples.length ? Math.round(samples.reduce((n,s)=>n+s.duration,0)/samples.length) : (j.provider==='openai'?120000:300000);
+    const online = j.provider==='openai' ? !!config().openai : !!one("SELECT 1 FROM ai_module_workers WHERE owner=? AND provider=? AND last_seen>? AND cli_status IN ('ready','unknown')",j.owner,j.provider,Date.now()-90000);
+    const ahead = q("SELECT id FROM ai_module_jobs WHERE provider=? AND status IN ('queued','running') AND id<>? AND (status='running' OR created_at<? OR (created_at=? AND id<?))"+(j.provider!=='openai'?' AND owner=?':''),j.provider,j.id,j.created_at,j.created_at,j.id,...(j.provider!=='openai'?[j.owner]:[])).length;
     return {...j,server_now:Date.now(),estimated_ms:expected,estimate_samples:samples.length,queue_ahead:ahead,waiting_connection:j.status==='queued'&&!online};
   };
   const namingContext = () => q('SELECT json FROM modules ORDER BY published DESC,sort LIMIT 40').map(r=>{try{const m=JSON.parse(r.json);return {title:String(m.title||'').slice(0,200),course:String(m.course||'').slice(0,120),summary:String(m.aiCatalog?.summary||'').slice(0,500)}}catch{return null}}).filter(Boolean);
@@ -56,7 +62,7 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
     : run("UPDATE ai_module_jobs SET status='failed',error=?,lease=NULL,updated_at=? WHERE id=? AND status='running'", String(message).slice(0,500), Date.now(), j.id);
   const stage = (id,value) => run('UPDATE ai_module_jobs SET stage=?,progress_at=? WHERE id=?',value,Date.now(),id);
   const get = id => { const j = one('SELECT * FROM ai_module_jobs WHERE id=?', id); if (!j) throw fail(404, 'Không tìm thấy công việc'); return j; };
-  const expire = () => run("UPDATE ai_module_jobs SET status='queued',stage='queued',started_at=NULL,lease=NULL,worker_id=NULL WHERE provider='codex' AND status='running' AND lease_until<?", Date.now());
+  const expire = () => run("UPDATE ai_module_jobs SET status='queued',stage='queued',started_at=NULL,lease=NULL,worker_id=NULL WHERE provider<>'openai' AND status='running' AND lease_until<?", Date.now());
   const sourceText = j => /text\//.test(j.mime) ? Buffer.from(j.source).toString('utf8') : null;
   const finish = (j, out) => j.pass === 'review' ? installDraft(j, out?.draft, reviewNotes(out?.notes)) : installDraft(j, out);
   const installDraft = (j, d, notes = null) => {
@@ -118,12 +124,13 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
   async function admin(req, res, url, me) {
     try {
       expire(); const p = url.pathname, method = req.method;
-      if (p === '/api/admin/ai/config') return send(res, 200, { ...config(), workers: q(`SELECT id,name,last_seen,worker_version,cli_status,cli_version,last_checked,last_error,command,command_id,command_at,acked_command_id FROM ai_module_workers WHERE owner=?`, me.id).map(w=>({...w,online:!!w.last_seen&&Date.now()-w.last_seen<90000,pending:!!w.command_id&&w.command_id!==w.acked_command_id,busy:!!one("SELECT 1 FROM ai_module_jobs WHERE worker_id=? AND status='running'",w.id)})) });
+      if (p === '/api/admin/ai/config') return send(res, 200, { ...config(), workers: q(`SELECT id,name,provider,last_seen,worker_version,cli_status,cli_version,last_checked,last_error,command,command_id,command_at,acked_command_id FROM ai_module_workers WHERE owner=?`, me.id).map(w=>({...w,online:!!w.last_seen&&Date.now()-w.last_seen<90000,pending:!!w.command_id&&w.command_id!==w.acked_command_id,busy:!!one("SELECT 1 FROM ai_module_jobs WHERE worker_id=? AND status='running'",w.id)})) });
       if (p === '/api/admin/ai/workers' && method === 'POST') {
         const b = await readBody(req); if (q('SELECT id FROM ai_module_workers WHERE owner=?', me.id).length >= 5) throw fail(400, 'Tối đa 5 kết nối Mac. Thu hồi kết nối cũ trước.');
+        const workerProvider = String(b.provider || 'codex'); if (!['codex', 'antigravity'].includes(workerProvider)) throw fail(400, 'Chọn Codex hoặc Antigravity');
         const id = crypto.randomUUID(), token = crypto.randomBytes(32).toString('hex');
-        run('INSERT INTO ai_module_workers(id,owner,name,token_hash,created_at) VALUES(?,?,?,?,?)', id, me.id, String(b.name || 'Mac').slice(0, 80), hash(token), Date.now());
-        return send(res, 201, { id, token });
+        run('INSERT INTO ai_module_workers(id,owner,name,provider,token_hash,created_at) VALUES(?,?,?,?,?,?)', id, me.id, String(b.name || 'Mac').slice(0, 80), workerProvider, hash(token), Date.now());
+        return send(res, 201, { id, token, provider: workerProvider });
       }
       const wm = /^\/api\/admin\/ai\/workers\/([a-f0-9-]+)(?:\/(refresh|reconnect))?$/.exec(p);
       if (wm) {
@@ -148,7 +155,7 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
         if (one('SELECT COALESCE(SUM(length(source)),0) n FROM ai_module_jobs').n > 100 * 1024 * 1024 - MAX_FILE) throw fail(413, 'Kho tài liệu đầy (100 MB). Xóa công việc cũ để giải phóng.');
         if (one("SELECT COUNT(*) n FROM ai_module_jobs WHERE status IN ('queued','running')").n >= 20) throw fail(429, 'Hàng đợi đang đầy');
         const field = (key, max, fallback = '') => { const v = String(url.searchParams.get(key) || fallback).trim(); if (!v || v.length > max) throw fail(400, 'Thiếu hoặc quá dài: ' + key); return v; };
-        const provider = field('provider', 10); if (!['openai','codex'].includes(provider)) throw fail(400, 'Chọn OpenAI API hoặc Codex');
+        const provider = field('provider', 20); if (!['openai','codex','antigravity'].includes(provider)) throw fail(400, 'Chọn OpenAI API, Codex hoặc Antigravity');
         const settings = config().providers[provider], model = url.searchParams.get('model') ?? settings.defaultModel;
         if (!settings.models.some(m => m.id === model)) throw fail(400, 'Model không phù hợp với dịch vụ AI đã chọn');
         if (provider === 'openai' && !config().openai) throw fail(400, 'Chưa cấu hình OPENAI_API_KEY');
@@ -197,8 +204,9 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
       const w = token && one("SELECT w.* FROM ai_module_workers w JOIN users u ON u.id=w.owner WHERE w.token_hash=? AND u.role='admin'", hash(token));
       if (!w) throw fail(401, 'Kết nối Mac không hợp lệ hoặc đã thu hồi');
       expire(); run('UPDATE ai_module_workers SET last_seen=? WHERE id=?', Date.now(), w.id);
+      const workerProvider = w.provider || 'codex';
       if(url.pathname==='/api/ai-worker/connection'){
-        if(req.method==='GET')return send(res,200,{command:w.command_id&&w.command_id!==w.acked_command_id?{id:w.command_id,type:w.command}:null,busy:!!one("SELECT 1 FROM ai_module_jobs WHERE worker_id=? AND status='running'",w.id)});
+        if(req.method==='GET')return send(res,200,{provider:workerProvider,command:w.command_id&&w.command_id!==w.acked_command_id?{id:w.command_id,type:w.command}:null,busy:!!one("SELECT 1 FROM ai_module_jobs WHERE worker_id=? AND status='running'",w.id)});
         if(req.method!=='POST')throw fail(405,'Phương thức không hỗ trợ');
         const b=await readBody(req);
         const fresh=one("SELECT w.* FROM ai_module_workers w JOIN users u ON u.id=w.owner WHERE w.id=? AND w.token_hash=? AND u.role='admin'",w.id,hash(token));
@@ -209,7 +217,7 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
         return send(res,200,{ok:true});
       }
       if (url.pathname === '/api/ai-worker/claim' && req.method === 'POST') {
-        const j = one("SELECT * FROM ai_module_jobs WHERE provider='codex' AND status='queued' AND owner=? ORDER BY created_at,id LIMIT 1", w.owner);
+        const j = one("SELECT * FROM ai_module_jobs WHERE provider=? AND status='queued' AND owner=? ORDER BY created_at,id LIMIT 1", workerProvider, w.owner);
         if (!j) return send(res, 200, { job: null });
         if (j.model && req.headers['x-module-worker-version'] !== '2') throw fail(409, 'Hãy cập nhật repo và khởi động lại kết nối Mac để dùng model đã chọn.');
         const lease = crypto.randomBytes(24).toString('hex');
@@ -220,7 +228,7 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
       const jm = /^\/api\/ai-worker\/jobs\/([a-f0-9-]+)\/(source|heartbeat|result)$/.exec(url.pathname);
       if (!jm) throw fail(404, 'Không tìm thấy');
       const j = get(jm[1]);
-      if (j.provider !== 'codex' || j.status !== 'running' || j.worker_id !== w.id || j.lease !== req.headers['x-job-lease'] || j.lease_until < Date.now()) throw fail(409, 'Công việc đã hết hạn hoặc thuộc kết nối khác');
+      if (j.provider !== workerProvider || j.status !== 'running' || j.worker_id !== w.id || j.lease !== req.headers['x-job-lease'] || j.lease_until < Date.now()) throw fail(409, 'Công việc đã hết hạn hoặc thuộc kết nối khác');
       if (jm[2] === 'source' && req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' }); return res.end(Buffer.from(j.source)); }
       if (req.method !== 'POST') throw fail(405, 'Phương thức không hỗ trợ');
       if (jm[2] === 'heartbeat') { const b=await readBody(req); if(b.stage && !['reading','generating','validating'].includes(b.stage))throw fail(400,'Bước xử lý không hợp lệ'); const fresh=get(j.id);if(fresh.lease!==j.lease||fresh.status!=='running'||fresh.worker_id!==w.id||fresh.lease_until<Date.now()||!one('SELECT 1 FROM ai_module_workers WHERE id=?',w.id))throw fail(409,'Công việc đã hết hạn'); if(b.stage)stage(j.id,b.stage); run('UPDATE ai_module_jobs SET lease_until=? WHERE id=?', Date.now()+LEASE, j.id); return send(res, 200, { ok: true }); }

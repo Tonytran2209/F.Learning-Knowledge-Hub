@@ -11,6 +11,8 @@ test('connection validation rejects credential/redirect tricks',()=>{
   for(const url of ['file:///tmp/secret','http://example.com','https://x@y.test','https://a.test/path','https://a.test/?token=secret'])assert.throws(()=>validateConnection({url,token:'a'.repeat(64)}));
   assert.throws(()=>validateConnection({url:'https://a.test',token:'bad'}));
   assert.equal(validateConnection({url:'https://a.test',token:'a'.repeat(64)}).url,'https://a.test');
+  assert.equal(validateConnection({url:'https://a.test',token:'a'.repeat(64),provider:'antigravity'}).bin,'agy');
+  assert.throws(()=>validateConnection({url:'https://a.test',token:'a'.repeat(64),provider:'unknown'}));
 });
 test('owner-only refresh/reconnect, durable acknowledgement, CLI health and daemon reconnect',async t=>{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=`http://127.0.0.1:${server.address().port}`;
@@ -33,6 +35,9 @@ test('owner-only refresh/reconnect, durable acknowledgement, CLI health and daem
   const fake=path.join(process.env.DATA_DIR,'codex-fixture.mjs');fs.writeFileSync(fake,`#!/usr/bin/env node\nif(process.env.HUB_WORKER_TOKEN)process.exit(8);if(process.argv.includes('--version'))console.log('codex-cli 9.1.0');else if(process.argv.includes('login')){process.exit(0)}else process.exit(9);\n`,{mode:0o700});
   process.env.HUB_WORKER_TOKEN='secret-not-for-child';assert.equal((await checkCli(fake)).cliStatus,'ready');delete process.env.HUB_WORKER_TOKEN;
   assert.equal((await checkCli('/missing/codex')).cliStatus,'missing');
+  const fakeAgy=path.join(process.env.DATA_DIR,'agy-fixture.mjs');fs.writeFileSync(fakeAgy,`#!/usr/bin/env node\nif(process.argv.includes('--version'))console.log('1.5.31');else if(process.argv.includes('login')&&process.argv.includes('--status'))process.exit(0);else process.exit(9);\n`,{mode:0o700});
+  assert.equal((await checkCli(fakeAgy,'antigravity')).cliStatus,'ready');
+  assert.equal((await checkCli('/missing/agy','antigravity')).cliStatus,'missing');
   globalThis.fetch=(u,o)=>String(u).endsWith('/api/ai-worker/claim')&&o?.headers?.['X-Module-Worker-Version']==='2'?Promise.resolve(new Response(JSON.stringify({job:null}))):originalFetch(u,o);
   daemon=runConnection({url,token,codexBin:fake},{signal:controller.signal,pollMs:30});
   const refresh=await action('refresh');await until(async()=>{const w=(await call('/api/admin/ai/config')).body.workers[0];return w.acked_command_id===refresh.body.commandId&&!w.pending});
