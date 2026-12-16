@@ -43,6 +43,8 @@ test('draft mapping rejects bad answers/citations and makes model text safe for 
   x.practice[0].correctIndex=6;assert.throws(()=>moduleFromDraft(x,job,source),/Đáp án/);
   const bad=structuredClone(draft);bad.practice[3].template='{1}';assert.throws(()=>moduleFromDraft(bad,job,source),/Chỗ trống/);
   bad.reads[0].source={location:'Mục 9',quote:'Nội dung không có'};assert.throws(()=>moduleFromDraft(bad,job,source),/Trích dẫn/);
+  const longLabel=structuredClone(draft);longLabel.practice[0].label='Thực hành kỹ năng lắng nghe chủ động và đặt câu hỏi làm rõ trong các buổi họp với khách hàng và đồng nghiệp để tránh hiểu nhầm';
+  assert.ok(moduleFromDraft(longLabel,job,source).practice[0].label.length<=120);
 });
 
 test('upload → worker/API → revisioned review → publish uses Hub, Pip, tracking, XP and reports', async t => {
