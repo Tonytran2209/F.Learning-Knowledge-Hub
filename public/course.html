@@ -278,6 +278,23 @@ button{min-height:36px}
 .termBtn,.defBtn{padding:8px 12px;margin-bottom:6px;font-size:14px}
 .slot{min-height:36px;padding:6px 12px;font-size:14px}
 .blank{min-height:32px;min-width:88px;line-height:24px;align-items:center;vertical-align:middle}
+/* lesson cards: tighter padding, spacing and inner boxes */
+.card{padding:clamp(18px,2.2vw,28px);margin:4px 0 12px}
+.card h2{font-size:21px;margin-bottom:14px}
+.quote{font-size:16px;padding:12px 16px;margin:0 0 18px}
+ul.ins{margin:0 0 20px;font-size:15px;line-height:1.65}
+ul.ins li{margin-bottom:8px}
+.reframe{margin:0 0 20px;gap:12px}
+.reframe .box{padding:12px 16px;font-size:14px}
+.concept{padding:16px;margin:0 0 20px}
+.takeaway{padding:14px 18px;font-size:16px;line-height:1.55}
+.actRow{margin-top:20px;padding-top:14px}
+.qhead,.card > p{margin-bottom:12px}
+.opts,.slots{gap:8px;margin:14px 0}
+.matchGrid{gap:14px;margin:14px 0}
+.fb{margin-top:14px;padding:10px 14px;font-size:14px}
+@media(max-width:760px){.card{padding:14px}}
+@media(max-width:560px){.card h2{font-size:19px}.quote,ul.ins,.takeaway{font-size:15px}}
 </style>
 <link rel="stylesheet" href="controls.css">
 </head>
