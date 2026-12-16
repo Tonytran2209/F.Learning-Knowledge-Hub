@@ -181,8 +181,12 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
     const diagrams = j.draft.reads.filter(r=>r.diagram), reframes=j.draft.reads.filter(r=>r.reframe);
     const citations = [...reframes.map(r=>({title:'Đổi góc nhìn · '+r.title,source:r.reframe.source})), ...diagrams.map(r=>({title:'Sơ đồ · '+r.diagram.title,source:r.diagram.source})), ...j.draft.reads.flatMap(r=>(r.blocks||[]).filter(b=>b.source).map(b=>({title:'Khối '+b.type+' · '+r.title,source:b.source}))), ...j.draft.reads.map(r => ({title:r.title,source:r.source})), ...j.draft.practice.map(p => ({title:p.label,source:p.source}))];
     const notes = j.review_notes || [];
-    $('aiReview').innerHTML = `<section class="paper ai-builder ai-review"><header class="ai-section-heading"><h2>${esc(j.draft.title)}</h2><span class="ai-job-status" data-status="${esc(j.status)}">${statuses[j.status]}</span></header><p>${esc(j.draft.summary)}</p>
-      <div class="acts"><a class="mini" href="course.html?m=${encodeURIComponent(j.module_id)}" target="_blank" rel="noopener">Xem thử module ${HubIcon('external')}</a><a class="mini" href="${path}/jobs/${j.id}/source">Tải tài liệu gốc</a><button class="mini" id="aiCloseReview">Đóng</button></div>
+    const cost = j.provider === 'openai' ? 'Gọi OpenAI thêm một lượt, tính phí như khi dựng' : j.provider === 'antigravity' ? 'Chạy thêm một lượt Antigravity trên Mac' : 'Chạy thêm một lượt Codex trên Mac';
+    $('aiReview').innerHTML = `<section class="paper ai-builder ai-review"><div class="edit-head"><div class="edit-head-title"><h2>${esc(j.draft.title)}</h2><p class="small">${statuses[j.status]} · ${esc(j.filename || '')}</p></div>
+      <div class="edit-head-acts"><a class="mini" href="course.html?m=${encodeURIComponent(j.module_id)}" target="_blank" rel="noopener" aria-label="Xem thử module" title="Xem thử module">${HubIcon('external')}<span class="wide">Xem thử</span></a><a class="mini" href="${path}/jobs/${j.id}/source" aria-label="Tải tài liệu gốc" title="Tải tài liệu gốc">${HubIcon('download')}</a>
+      ${editable ? `<button class="mini" type="button" id="aiPolish" title="${cost}">AI soát<span class="wide"> lại</span></button><button class="mini" type="submit" form="aiReviewForm" id="aiSave">Lưu</button><button class="btn" id="aiPublish" type="button">Xuất bản</button>` : ''}
+      <button class="mini edit-close" id="aiCloseReview" aria-label="Đóng bản nháp">${HubIcon('close')}</button></div><div id="aiReviewMsg" class="msg" role="status"></div></div>
+      <p>${esc(j.draft.summary)}</p>
       ${j.error ? `<p class="msg err">${esc(j.error)}</p>` : ''}
       ${notes.length ? `<div class="ai-review-notes"><b>AI đã soát và sửa</b><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
       ${editable ? '' : '<p class="small">Đây là bản AI gốc lúc xuất bản. Sửa module đang chạy tại <b>Module hiện có</b> phía trên.</p>'}
@@ -190,20 +194,18 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
       ${editable || draft.reads.some(hasVisual) ? `<section class="ai-diagram-preview"><h3>${editable ? 'Bài đọc · sửa trực tiếp' : 'Góc nhìn, khối trình bày &amp; sơ đồ'}</h3>${editable ? '<p class="small">Sửa chữ, icon, điểm nhấn hoặc loại sơ đồ; bản xem thử cập nhật ngay. Thêm/bớt mục hoặc sửa bài tập trong phần JSON bên dưới.</p>' : ''}<div id="aiVisual"></div></section>` : ''}
       <details class="ai-disclosure ai-citations"><summary>Đối chiếu trích dẫn (${citations.length} trích dẫn)</summary>${citations.map(c=>`<p><b>${esc(c.title)} · ${esc(c.source.location)}</b><br><q>${esc(c.source.quote)}</q></p>`).join('')}</details>
       <details class="ai-disclosure ai-json"><summary>Sửa bằng JSON (bài tập, đáp án, thêm/bớt mục)</summary><div class="ai-disclosure-body"><label for="aiDraft">Nội dung JSON</label><textarea id="aiDraft" class="code" spellcheck="false" ${editable?'':'readonly'}>${esc(JSON.stringify(j.draft,null,2))}</textarea></div></details>
-      ${editable?`<div class="edit-bar"><button class="btn" id="aiSave">Lưu thay đổi</button><button class="mini" type="button" id="aiPolish" title="${j.provider === 'openai' ? 'Gọi OpenAI thêm một lượt, tính phí như khi dựng' : j.provider === 'antigravity' ? 'Chạy thêm một lượt Antigravity trên Mac' : 'Chạy thêm một lượt Codex trên Mac'}">AI soát lại</button><span class="edit-bar-gap"></span><label class="check"><input type="checkbox" id="aiReviewed"> Đã đối chiếu nguồn, đáp án và xem thử</label><button class="btn" id="aiPublish" type="button" disabled>Xuất bản vào Hub</button><div id="aiReviewMsg" class="msg" role="status"></div></div>`:''}
       </form></section>`;
     $('aiCloseReview').onclick = () => { selected = null; $('aiReview').innerHTML = ''; };
     const visual = $('aiVisual') && visualEditor($('aiVisual'), draft, {editable, onChange: d => { $('aiDraft').value = JSON.stringify(d, null, 2); markDirty(); }});
     if (!editable) return;
-    function markDirty() { dirty = true; $('aiReviewed').checked = false; $('aiReviewed').disabled = true; $('aiPublish').disabled = true; $('aiPolish').disabled = true; message('aiReviewMsg','Có thay đổi chưa lưu. Lưu trước khi xuất bản.'); }
+    function markDirty() { dirty = true; $('aiPublish').disabled = true; $('aiPolish').disabled = true; message('aiReviewMsg','Có thay đổi chưa lưu. Lưu trước khi xuất bản.'); }
     $('aiDraft').oninput = () => {
       markDirty(); clearTimeout(parseTimer);
       parseTimer = setTimeout(() => { try { const d = JSON.parse($('aiDraft').value); if (Array.isArray(d?.reads)) { draft = d; visual?.set(d); } } catch {} }, 500);
     };
-    $('aiReviewed').onchange = () => { $('aiPublish').disabled = dirty || !$('aiReviewed').checked; };
     $('aiReviewForm').onsubmit = async e => {
       e.preventDefault(); $('aiSave').disabled = true;
-      try { const saved = await request('/jobs/'+j.id,'PUT',{revision:j.revision,draft:JSON.parse($('aiDraft').value)}); showReview(saved); message('aiReviewMsg','Đã lưu. Xem thử và xác nhận duyệt.'); }
+      try { const saved = await request('/jobs/'+j.id,'PUT',{revision:j.revision,draft:JSON.parse($('aiDraft').value)}); showReview(saved); message('aiReviewMsg','Đã lưu. Xem thử rồi bấm Xuất bản.'); }
       catch(e) { message('aiReviewMsg',e instanceof SyntaxError ? 'JSON chưa hợp lệ: ' + e.message : e.message,true); if($('aiSave'))$('aiSave').disabled = false; }
     };
     $('aiPolish').onclick = async () => {
@@ -212,7 +214,9 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
       try { await request('/jobs/'+j.id+'/review','POST',{revision:j.revision}); selected = null; $('aiReview').innerHTML = ''; await refresh(); message('aiJobMsg','Đã gửi AI soát lại. Bản nháp sẽ quay về Chờ duyệt khi xong, kèm danh sách thay đổi.'); }
       catch(e) { message('aiReviewMsg',e.message,true); if($('aiPolish'))$('aiPolish').disabled = false; }
     };
+    // Publishing is the review sign-off the server requires (reviewed:true).
     $('aiPublish').onclick = async () => {
+      if (!confirm('Xuất bản vào Hub? Hãy chắc bạn đã đối chiếu trích dẫn với tài liệu gốc, kiểm tra đáp án và xem thử module.')) return;
       $('aiPublish').disabled = true;
       try { await request('/jobs/'+j.id+'/publish','POST',{revision:j.revision,reviewed:true}); showReview(await request('/jobs/'+j.id)); parent.postMessage({refresh:1},location.origin); await refresh(); await onPublish(); message('aiJobMsg','Đã xuất bản vào Hub. Sửa tiếp module tại Module hiện có.'); }
       catch(e) { message('aiReviewMsg',e.message,true); if($('aiPublish'))$('aiPublish').disabled = false; }
