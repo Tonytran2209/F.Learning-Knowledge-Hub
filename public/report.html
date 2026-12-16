@@ -148,6 +148,20 @@ html.embedded body{padding-bottom:var(--dock)}
 .mini{min-height:30px;padding:0 10px;font-size:13px}
 .seg button{min-height:32px;padding:0 12px;font-size:13px}
 .ctrl input,.ctrl select{min-height:36px;font-size:13px}
+/* compact cards: tighter padding and spacing, smaller headings and numbers */
+main{gap:16px;padding-top:22px}
+.paper{padding:clamp(16px,2.2vw,22px)}
+.two{gap:16px}
+h2{font-size:18px;margin-bottom:10px}
+.headline{font-size:clamp(18px,2.2vw,21px)}
+.stats{gap:10px;margin-bottom:14px}
+.stat{padding:12px}
+.stat b{font-size:24px;margin-bottom:2px}
+ul.clean li{padding:8px 0}
+th,td{padding:8px 6px}
+.action p{font-size:16px}
+.note{padding:10px 14px;font-size:13px}
+@media(max-width:600px){.paper{padding:14px}.headline{font-size:17px}}
 </style>
 <link rel="stylesheet" href="controls.css">
 </head>
