@@ -123,8 +123,12 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
       return `${problems.map(e => `<p class="msg err">${esc(e)}</p>`).join('')}${r.reframe ? `<div class="ai-reframe-preview"><div><small>Góc nhìn ban đầu</small>${markup(r.reframe.from)}</div><div><small>Góc nhìn mới</small>${markup(r.reframe.to)}</div></div>` : ''}${renderBlocks(r.blocks)}${renderDiagram(r.diagram)}${r.reframe || r.blocks?.length || r.diagram ? '' : '<p class="small">Bài này chưa có góc nhìn, sơ đồ hay khối trình bày.</p>'}`;
     }
     const hasVisual = r => r.diagram || r.reframe || r.blocks?.length;
-    const lesson = (r, i) => `<div class="ai-visual-lesson" data-read="${i}"><h4>${esc(show(r.title, ['reads', i, 'title']))}</h4>${editable ? `<div class="ai-ed"><div class="ai-ed-fields">${readEditor(r, i)}</div><div class="ai-ed-preview">${readPreview(r)}</div></div>` : readPreview(r)}</div>`;
-    const draw = () => { root.innerHTML = data.reads.map((r, i) => editable || hasVisual(r) ? lesson(r, i) : '').join(''); };
+    // A compact list of lessons; only the one picked opens its editor (one at a time, tap again to close).
+    let sel = data.reads.length === 1 ? 0 : -1;
+    const meta = r => [r.diagram && 'Sơ đồ', r.reframe && 'Đổi góc nhìn', r.blocks?.length && `${r.blocks.length} khối`].filter(Boolean).join(' · ') || 'Chỉ có chữ';
+    const lesson = (r, i) => `<div class="ai-visual-lesson${i === sel ? ' open' : ''}" data-read="${i}"><button type="button" class="ai-read-row" data-pick="${i}" aria-expanded="${i === sel}"><span class="ai-read-n">${i + 1}</span><span class="ai-read-t"><b>${esc(show(r.title, ['reads', i, 'title']))}</b><small>${meta(r)}</small></span><span class="ai-read-go" aria-hidden="true"></span></button>
+      ${i === sel ? `<div class="ai-read-body">${editable ? `<div class="ai-ed"><div class="ai-ed-fields">${readEditor(r, i)}</div><div class="ai-ed-preview">${readPreview(r)}</div></div>` : readPreview(r)}</div>` : ''}</div>`;
+    const draw = () => { if (sel >= data.reads.length) sel = -1; root.innerHTML = `<div class="ai-read-list">${data.reads.map((r, i) => editable || hasVisual(r) ? lesson(r, i) : '').join('')}</div>`; };
     const at = path => path.slice(0, -1).reduce((o, k) => o[k], data);
     if (editable) {
       root.oninput = e => {
@@ -133,16 +137,20 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
         if ((key === 'icon' || key === 'emphasis') && !value) delete obj[key]; else obj[key] = typeof value === 'string' && stored(path) ? esc(value) : value;
         const box = root.querySelector(`[data-read="${path[1]}"]`);
         box.querySelector('.ai-ed-preview').innerHTML = readPreview(data.reads[path[1]]);
-        if (path.length === 3 && key === 'title') box.querySelector('h4').textContent = value;
+        if (path.length === 3 && key === 'title') box.querySelector('.ai-read-t b').textContent = value;
         onChange(data);
       };
-      root.onclick = e => {
+    }
+    root.onclick = e => {
+      const pick = e.target.closest('[data-pick]');
+      if (pick) { const i = +pick.dataset.pick; sel = sel === i ? -1 : i; draw(); root.querySelector(`[data-read="${i}"]`)?.scrollIntoView({block:'nearest'}); return; }
+      if (editable) {
         const b = e.target.closest('[data-drop]'); if (!b) return;
         const path = JSON.parse(b.dataset.drop), key = path.at(-1), obj = at(path);
         if (typeof key === 'number') obj.splice(key, 1); else if (html) delete obj[key]; else obj[key] = null;
         draw(); onChange(data);
-      };
-    }
+      }
+    };
     draw();
     return { set(d) { data = d; draw(); } };
   }
