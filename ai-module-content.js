@@ -20,6 +20,7 @@ const blocks = array({ anyOf: [
   tagged('beforeafter', { title: text, rows: array(object({ before: text, after: text })) }),
 ] });
 export const DRAFT_SCHEMA = object({ title: text, course: text, summary: text, tags: array(text),
+  coverage: array(object({ topic: text, source, status: {type:'string', enum:['covered','missing','verify']}, detail: text })),
   reads: array(object({ title: text, scenario: text, insights: array(text), takeaway: text, source, reframe:{anyOf:[object({from:text,to:text,source}),{type:'null'}]}, blocks, diagram:{anyOf:[diagram,{type:'null'}]} })),
   practice: array({ anyOf: [
     object({ ...base, type: { const: 'mc', type: 'string' }, question: text, choices: array(text), correctIndex: { type: 'integer' } }),
@@ -45,6 +46,14 @@ export function moduleFromDraft(d, job, sourceText = null) {
     if (sourceText && !normalize(sourceText).includes(normalize(quote))) throw new Error('Trích dẫn không tìm thấy trong tài liệu gốc: ' + location);
     return esc(job.filename + ' · ' + location);
   };
+  if (d.coverage !== undefined) {
+    for (const item of list(d.coverage, 1, 20)) {
+      plain(item?.topic, 160, 'coverage.topic');
+      plain(item.detail, 400, 'coverage.detail');
+      if (!['covered','missing','verify'].includes(item.status)) throw new Error('Trạng thái đối chiếu nguồn không hợp lệ');
+      citation(item.source);
+    }
+  }
   const title = plain(d.title, 200, 'title'), course = bounded(typeof d.course === 'string' && d.course.trim() ? d.course : (job.course || 'AI tự phân loại'), 120, 'course'), summary = plain(d.summary, 1500, 'summary');
   const tags = unique(list(d.tags, 1, 20).map(t => plain(t, 80)));
   const mapDiagram = d => {
@@ -108,7 +117,7 @@ Gợi ý tùy chọn: ${job.title || ''}. Khóa gợi ý: ${job.course || ''}. M
 Tạo 2–5 bài đọc và 3–8 bài thực hành, luôn có trắc nghiệm và phản tư. Chỉ tạo rank nếu nguồn có trình tự rõ; match khi có khái niệm; fill khi có câu kiến thức phù hợp.
 QUY CHUẨN BIÊN TẬP BẮT BUỘC (ưu tiên tài liệu nguồn về kiến thức, chỉ dùng Module 1 làm mẫu phương pháp):
 ${AUTHORING_STANDARD}
-ĐỊNH DẠNG: Mỗi read có reframe:null hoặc {from,to,source:{location,quote}}; from/to tối đa 500 ký tự. SƠ ĐỒ: diagram:null hoặc {type,title,steps:[{title,description,icon,emphasis}],axes,caption,source:{location,quote}}. Các type: ${DIAGRAM_TYPES.join(', ')}; chỉ tạo cycle khi nguồn nêu vòng lặp. Số mục: process/cycle/hub/pillars/timeline 2–6, compare 2–3, matrix đúng 4, spectrum 3–5. title tối đa 160, caption tối đa 400, title mục tối đa 80 và description tối đa 240 ký tự. icon chọn một trong: ${Object.keys(DIAGRAM_ICONS).join(', ')}, hoặc none khi không có icon hợp nghĩa. emphasis:true cho tối đa 2 mục là trọng tâm, còn lại false. axes chỉ dùng cho matrix ({x,y}) và spectrum ({x, y:null}); mỗi trục {label,from,to}, label tối đa 60, from/to tối đa 40 ký tự; loại khác axes:null. matrix xếp steps theo thứ tự: trên-trái (y cao, x thấp), trên-phải (y cao, x cao), dưới-trái, dưới-phải. spectrum xếp steps từ đầu from đến đầu to. KHỐI TRÌNH BÀY: blocks là mảng 0–3 khối, mỗi khối có type và source:{location,quote}. keypoint {title (80), text (300)}; stat {value (16, số liệu nguyên văn trong nguồn như "70%"), text (200)}; checklist {title (80), items 2–6 mục (140)}; dialogue {title (80), lines 2–8 lượt {speaker (40), text (240)}, tối đa 3 người nói}; beforeafter {title (80), rows 2–5 dòng {before, after} (160)}. Không có khối phù hợp thì blocks:[].
+ĐỊNH DẠNG: coverage gồm 1–20 mục theo thứ tự ưu tiên, mỗi mục {topic (160), source:{location,quote}, status, detail (400)}. Không bỏ mục thiếu để làm báo cáo đẹp hơn. Mỗi read có reframe:null hoặc {from,to,source:{location,quote}}; from/to tối đa 500 ký tự. SƠ ĐỒ: diagram:null hoặc {type,title,steps:[{title,description,icon,emphasis}],axes,caption,source:{location,quote}}. Các type: ${DIAGRAM_TYPES.join(', ')}; chỉ tạo cycle khi nguồn nêu vòng lặp. Số mục: process/cycle/hub/pillars/timeline 2–6, compare 2–3, matrix đúng 4, spectrum 3–5. title tối đa 160, caption tối đa 400, title mục tối đa 80 và description tối đa 240 ký tự. icon chọn một trong: ${Object.keys(DIAGRAM_ICONS).join(', ')}, hoặc none khi không có icon hợp nghĩa. emphasis:true cho tối đa 2 mục là trọng tâm, còn lại false. axes chỉ dùng cho matrix ({x,y}) và spectrum ({x, y:null}); mỗi trục {label,from,to}, label tối đa 60, from/to tối đa 40 ký tự; loại khác axes:null. matrix xếp steps theo thứ tự: trên-trái (y cao, x thấp), trên-phải (y cao, x cao), dưới-trái, dưới-phải. spectrum xếp steps từ đầu from đến đầu to. KHỐI TRÌNH BÀY: blocks là mảng 0–3 khối, mỗi khối có type và source:{location,quote}. keypoint {title (80), text (300)}; stat {value (16, số liệu nguyên văn trong nguồn như "70%"), text (200)}; checklist {title (80), items 2–6 mục (140)}; dialogue {title (80), lines 2–8 lượt {speaker (40), text (240)}, tối đa 3 người nói}; beforeafter {title (80), rows 2–5 dòng {before, after} (160)}. Không có khối phù hợp thì blocks:[].
 Nhãn from/to, nội dung khối và sơ đồ là văn bản thuần.
 Trả JSON đúng schema. Mọi bài đọc và thực hành cần source.location (trang/mục) và source.quote là trích nguyên văn ngắn, liên tục trong nguồn. Không bịa trang hoặc kiến thức. Nếu không đọc được tài liệu thì báo lỗi, không tạo bài mẫu.
 Đầu ra chỉ là văn bản thuần, không HTML/SVG, không URL bên ngoài. practice[].label là nhãn ngắn tối đa 120 ký tự; explanation giải thích đáp án cho admin. rank.steps theo thứ tự ĐÚNG; các cặp match tương ứng; mc.correctIndex bắt đầu từ 0. fill.template dùng {0},{1}...; bank không trùng, answers có trong bank và không trùng.
@@ -121,6 +130,7 @@ VÒNG SOÁT LẠI: bên dưới là BẢN NHÁP HIỆN TẠI của module này, 
 - Sơ đồ: loại phải đúng quan hệ trong nội dung (process khi có thứ tự, cycle chỉ khi nguồn nêu vòng lặp, hub khi các ý ngang hàng, pillars khi cùng nâng đỡ một năng lực; compare, matrix, spectrum, timeline đúng nghĩa của chúng). Không loại nào khớp thì diagram:null. Nhãn mục ngắn, mô tả không lặp lại nhãn, icon hợp nghĩa (không hợp thì none), emphasis chỉ cho tối đa 2 ý trọng tâm thật.
 - Khối trình bày: bỏ khối lặp lại ý chính, câu chốt hoặc phần đổi góc nhìn; stat chỉ giữ khi con số có nguyên văn trong nguồn.
 - Bài đọc và bài tập: sửa chỗ sai so với nguồn, câu quá dài khó đọc, đáp án sai, đáp án nhiễu quá dễ, câu hỏi về điều bài đọc chưa giải thích.
+- Đối chiếu lại coverage theo bản nháp đã sửa và tài liệu, giữ các mục còn thiếu hoặc cần kiểm chứng, cập nhật vị trí trong bài nếu thay đổi.
 - Trích dẫn: quote phải là đoạn nguyên văn liên tục trong nguồn.
 Giữ nguyên phần đã đúng, kể cả chỉnh sửa của admin. Không thêm kiến thức ngoài nguồn.
 notes: mỗi thay đổi một câu ngắn tiếng Việt, nói rõ bài nào và sửa gì (tối đa 12 câu, mỗi câu tối đa 200 ký tự). Không cần sửa gì thì notes:[].

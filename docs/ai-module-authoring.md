@@ -65,3 +65,9 @@ Chọn rank cho trình tự có căn cứ, match cho khái niệm/vai trò, fill
 5. JSON đúng schema và giới hạn. Không tự chọn ID, điểm XP, tracking, trạng thái duyệt hay xuất bản; Hub quản lý các phần này. Không xuất bản thay admin.
 
 Đây là hướng dẫn biên tập, không thay thế kiểm chứng chuyên môn. Admin đối chiếu nội dung, quan hệ sơ đồ, trích dẫn và đáp án trong bản nháp trước khi xuất bản. Trích dẫn tồn tại trong nguồn không tự chứng minh cách diễn giải là đúng.
+
+## Độ bao phủ nguồn
+
+1. Trước khi viết, lập danh mục những gì người học cần giữ lại từ tài liệu. Ưu tiên mô hình có tên, trình tự, nhánh quyết định, ngoại lệ và ví dụ thực hành. Gắn từng ý với vị trí và một đoạn trích nguyên văn. Gom các ý nhỏ liên quan khi tài liệu dài.
+2. Sau khi viết, đối chiếu danh mục với bài đọc, sơ đồ, câu chốt và bài tập. Giữ nguyên điều kiện, ngoại lệ và tính tùy chọn trong mọi phần. Chỉ ra kiến thức nền của từng bài tập trong bài đọc. Dùng hội thoại, checklist hoặc ví dụ trước/sau khi chúng minh họa được một hành động cụ thể.
+3. Trả kết quả đối chiếu trong coverage để admin kiểm tra. Dùng covered khi đã diễn giải và detail chỉ rõ tên bài hoặc phần tương ứng. Dùng missing khi còn bỏ sót và ghi nội dung cần bổ sung. Dùng verify khi cách diễn giải hoặc phạm vi cần xác minh, nêu rõ điểm cần kiểm tra. Giữ cả những mục còn thiếu và cập nhật báo cáo khi soát lại bản nháp.

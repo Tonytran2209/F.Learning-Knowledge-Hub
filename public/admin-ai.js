@@ -180,6 +180,8 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
     const hasVisual = r => r.diagram || r.reframe || r.blocks?.length;
     const diagrams = j.draft.reads.filter(r=>r.diagram), reframes=j.draft.reads.filter(r=>r.reframe);
     const citations = [...reframes.map(r=>({title:'Đổi góc nhìn · '+r.title,source:r.reframe.source})), ...diagrams.map(r=>({title:'Sơ đồ · '+r.diagram.title,source:r.diagram.source})), ...j.draft.reads.flatMap(r=>(r.blocks||[]).filter(b=>b.source).map(b=>({title:'Khối '+b.type+' · '+r.title,source:b.source}))), ...j.draft.reads.map(r => ({title:r.title,source:r.source})), ...j.draft.practice.map(p => ({title:p.label,source:p.source}))];
+    const coverage = j.draft.coverage || [];
+    const coverageStatus = {covered:'Đã diễn giải', missing:'Còn thiếu', verify:'Cần kiểm chứng'};
     const notes = j.review_notes || [];
     const cost = j.provider === 'openai' ? 'Gọi OpenAI thêm một lượt, tính phí như khi dựng' : j.provider === 'antigravity' ? 'Chạy thêm một lượt Antigravity trên Mac' : 'Chạy thêm một lượt Codex trên Mac';
     $('aiReview').innerHTML = `<section class="paper ai-builder ai-review"><div class="edit-head"><div class="edit-head-title"><h2>${esc(j.draft.title)}</h2><p class="small">${statuses[j.status]} · ${esc(j.filename || '')}</p></div>
@@ -192,6 +194,9 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
       ${editable ? '' : '<p class="small">Đây là bản AI gốc lúc xuất bản. Sửa module đang chạy tại <b>Module hiện có</b> phía trên.</p>'}
       <form id="aiReviewForm">
       ${editable || draft.reads.some(hasVisual) ? `<section class="ai-diagram-preview"><h3>${editable ? 'Bài đọc · sửa trực tiếp' : 'Góc nhìn, khối trình bày &amp; sơ đồ'}</h3>${editable ? '<p class="small">Sửa chữ, icon, điểm nhấn hoặc loại sơ đồ; bản xem thử cập nhật ngay. Thêm/bớt mục hoặc sửa bài tập trong phần JSON bên dưới.</p>' : ''}<div id="aiVisual"></div></section>` : ''}
+      ${coverage.length ? `<details class="ai-disclosure" open><summary>AI đối chiếu độ bao phủ (${coverage.filter(c=>c.status==='covered').length}/${coverage.length} mục đã diễn giải)</summary>
+        <p class="small">Đánh giá do AI cung cấp. Kiểm tra lại nếu bạn đã sửa nội dung bản nháp.</p>
+        <ul>${coverage.map(c=>`<li><b>${esc(coverageStatus[c.status])} · ${esc(c.topic)}</b><br>${esc(c.detail)}<br><span class="small">${esc(c.source.location)} · <q>${esc(c.source.quote)}</q></span></li>`).join('')}</ul></details>` : ''}
       <details class="ai-disclosure ai-citations"><summary>Đối chiếu trích dẫn (${citations.length} trích dẫn)</summary>${citations.map(c=>`<p><b>${esc(c.title)} · ${esc(c.source.location)}</b><br><q>${esc(c.source.quote)}</q></p>`).join('')}</details>
       <details class="ai-disclosure ai-json"><summary>Sửa bằng JSON (bài tập, đáp án, thêm/bớt mục)</summary><div class="ai-disclosure-body"><label for="aiDraft">Nội dung JSON</label><textarea id="aiDraft" class="code" spellcheck="false" ${editable?'':'readonly'}>${esc(JSON.stringify(j.draft,null,2))}</textarea></div></details>
       </form></section>`;
