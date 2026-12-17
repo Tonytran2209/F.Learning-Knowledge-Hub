@@ -339,6 +339,10 @@ details{padding:4px 0}
 .xp{margin-top:12px;font-size:13px}
 .xp div{padding:3px 0}
 .ms{gap:8px}
+/* "Mới" label and in-progress note for modules */
+.badge.new{background:var(--coralfill);color:#1f2433;vertical-align:1px}
+.item b .badge{font-size:11px;line-height:18px;margin-left:4px}
+.libProg{color:var(--ink);font-weight:500}
 /* Race bottom cards: heading clear of the first row, no stretched empty card, even rhythm */
 .raceBottom{align-items:start}
 .raceBottom h3{margin:0 0 8px}
@@ -372,6 +376,16 @@ function setContent(c){
  byId=Object.fromEntries(ALL.map(x=>[x.id,x]));TAGN=Object.fromEntries(ALL.map(u=>[u.id,u.tags.map(norm).filter(Boolean)]));
 }
 const modOf=unit=>MODS.find(m=>m.unit===unit); // units that are taught by a course module open the Course tab
+// "Mới": opened to learners in the last 14 days and not started yet.
+const isNewMod=m=>!m.done&&!m.n&&m.publishedAt>Date.now()-14*864e5;
+// One order for every module suggestion (home cards, "Gợi ý hôm nay", Pip): in progress → teammates learning →
+// new (newest first) → the rest in course order; finished last.
+const modRank=m=>m.done?4:m.n?0:m.team?1:isNewMod(m)?2:3;
+const orderMods=list=>list.map((m,i)=>({m,i})).sort((a,b)=>modRank(a.m)-modRank(b.m)||(b.m.team||0)-(a.m.team||0)||(modRank(a.m)===2?b.m.publishedAt-a.m.publishedAt:0)||a.i-b.i).map(x=>x.m);
+// "Gợi ý hôm nay": the next module, the newest unread AI post, then the following module or a library unit not done yet.
+function todayPicks(done){const ms=orderMods(MODS).filter(m=>!m.done&&byId[m.unit]).map(m=>m.unit);
+ const ai=AI.filter(a=>a.src!=='gap'&&!done[a.id]).map(a=>a.id),units=UNITS.filter(u=>!done[u.id]&&!modOf(u.id)).map(u=>u.id);
+ return [...new Set([ms[0]||quickPick(done),ai[0],ms[1]||units[0],...ai.slice(1),...units])].filter(Boolean).slice(0,3)}
 const PILLARS={ai:{n:'Làm việc với AI',col:'var(--ai)',d:'Làm việc hôm nay nhanh hơn, tốt hơn — cập nhật mỗi tuần.'},core:{n:'Kiến thức nền tảng',col:'var(--core)',d:'Nền móng chung mà mọi F.er cùng đứng trên.'},deep:{n:'Học chuyên sâu',col:'var(--deep)',d:'Đi xa hơn trong vai trò của bạn: bán hàng, account, quản lý.'}};
 const DOT={ai:'AI',core:'N',deep:'S'};
 const SRC={sample:'Mẫu',skill:'Skill nội bộ',gap:'Chưa ban hành'};
@@ -383,7 +397,7 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/�
 function score(q){const n=' '+norm(q)+' ';return ALL.map(u=>{let s=0;TAGN[u.id].forEach(t=>{if(n.includes(' '+t+' '))s+=t.includes(' ')?3:2});return{u,s}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s)}
 const opt=(kind,title,ids,why,extra={})=>({kind,title,ids,why,...extra});
 const mins=ids=>ids.reduce((a,i)=>a+byId[i].m,0);
-function quickPick(done){const m=MODS.find(x=>!x.done&&byId[x.unit]);if(m)return m.unit;const ai=AI.find(a=>a.src!=='gap'&&!done[a.id]);if(ai)return ai.id;return(UNITS.find(u=>!done[u.id])||ALL[0]).id}
+function quickPick(done){const m=orderMods(MODS).find(x=>!x.done&&byId[x.unit]);if(m)return m.unit;const ai=AI.find(a=>a.src!=='gap'&&!done[a.id]);if(ai)return ai.id;return(UNITS.find(u=>!done[u.id])||ALL[0]).id}
 const kindOf=u=>u.p==='ai'?'ai':'single';
 const STARTERS=['Giúp tôi làm việc thông minh hơn với AI','Tôi đang gặp khó khăn trong công việc','Tôi muốn phát triển một kỹ năng mới','Tôi không biết hôm nay nên học gì'];
 const XSELL=['x-silent','x-sig','x-time','x-dem'],XSELL_L=['Hiểu sự im lặng của khách','Nhận ra tín hiệu liên quan','Chọn đúng thời điểm','Xác định cơ hội tiếp theo'];
@@ -538,15 +552,15 @@ function App(){
 function Home({me,ui,go,send,open,rank,rankList,toggleSave,typing}){
  const [q,setQ]=useState('');const [tab,setTab]=useState('cont');
  const goalDone=me.todayMin>=me.user.goal;
- const greet=goalDone?'Hôm nay bạn đã đạt mục tiêu. Còn điều gì bạn tò mò không?':ui.cont&&byId[ui.cont]&&!me.done[ui.cont]?`Học tiếp “${byId[ui.cont].t}” nhé? Bạn sắp xong rồi.`:`Chào ${me.user.name.split(' ').pop()}, mình là Pip. Kể mình nghe bạn đang làm gì — mình sẽ tìm phần nhỏ nhất mà hữu ích nhất để học.`;
- const lists={cont:ui.cont&&byId[ui.cont]&&!me.done[ui.cont]?[ui.cont]:[],today:[quickPick(me.done),...AI.filter(a=>a.src!=='gap'&&!me.done[a.id]).map(a=>a.id)].filter((v,i,a)=>a.indexOf(v)===i).slice(0,3),saved:ui.saved.filter(i=>byId[i]),recent:me.recent.filter(i=>byId[i])};
+ const freshMod=orderMods(me.modules).find(isNewMod);
+ const greet=goalDone?'Hôm nay bạn đã đạt mục tiêu. Còn điều gì bạn tò mò không?':ui.cont&&byId[ui.cont]&&!me.done[ui.cont]?`Học tiếp “${byId[ui.cont].t}” nhé? Bạn sắp xong rồi.`:freshMod?`Có khóa mới cho bạn: “${freshMod.title}”. Mở thử vài phút nhé?`:`Chào ${me.user.name.split(' ').pop()}, mình là Pip. Kể mình nghe bạn đang làm gì — mình sẽ tìm phần nhỏ nhất mà hữu ích nhất để học.`;
+ const lists={cont:ui.cont&&byId[ui.cont]&&!me.done[ui.cont]?[ui.cont]:[],today:todayPicks(me.done),saved:ui.saved.filter(i=>byId[i]),recent:me.recent.filter(i=>byId[i])};
  const pct=Math.min(100,Math.round(me.todayMin/me.user.goal*100));
  // AI is newest first; the big card goes to the newest one this learner hasn't read
  const aiOrder=[...AI.filter(a=>!me.done[a.id]),...AI.filter(a=>me.done[a.id])];
  const feat=aiOrder[0],side=aiOrder.slice(1,4);
- // in-progress modules first, then not started, then done; within each, more teammates learning first; show 2 until expanded
- const rankMod=m=>m.done?2:m.n?0:1;
- const mods=me.modules.filter(m=>!m.done||me.modules.length<3).map((m,i)=>[m,i]).sort((a,b)=>rankMod(a[0])-rankMod(b[0])||(b[0].team||0)-(a[0].team||0)||a[1]-b[1]).map(x=>x[0]);
+ // same order as every other module suggestion; show 2 until expanded
+ const mods=orderMods(me.modules.filter(m=>!m.done||me.modules.length<3));
  const [allMods,setAllMods]=useState(false);const shownMods=allMods?mods:mods.slice(0,2);
  const openAI=a=>open({kind:'ai',title:a.t,ids:[a.id]},'home');
  const next=rankList[rank-2];
@@ -564,7 +578,7 @@ function Home({me,ui,go,send,open,rank,rankList,toggleSave,typing}){
 
  <section className="band"><div className="wrap">
   ${shownMods.map(m=>html`<div key=${m.id} className="paper mod"><span className="tape t3"></span>
-   <div><span className="cat">${m.done?'Đã hoàn thành':m.n?'Đang học':'Khóa đang mở'}</span><h2>${m.title}</h2>
+   <div><span className="cat">${m.done?'Đã hoàn thành':m.n?'Đang học':'Khóa đang mở'}</span>${isNewMod(m)&&html` <span className="badge new">Mới</span>`}<h2>${m.title}</h2>
     <p className="small" style=${{margin:0}}>${m.done?'Bạn đã hoàn thành module này ✓':`${m.n}/${m.total} hành động · hoàn thành khi đạt ${m.target}`}${m.team?` · ${m.team} người trong team đang học`:''}</p></div>
    <button className="btn" onClick=${()=>openCourse(m.id)}>${m.done?'Xem lại':m.n?'Học tiếp':'Bắt đầu học'}</button></div>`)}
   ${mods.length>2&&html`<div className="modMore"><button className="btn ghost" aria-expanded=${allMods} onClick=${()=>setAllMods(v=>!v)}>${allMods?'Thu gọn':`Xem thêm ${mods.length-2} khóa`}</button></div>`}
@@ -697,7 +711,7 @@ function Library({me,open}){
   ${!items.length&&html`<p className="small" style=${{marginTop:16}}>${q?'Không có kết quả. Thử hỏi Pip, nhu cầu của bạn sẽ được ghi lại cho L&D.':'Nội dung ở mục này đang được L&D chuẩn bị. Bạn có thể hỏi Pip để ghi lại điều bạn muốn học.'}</p>`}
   ${Object.entries(groups).map(([g,cs])=>html`<div key=${g} style=${{marginTop:24}}><h3 style=${{marginBottom:4}}>${g}</h3>
    ${Object.entries(cs).map(([c,us])=>html`<details key=${c} open=${us.length<=3||!!q}><summary>${c} <span className="small">${us.filter(u=>me.done[u.id]).length}/${us.length} đã xong</span></summary>
-    ${us.map(u=>html`<div key=${u.id} className="item">${dotFor(u)}<button style=${{flex:1,textAlign:'left'}} onClick=${()=>open({kind:kindOf(u),title:u.t,ids:[u.id]},'library')}><b>${u.t}</b><span className="small">${u.s||u.why||''} · ${u.m} phút${me.done[u.id]?' · ✓':''}</span></button></div>`)}</details>`)}</div>`)}
+    ${us.map(u=>html`<div key=${u.id} className="item">${dotFor(u)}<button style=${{flex:1,textAlign:'left'}} onClick=${()=>open({kind:kindOf(u),title:u.t,ids:[u.id]},'library')}><b>${u.t}${modOf(u.id)&&isNewMod(modOf(u.id))&&html` <span className="badge new">Mới</span>`}</b><span className="small">${modOf(u.id)&&!me.done[u.id]&&modOf(u.id).n?html`<span className="libProg">Đang học ${modOf(u.id).n}/${modOf(u.id).total} hoạt động</span> · `:''}${u.s||u.why||''} · ${u.m} phút${me.done[u.id]?' · ✓':''}</span></button></div>`)}</details>`)}</div>`)}
  </div></section>`;
 }
 

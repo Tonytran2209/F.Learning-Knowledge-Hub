@@ -38,7 +38,7 @@ test('XP once per item, module auto-completes at 70%, report aggregates', () => 
   assert.equal(buildMe(a).modules[0].done, false);
   recordEvent(a, { type: acts[COURSE.target - 1][0], item: acts[COURSE.target - 1][1], correct: false });
   const me = buildMe(a);
-  assert.deepEqual(me.modules[0], { id: 'comm-m1', unit: 'comm-inner', title: 'Khóa Giao tiếp · Module 1: Xây dựng nền tảng nội tâm', total: 13, target: 10, n: 10, done: true, team: 0 });
+  assert.deepEqual(me.modules[0], { id: 'comm-m1', unit: 'comm-inner', title: 'Khóa Giao tiếp · Module 1: Xây dựng nền tảng nội tâm', total: 13, target: 10, n: 10, done: true, team: 0, publishedAt: 0 });
   assert.ok(me.done[COURSE.unit]);
   assert.equal(me.xp, 5 + 3 * 5 + 7 * 10 + 30);
   beat(a, 'comm-m1');

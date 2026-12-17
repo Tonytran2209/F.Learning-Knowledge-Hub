@@ -55,6 +55,8 @@ CREATE TABLE IF NOT EXISTS login_tokens(hash TEXT PRIMARY KEY, email TEXT NOT NU
 const q = (sql, ...a) => db.prepare(sql).all(...a);
 const one = (sql, ...a) => db.prepare(sql).get(...a);
 const run = (sql, ...a) => db.prepare(sql).run(...a);
+// When a module was first opened to learners (0 = before this was tracked); drives the "Mới" label in the Hub.
+if (!q('PRAGMA table_info(modules)').some(c => c.name === 'published_at')) db.exec('ALTER TABLE modules ADD COLUMN published_at INTEGER NOT NULL DEFAULT 0');
 
 /* ---------- Pip with OpenAI (optional: OPENAI_API_KEY; model via OPENAI_MODEL) ---------- */
 // The model only picks items from the Hub's own catalogue (by id) and writes one or two warm sentences.
@@ -151,7 +153,7 @@ if (!one(`SELECT 1 v FROM meta WHERE key='diagrams-v3'`)) {
   if (n) console.log(`diagrams: ${n} Module 1 drawings moved to the shared renderer`);
 }
 let MODS = [];
-const loadModules = () => { MODS = q('SELECT id, published, json FROM modules ORDER BY sort, id').map(r => ({ ...moduleInfo(JSON.parse(r.json)), published: !!r.published })); };
+const loadModules = () => { MODS = q('SELECT id, published, published_at, json FROM modules ORDER BY sort, id').map(r => ({ ...moduleInfo(JSON.parse(r.json)), published: !!r.published, publishedAt: r.published_at })); };
 loadModules();
 const modById = id => MODS.find(m => m.id === id);
 const published = () => MODS.filter(m => m.published);
@@ -335,7 +337,7 @@ export function buildMe(u) {
     user: pub(u), xp, weekXp, days, streak: cur, longest: longestStreak(days),
     todayMin: Math.floor(one('SELECT COALESCE(SUM(seconds),0) v FROM activity WHERE user_id=? AND day=?', u.id, today).v / 60),
     done, badges: badgesFor(stats),
-    modules: MODS.filter(m => completed.has(m.id) || (m.published && seesModule(u, m, counts[m.id] > 0))).map(m => ({ id: m.id, unit: m.unit, title: m.title, total: m.total, target: m.target, n: counts[m.id] || 0, done: completed.has(m.id), team: teamLearning[m.id] || 0 })),
+    modules: MODS.filter(m => completed.has(m.id) || (m.published && seesModule(u, m, counts[m.id] > 0))).map(m => ({ id: m.id, unit: m.unit, title: m.title, total: m.total, target: m.target, n: counts[m.id] || 0, done: completed.has(m.id), team: teamLearning[m.id] || 0, publishedAt: m.publishedAt || 0 })),
     recent: q(`SELECT item FROM events WHERE user_id=? AND type IN ('ai_read','unit_complete') GROUP BY item ORDER BY MAX(ts) DESC LIMIT 8`, u.id).map(r => r.item),
     shares: q('SELECT id, text, status, created_at FROM shares WHERE user_id=? ORDER BY id DESC', u.id),
     gaps: q(`SELECT meta, day FROM events WHERE user_id=? AND type='ask_gap' ORDER BY id DESC LIMIT 20`, u.id).map(r => ({ t: JSON.parse(r.meta || '{}').text || '', d: r.day })),
@@ -657,8 +659,9 @@ async function admin(req, res, url, me) {
       if (lost.length) return send(res, 409, { error: `Học viên đã làm các mục ${lost.join(', ')} — bỏ chúng đi sẽ mất tiến độ của họ. Lưu lần nữa để vẫn tiếp tục.`, lost });
     }
     const sort = old ? one('SELECT sort v FROM modules WHERE id=?', d.id).v : one('SELECT COALESCE(MAX(sort),0)+1 v FROM modules').v;
-    run(`INSERT INTO modules(id,sort,published,json,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET published=excluded.published, json=excluded.json, updated_at=excluded.updated_at`,
-      d.id, sort, b.published ? 1 : 0, JSON.stringify(d), Date.now());
+    run(`INSERT INTO modules(id,sort,published,json,updated_at,published_at) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET published=excluded.published, json=excluded.json, updated_at=excluded.updated_at,
+      published_at=CASE WHEN excluded.published=1 AND modules.published=0 AND modules.published_at=0 THEN excluded.published_at ELSE modules.published_at END`,
+      d.id, sort, b.published ? 1 : 0, JSON.stringify(d), Date.now(), b.published ? Date.now() : 0);
     loadModules();
     return send(res, 200, { ok: true });
   }

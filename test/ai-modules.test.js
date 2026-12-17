@@ -100,7 +100,7 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   assert.equal(review.revision,2);
   assert.equal((await call('/api/admin/ai/jobs/'+id+'/publish',{method:'POST',body:{revision:1,reviewed:true}})).status,409);
   assert.equal((await call('/api/admin/ai/jobs/'+id+'/publish',{method:'POST',body:{revision:review.revision,reviewed:true}})).status,200);
-  const catalog=db.prepare('SELECT * FROM content WHERE id=?').get('u-'+moduleId);assert.equal(catalog.hidden,0);assert.equal(JSON.parse(catalog.json).t,draft.title);assert.equal(JSON.parse(catalog.json).g,draft.course);assert.equal(JSON.parse(catalog.json).p,'core');
+  const catalog=db.prepare('SELECT * FROM content WHERE id=?').get('u-'+moduleId);assert.equal(catalog.hidden,0);assert.equal(JSON.parse(catalog.json).t,draft.title);assert.equal(JSON.parse(catalog.json).g,draft.course);assert.ok(db.prepare('SELECT published_at v FROM modules WHERE id=?').get(moduleId).v>0);assert.equal(JSON.parse(catalog.json).p,'core');
   assert.equal((await call('/api/module?id='+moduleId,{role:'learner'})).status,200);
   const savedAI=ai.complete;ai.complete=async messages=>{assert.ok(messages[0].content.includes('u-'+moduleId+' |'));assert.ok(messages[0].content.includes('khóa học tương tác đang mở'));return{say:'Học bài lắng nghe',picks:[{id:'u-'+moduleId,why:'Phù hợp'}]}};
   const pip=await askPip(learner,{text:'Lắng nghe thế nào?'});ai.complete=savedAI;assert.equal(pip.recs[0].id,'u-'+moduleId);
@@ -145,6 +145,12 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   await putU(['BD']);assert.equal(await seesUnitNow(),true);assert.equal((await call('/api/module?id=team-u',{role:'learner'})).status,200);
   await putU(['BD'],false);assert.equal(await seesUnitNow(),false,'unit hides while its module is off');
   await putU(['BD']);assert.equal(await seesUnitNow(),true,'and comes back when it is on again');
+  // publishedAt is set the first time a module opens to learners and survives later off/on and edits.
+  const firstOpen=buildMe(learner).modules.find(m=>m.id==='team-u').publishedAt;assert.ok(firstOpen>0);
+  await putU(['BD'],false);await putU(['BD']);assert.equal(buildMe(learner).modules.find(m=>m.id==='team-u').publishedAt,firstOpen);
+  assert.equal((await call('/api/admin/modules/'+moduleId,{method:'PUT',body:{data:edited,published:true}})).status,200);
+  db.prepare('UPDATE modules SET published_at=0 WHERE id=?').run(moduleId);await call('/api/admin/modules/'+moduleId,{method:'PUT',body:{data:edited,published:true}});
+  assert.equal(db.prepare('SELECT published_at v FROM modules WHERE id=?').get(moduleId).v,0,'re-saving a module that was already open does not make it new');
   // Pip: only what this learner may see; finished items are marked and ranked after fresh ones.
   await putU(['Account']);const savedPip=ai.complete;let sent='';
   ai.complete=async messages=>{sent=messages[0].content;return{say:'Đây',picks:[{id:'u-'+moduleId,why:'a'},{id:uid,why:'b'},{id:'u-team-hidden',why:'c'}],need:false}};

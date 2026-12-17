@@ -116,7 +116,7 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
     const unit = { t: m.title, p: m.aiCatalog.pillar === 'deep' ? 'deep' : 'core', g: m.aiCatalog.group || m.course || 'Khóa học', c: m.course, s: m.aiCatalog.summary, tags: m.aiCatalog.tags, m: Math.max(5, m.reads.length * 3 + m.practice.length * 2) };
     db.exec('BEGIN');
     try {
-      run('UPDATE modules SET published=1,updated_at=? WHERE id=?', Date.now(), m.id);
+      run('UPDATE modules SET published=1,updated_at=?,published_at=CASE WHEN published=0 AND published_at=0 THEN ? ELSE published_at END WHERE id=?', Date.now(), Date.now(), m.id);
       run(`INSERT INTO content(id,kind,sort,hidden,json,updated_at) VALUES(?,'unit',?,0,?,?) ON CONFLICT(id) DO UPDATE SET hidden=0,json=excluded.json,updated_at=excluded.updated_at`, m.unit, one('SELECT COALESCE(MAX(sort),0)+1 n FROM content').n, JSON.stringify(unit), Date.now());
       run("UPDATE ai_module_jobs SET status='published',revision=revision+1,updated_at=? WHERE id=?", Date.now(), j.id);
       db.exec('COMMIT');
