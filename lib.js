@@ -34,6 +34,13 @@ export function moduleError(m) {
     if (p.type === 'mc' && !(pairs(p.opts) && p.opts.some(([o]) => o === p.ans))) return `${at}: ans phải là id của một lựa chọn trong opts`;
     if (p.type === 'fill' && !(txt(p.tpl) && Array.isArray(p.bank) && Array.isArray(p.ans) && (p.tpl.match(/\{\d+\}/g) || []).length === p.ans.length && p.ans.every(a => p.bank.includes(a)))) return `${at}: số chỗ trống {0},{1}… phải bằng số đáp án, và đáp án phải có trong bank`;
   }
+  if (m.more !== undefined) { // Đọc thêm: optional, no XP, shown as title · source · description
+    if (!Array.isArray(m.more) || m.more.length > 20) return 'more (Đọc thêm) phải là mảng, tối đa 20 mục';
+    for (const [i, x] of m.more.entries()) {
+      if (!x || typeof x !== 'object' || !txt(x.t)) return `more ${i + 1}: thiếu tiêu đề t`;
+      if ((x.s != null && typeof x.s !== 'string') || (x.d != null && typeof x.d !== 'string')) return `more ${i + 1}: s (nguồn) và d (mô tả) phải là chữ`;
+    }
+  }
   if (!seen.size) return 'Module cần ít nhất một hoạt động';
   return null;
 }

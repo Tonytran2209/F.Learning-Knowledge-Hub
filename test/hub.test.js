@@ -117,6 +117,10 @@ test('rate limit, merge keeps XP once, module validation', () => {
   assert.equal(moduleError(M1), null);
   assert.match(moduleError({ ...M1, practice: [...M1.practice, { id: 'mcx', type: 'mc', q: 'Q?', opts: [['a', 'A']], ans: 'b' }] }), /ans/);
   assert.match(moduleError({ ...M1, reads: [...M1.reads, M1.reads[0]] }), /trùng/);
+  assert.equal(moduleError({ ...M1, more: [] }), null);
+  assert.match(moduleError({ ...M1, more: [{ s: 'Nguồn' }] }), /more 1: thiếu tiêu đề/);
+  assert.match(moduleError({ ...M1, more: [{ t: 'Bài', d: 5 }] }), /more 1: s \(nguồn\)/);
+  assert.match(moduleError({ ...M1, more: 'x' }), /more \(Đọc thêm\)/);
 });
 
 test('Pip AI: only visible catalogue ids survive, no pick means a recorded learning need', async () => {
