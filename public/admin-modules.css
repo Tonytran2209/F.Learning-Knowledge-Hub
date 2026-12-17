@@ -192,3 +192,10 @@
 .team-dd-menu .check input,.module-workspace .team-dd-menu .check input{width:16px;min-height:16px;height:16px;margin:0;flex:none}
 #aiForm .team-pick{margin:14px 0 8px}
 .team-dd>summary::before{display:none}
+.ai-catalog{margin:0 0 20px;padding:14px 16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
+.ai-catalog h3{margin:0 0 4px}
+.ai-catalog>.small{margin:0 0 10px}
+.ai-catalog-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+.ai-catalog #aiTagCount{margin:4px 0 0}
+@media(max-width:640px){.ai-catalog-grid{grid-template-columns:minmax(0,1fr)}}
+.ai-catalog label[for=aiTags]{display:block;margin-top:12px}

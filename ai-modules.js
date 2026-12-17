@@ -53,7 +53,9 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
     const ahead = q("SELECT id FROM ai_module_jobs WHERE provider=? AND status IN ('queued','running') AND id<>? AND (status='running' OR created_at<? OR (created_at=? AND id<?))"+(j.provider!=='openai'?' AND owner=?':''),j.provider,j.id,j.created_at,j.created_at,j.id,...(j.provider!=='openai'?[j.owner]:[])).length;
     return {...j,server_now:Date.now(),estimated_ms:expected,estimate_samples:samples.length,queue_ahead:ahead,waiting_connection:j.status==='queued'&&!online};
   };
-  const namingContext = () => q('SELECT json FROM modules ORDER BY published DESC,sort LIMIT 40').map(r=>{try{const m=JSON.parse(r.json);return {title:String(m.title||'').slice(0,200),course:String(m.course||'').slice(0,120),summary:String(m.aiCatalog?.summary||'').slice(0,500)}}catch{return null}}).filter(Boolean);
+  // Library groups (heading + pillar) the AI should reuse instead of inventing near-duplicates.
+  const libraryGroups = () => { const seen = new Map(); q("SELECT json FROM content WHERE kind='unit' AND hidden=0 ORDER BY sort").forEach(r => { try { const u = JSON.parse(r.json); if (u.g && !seen.has(u.g)) seen.set(u.g, u.p === 'deep' ? 'deep' : 'core'); } catch {} }); return [...seen].slice(0, 60).map(([group, pillar]) => ({ group: group.slice(0, 120), pillar })); };
+  const namingContext = () => ({ modules: q('SELECT json FROM modules ORDER BY published DESC,sort LIMIT 40').map(r=>{try{const m=JSON.parse(r.json);return {title:String(m.title||'').slice(0,200),course:String(m.course||'').slice(0,120),summary:String(m.aiCatalog?.summary||'').slice(0,500)}}catch{return null}}).filter(Boolean), groups: libraryGroups() });
   const prompt = j => { const ctx = {...j,naming_context:JSON.parse(j.naming_context||'[]')}; return j.pass === 'review' ? reviewPrompt(ctx, JSON.parse(j.draft)) : generationPrompt(ctx); };
   const schema = j => j.pass === 'review' ? REVIEW_SCHEMA : DRAFT_SCHEMA;
   // A failed review pass keeps the previous draft reviewable instead of losing it to 'failed'.
@@ -111,7 +113,7 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
   const publish = j => {
     const m = JSON.parse(one('SELECT json FROM modules WHERE id=?', j.module_id)?.json || 'null');
     if (!m) throw fail(409, 'Bản nháp chưa sẵn sàng');
-    const unit = { t: m.title, p: 'core', g: 'Khóa học', c: m.course, s: m.aiCatalog.summary, tags: m.aiCatalog.tags, m: Math.max(5, m.reads.length * 3 + m.practice.length * 2) };
+    const unit = { t: m.title, p: m.aiCatalog.pillar === 'deep' ? 'deep' : 'core', g: m.aiCatalog.group || m.course || 'Khóa học', c: m.course, s: m.aiCatalog.summary, tags: m.aiCatalog.tags, m: Math.max(5, m.reads.length * 3 + m.practice.length * 2) };
     db.exec('BEGIN');
     try {
       run('UPDATE modules SET published=1,updated_at=? WHERE id=?', Date.now(), m.id);
@@ -177,7 +179,7 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
       if (jm) {
         let j = get(jm[1]);
         if (jm[2] === 'source' && method === 'GET') { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(j.filename), 'Cache-Control': 'no-store' }); return res.end(Buffer.from(j.source)); }
-        if (!jm[2] && method === 'GET') return send(res, 200, publicJob(j));
+        if (!jm[2] && method === 'GET') return send(res, 200, { ...publicJob(j), library_groups: libraryGroups() });
         if (!jm[2] && method === 'DELETE') { if (j.status === 'running') throw fail(409, 'Chờ công việc hoàn tất trước khi xóa'); run('DELETE FROM modules WHERE id=? AND published=0',j.module_id);run('DELETE FROM ai_module_jobs WHERE id=?', j.id);loadModules(); return send(res, 200, { ok: true }); }
         if (jm[2] === 'retry' && method === 'POST') { if (j.status !== 'failed') throw fail(409, 'Chỉ thử lại công việc bị lỗi'); run("UPDATE ai_module_jobs SET status='queued',stage='queued',started_at=NULL,completed_at=NULL,error='',updated_at=? WHERE id=?", Date.now(), j.id); setImmediate(pump); return send(res, 202, { ok: true }); }
         if (jm[2] === 'review' && method === 'POST') {
@@ -192,7 +194,7 @@ export function createModuleBuilder({ db, send, readBody, loadModules, limited }
           const b = await readBody(req, 256000);j=get(j.id);
           if (j.status !== 'review' || b.revision !== j.revision) throw fail(409, 'Bản nháp đã thay đổi hoặc không còn chờ duyệt. Tải lại trước khi lưu.');
           if (jm[2] === 'publish') { if (b.reviewed !== true) throw fail(400, 'Cần xác nhận đã duyệt nội dung và đáp án'); return send(res, 200, publish(j)); }
-          installDraft(j, b.draft); return send(res, 200, publicJob(get(j.id)));
+          installDraft(j, b.draft); return send(res, 200, { ...publicJob(get(j.id)), library_groups: libraryGroups() });
         }
       }
       throw fail(404, 'Không tìm thấy');

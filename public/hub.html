@@ -416,7 +416,8 @@ function recommendRaw(text,done){
   return{mood:'think',say:'Nguyên tắc làm việc với AI của F.Learning chưa được ban hành, nên mình sẽ không đoán. Mình đã ghi lại câu hỏi của bạn — trong lúc chờ, hãy hỏi lead trước khi đưa tài liệu của khách vào công cụ AI.',gap:text};
  const r=score(text);
  if(!r.length||r[0].s<2)return{mood:'think',say:'Mình chưa tìm thấy nội dung nào trong Knowledge Hub của F.Learning nói về chuyện này — và mình sẽ không bịa ra. Mình đã ghi lại thành một nhu cầu học để L&D thấy mọi người đang cần gì.',gap:text,chips:[STARTERS[3],'Xem cập nhật AI tuần này']};
- const top=r.filter(x=>x.s>=r[0].s-1).slice(0,4).map(x=>x.u);
+ // among the best matches, items not finished yet come first; finished ones only fill in
+ const near=r.filter(x=>x.s>=r[0].s-1),top=[...near.filter(x=>!done[x.u.id]),...near.filter(x=>done[x.u.id])].slice(0,4).map(x=>x.u);
  const growth=/gioi hon|cai thien|tro thanh|phat trien|nang cao|hoc them|su nghiep|ky nang/.test(q);
  if(growth&&top.length>=3){const ids=top.map(u=>u.id);return{mood:'happy',say:'Đây là mục tiêu rộng hơn, nên mình dựng một lộ trình ngắn từ những gì đang có:',recs:[opt('pathway',`Lộ trình: ${text.replace(/[.?!]$/,'')}`,ids,'Đi từ nền tảng đến áp dụng.',{labels:ids.map((i,n)=>`Bước ${n+1} · ${byId[i].t}`)}),opt(kindOf(byId[ids[0]]),`Bắt đầu với: ${byId[ids[0]].t}`,[ids[0]],'Chỉ phần đầu tiên.')]}}
  const best=top[0];const alt=top.slice(1,3);

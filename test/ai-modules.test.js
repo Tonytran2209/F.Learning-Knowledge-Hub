@@ -45,6 +45,9 @@ test('draft mapping rejects bad answers/citations and makes model text safe for 
   bad.reads[0].source={location:'Mục 9',quote:'Nội dung không có'};assert.throws(()=>moduleFromDraft(bad,job,source),/Trích dẫn/);
   const longLabel=structuredClone(draft);longLabel.practice[0].label='Thực hành kỹ năng lắng nghe chủ động và đặt câu hỏi làm rõ trong các buổi họp với khách hàng và đồng nghiệp để tránh hiểu nhầm';
   assert.ok(moduleFromDraft(longLabel,job,source).practice[0].label.length<=120);
+  // Library placement: AI picks group + pillar; older drafts without them fall back to the course and Kiến thức nền tảng.
+  assert.deepEqual((({group,pillar})=>({group,pillar}))(moduleFromDraft(draft,job,source).aiCatalog),{group:draft.course,pillar:'core'});
+  assert.deepEqual((({group,pillar})=>({group,pillar}))(moduleFromDraft({...draft,group:'Kỹ năng mềm · Giao tiếp',pillar:'deep'},job,source).aiCatalog),{group:'Kỹ năng mềm · Giao tiếp',pillar:'deep'});
   const emptyCourse=structuredClone(draft);emptyCourse.course='  ';
   assert.equal(moduleFromDraft(emptyCourse,{...job,course:'Kỹ năng mềm'},source).course,'Kỹ năng mềm');
   assert.equal(moduleFromDraft(emptyCourse,job,source).course,'AI tự phân loại');
@@ -97,7 +100,7 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   assert.equal(review.revision,2);
   assert.equal((await call('/api/admin/ai/jobs/'+id+'/publish',{method:'POST',body:{revision:1,reviewed:true}})).status,409);
   assert.equal((await call('/api/admin/ai/jobs/'+id+'/publish',{method:'POST',body:{revision:review.revision,reviewed:true}})).status,200);
-  const catalog=db.prepare('SELECT * FROM content WHERE id=?').get('u-'+moduleId);assert.equal(catalog.hidden,0);assert.equal(JSON.parse(catalog.json).t,draft.title);
+  const catalog=db.prepare('SELECT * FROM content WHERE id=?').get('u-'+moduleId);assert.equal(catalog.hidden,0);assert.equal(JSON.parse(catalog.json).t,draft.title);assert.equal(JSON.parse(catalog.json).g,draft.course);assert.equal(JSON.parse(catalog.json).p,'core');
   assert.equal((await call('/api/module?id='+moduleId,{role:'learner'})).status,200);
   const savedAI=ai.complete;ai.complete=async messages=>{assert.ok(messages[0].content.includes('u-'+moduleId+' |'));assert.ok(messages[0].content.includes('khóa học tương tác đang mở'));return{say:'Học bài lắng nghe',picks:[{id:'u-'+moduleId,why:'Phù hợp'}]}};
   const pip=await askPip(learner,{text:'Lắng nghe thế nào?'});ai.complete=savedAI;assert.equal(pip.recs[0].id,'u-'+moduleId);
@@ -133,6 +136,20 @@ test('upload → worker/API → revisioned review → publish uses Hub, Pip, tra
   assert.equal((await put(['Account'])).status,200);assert.ok(buildMe(learner).modules.some(m=>m.id==='team-m'),'started modules stay visible');
   db.prepare("INSERT INTO events(user_id,type,item,day,ts) VALUES(?,'module_complete','team-m','2026-01-01',2)").run(mate.id);
   assert.equal(buildMe(learner).modules.find(m=>m.id==='team-m').team,0);
+  // A catalogue unit taught by a module follows it: team-only in Library, Pip and direct links; hidden while the module is off.
+  const uid=(await call('/api/admin/content',{method:'POST',body:{kind:'unit',t:'Đơn vị theo team',c:'Khóa thử',g:'Nhóm thử',tags:'thu'}})).b.id;
+  const tu={id:'team-u',unit:uid,title:'Module có đơn vị',reads:[{id:'r1',title:'Đọc'}],practice:[]},putU=(teams,published=true)=>call('/api/admin/modules/team-u',{method:'PUT',body:{data:{...tu,teams},published}});
+  const seesUnitNow=async()=>(await call('/api/content',{role:'learner'})).b.units.some(x=>x.id===uid);
+  assert.equal((await putU(['Account'])).status,200);assert.equal(await seesUnitNow(),false);assert.ok((await call('/api/content')).b.units.some(x=>x.id===uid));
+  assert.equal((await call('/api/module?id=team-u',{role:'learner'})).status,404);
+  await putU(['BD']);assert.equal(await seesUnitNow(),true);assert.equal((await call('/api/module?id=team-u',{role:'learner'})).status,200);
+  await putU(['BD'],false);assert.equal(await seesUnitNow(),false,'unit hides while its module is off');
+  await putU(['BD']);assert.equal(await seesUnitNow(),true,'and comes back when it is on again');
+  // Pip: only what this learner may see; finished items are marked and ranked after fresh ones.
+  await putU(['Account']);const savedPip=ai.complete;let sent='';
+  ai.complete=async messages=>{sent=messages[0].content;return{say:'Đây',picks:[{id:'u-'+moduleId,why:'a'},{id:uid,why:'b'},{id:'u-team-hidden',why:'c'}],need:false}};
+  let pick=await askPip(learner,{text:'Lắng nghe?'});assert.ok(!sent.includes(uid+' |'));assert.match(sent,new RegExp('u-'+moduleId+' \\|.*\\[đã học xong\\]'));assert.deepEqual(pick.recs.map(r=>r.id),['u-'+moduleId]);
+  await putU(['BD']);pick=await askPip(learner,{text:'Lắng nghe?'});ai.complete=savedPip;assert.deepEqual(pick.recs.map(r=>r.id),[uid,'u-'+moduleId]);
   // Weekly AI posts follow the same team rule.
   const post={kind:'ai',t:'Bài AI cho Account',neu:'Mới',why:'Vì',how:'Làm'},seesPost=async pid=>(await call('/api/content',{role:'learner'})).b.ai.some(a=>a.id===pid);
   assert.equal((await call('/api/admin/content',{method:'POST',body:{...post,teams:['Không có']}})).status,400);

@@ -193,6 +193,10 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
       ${notes.length ? `<div class="ai-review-notes"><b>AI đã soát và sửa</b><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
       ${editable ? '' : '<p class="small">Đây là bản AI gốc lúc xuất bản. Sửa module đang chạy tại <b>Module hiện có</b> phía trên.</p>'}
       <form id="aiReviewForm">
+      <section class="ai-catalog"><h3>Thư viện &amp; Pip</h3><p class="small">Khi xuất bản, module vào Thư viện theo nhóm và trụ cột này; từ khóa giúp Pip nhận ra module khi học viên hỏi.</p>
+       <div class="ai-catalog-grid"><div><label for="aiGroup">Nhóm trong Thư viện</label><input id="aiGroup" list="aiGroups" value="${esc(draft.group || draft.course || '')}" maxlength="120" ${editable?'':'readonly'}><datalist id="aiGroups">${(j.library_groups||[]).map(g=>`<option value="${esc(g.group)}">${g.pillar==='deep'?'Học chuyên sâu':'Kiến thức nền tảng'}</option>`).join('')}</datalist></div>
+       <div><label for="aiPillar">Trụ cột</label><select id="aiPillar" ${editable?'':'disabled'}><option value="core" ${draft.pillar!=='deep'?'selected':''}>Kiến thức nền tảng</option><option value="deep" ${draft.pillar==='deep'?'selected':''}>Học chuyên sâu</option></select></div></div>
+       <label for="aiTags">Từ khóa cho Pip <span class="small">(ngăn bằng |, nên có 8–20 từ: chủ đề, vấn đề người học hay gặp, từ đồng nghĩa, tiếng Anh)</span></label><input id="aiTags" value="${esc((draft.tags||[]).join('|'))}" ${editable?'':'readonly'}><p class="small" id="aiTagCount">${(draft.tags||[]).length} từ khóa</p></section>
       ${editable || draft.reads.some(hasVisual) ? `<section class="ai-diagram-preview"><h3>${editable ? 'Bài đọc · sửa trực tiếp' : 'Góc nhìn, khối trình bày &amp; sơ đồ'}</h3>${editable ? '<p class="small">Sửa chữ, icon, điểm nhấn hoặc loại sơ đồ; bản xem thử cập nhật ngay. Thêm/bớt mục hoặc sửa bài tập trong phần JSON bên dưới.</p>' : ''}<div id="aiVisual"></div></section>` : ''}
       ${coverage.length ? `<details class="ai-disclosure" open><summary>AI đối chiếu độ bao phủ (${coverage.filter(c=>c.status==='covered').length}/${coverage.length} mục đã diễn giải)</summary>
         <p class="small">Đánh giá do AI cung cấp. Kiểm tra lại nếu bạn đã sửa nội dung bản nháp.</p>
@@ -204,9 +208,15 @@ HUB_URL=${esc(location.origin)} node scripts/install-mac-worker.mjs
     const visual = $('aiVisual') && visualEditor($('aiVisual'), draft, {editable, onChange: d => { $('aiDraft').value = JSON.stringify(d, null, 2); markDirty(); }});
     if (!editable) return;
     function markDirty() { dirty = true; $('aiPublish').disabled = true; $('aiPolish').disabled = true; message('aiReviewMsg','Có thay đổi chưa lưu. Lưu trước khi xuất bản.'); }
+    // catalogue fields edit the same draft JSON the server validates on save
+    const catalog = () => { let d; try { d = JSON.parse($('aiDraft').value); } catch { return message('aiReviewMsg','JSON đang lỗi, sửa JSON trước.',true); }
+      d.group = $('aiGroup').value.trim(); d.pillar = $('aiPillar').value; d.tags = [...new Set($('aiTags').value.split('|').map(t=>t.trim()).filter(Boolean))].slice(0,20);
+      $('aiTagCount').textContent = `${d.tags.length} từ khóa${d.tags.length<8?' · nên thêm để Pip dễ nhận ra':''}`;
+      draft = d; visual?.set(d); $('aiDraft').value = JSON.stringify(d, null, 2); markDirty(); };
+    for (const id of ['aiGroup','aiPillar','aiTags']) $(id).oninput = $(id).onchange = catalog;
     $('aiDraft').oninput = () => {
       markDirty(); clearTimeout(parseTimer);
-      parseTimer = setTimeout(() => { try { const d = JSON.parse($('aiDraft').value); if (Array.isArray(d?.reads)) { draft = d; visual?.set(d); } } catch {} }, 500);
+      parseTimer = setTimeout(() => { try { const d = JSON.parse($('aiDraft').value); if (Array.isArray(d?.reads)) { draft = d; visual?.set(d); $('aiGroup').value = d.group || ''; $('aiPillar').value = d.pillar === 'deep' ? 'deep' : 'core'; $('aiTags').value = (d.tags || []).join('|'); } } catch {} }, 500);
     };
     $('aiReviewForm').onsubmit = async e => {
       e.preventDefault(); $('aiSave').disabled = true;
